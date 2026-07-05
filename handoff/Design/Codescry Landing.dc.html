@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --base:#0B0D10; --s1:#14171C; --s2:#1C2027; --line:#2A2F37; --line2:#20242B;
+    --tx:#E6E9ED; --tx2:#9BA3AF; --tx3:#5A6472;
+    --teal:#2DD4BF; --teal-dim:#1c8577;
+    --crit:#F0524B; --sugg:#E0A22A; --opt:#7C8BA6; --good:#2BB673;
+    --maxw:1180px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{margin:0;background:var(--base);color:var(--tx);
+    font-family:"Space Grotesk",system-ui,sans-serif;font-size:16px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;overflow-x:hidden;}
+  a{color:inherit;text-decoration:none;}
+  .mono{font-family:"JetBrains Mono",monospace;}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 32px;}
+  h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.1;text-wrap:balance;}
+  p{margin:0;text-wrap:pretty;}
+  .eyebrow{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--teal);}
+
+  /* NAV */
+  nav.top{position:sticky;top:0;z-index:50;transition:background .2s,border-color .2s;
+    border-bottom:1px solid transparent;}
+  nav.top.solid{background:rgba(11,13,16,.9);backdrop-filter:blur(14px);border-bottom-color:var(--line);}
+  .navrow{display:flex;align-items:center;justify-content:space-between;height:64px;}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:18px;letter-spacing:-.01em;}
+  .brand .glyph{width:26px;height:26px;border-radius:7px;border:1.5px solid var(--teal);
+    display:grid;place-items:center;position:relative;background:radial-gradient(circle at 50% 45%,rgba(45,212,191,.28),transparent 70%);}
+  .brand .glyph::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--teal);
+    box-shadow:0 0 10px var(--teal);}
+  .navlinks{display:flex;gap:28px;font-size:14px;color:var(--tx2);}
+  .navlinks a:hover{color:var(--tx);}
+  .btn{font-family:inherit;font-size:14px;font-weight:600;border-radius:7px;
+    padding:9px 16px;cursor:pointer;border:1px solid transparent;display:inline-flex;
+    align-items:center;gap:9px;transition:.14s;white-space:nowrap;}
+  .btn.pri{background:var(--teal);color:#04120f;}
+  .btn.pri:hover{background:#3fe4cf;box-shadow:0 6px 24px rgba(45,212,191,.28);}
+  .btn.sec{background:var(--s2);color:var(--tx);border-color:var(--line);}
+  .btn.sec:hover{border-color:#3a424d;background:#242932;}
+  .btn.big{padding:15px 26px;font-size:16px;border-radius:9px;}
+  .navtoggle{display:none;background:none;border:1px solid var(--line);border-radius:7px;
+    color:var(--tx);width:40px;height:36px;cursor:pointer;font-size:18px;}
+
+  /* HERO */
+  .hero{position:relative;padding:76px 0 60px;overflow:hidden;}
+  .hero-bg{position:absolute;inset:0;z-index:0;
+    background:radial-gradient(900px 460px at 72% 8%,rgba(45,212,191,.14),transparent 60%),
+    radial-gradient(700px 500px at 8% 90%,rgba(45,212,191,.06),transparent 60%);}
+  .grid-lines{position:absolute;inset:0;z-index:0;opacity:.5;
+    background-image:linear-gradient(var(--line2) 1px,transparent 1px),linear-gradient(90deg,var(--line2) 1px,transparent 1px);
+    background-size:56px 56px;mask-image:radial-gradient(circle at 60% 20%,#000,transparent 72%);}
+  .herogrid{position:relative;z-index:1;display:grid;grid-template-columns:1.02fr 1fr;gap:52px;align-items:center;}
+  .hero h1{font-size:56px;font-weight:700;margin:20px 0 0;}
+  .hero h1 .accent{color:var(--teal);}
+  .hero .sub{font-size:19px;color:var(--tx2);margin-top:20px;max-width:520px;line-height:1.55;}
+  .dl-block{margin-top:34px;}
+  .dl-primary{display:flex;align-items:center;gap:16px;flex-wrap:wrap;}
+  .dl-meta{font-size:12.5px;color:var(--tx3);}
+  .dl-alts{display:flex;align-items:center;gap:10px;margin-top:16px;font-size:13px;color:var(--tx2);flex-wrap:wrap;}
+  .dl-alts .oslink{display:inline-flex;align-items:center;gap:7px;padding:7px 13px;border:1px solid var(--line);
+    border-radius:7px;cursor:pointer;transition:.14s;background:var(--s1);}
+  .dl-alts .oslink:hover{border-color:#3a424d;color:var(--tx);}
+  .trust{display:flex;gap:18px;margin-top:26px;flex-wrap:wrap;}
+  .trust span{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--tx2);}
+  .trust .dot{width:6px;height:6px;border-radius:50%;background:var(--good);}
+
+  /* app window mock (shared) */
+  .mock{background:var(--s1);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+    box-shadow:0 30px 80px -30px rgba(0,0,0,.8);}
+  .mock.tilt{transform:perspective(1600px) rotateY(-11deg) rotateX(3deg);transform-origin:left center;}
+  .mock .tbar{display:flex;align-items:center;gap:7px;padding:10px 13px;border-bottom:1px solid var(--line);background:var(--base);}
+  .mock .tdot{width:11px;height:11px;border-radius:50%;background:var(--line);}
+  .mock .ttitle{margin-left:10px;font-size:11px;color:var(--tx3);font-family:"JetBrains Mono",monospace;}
+
+  section{padding:74px 0;position:relative;}
+  .sec-head{text-align:center;max-width:640px;margin:0 auto 44px;}
+  .sec-head h2{font-size:38px;font-weight:700;margin-top:12px;}
+  .sec-head p{color:var(--tx2);font-size:17px;margin-top:14px;}
+
+  .badge-sev{display:inline-flex;align-items:center;gap:6px;font-family:"JetBrains Mono",monospace;
+    font-size:10px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:5px;border:1px solid;}
+  .sv-crit{color:var(--crit);border-color:rgba(240,82,75,.5);background:rgba(240,82,75,.12);}
+  .sv-sugg{color:var(--sugg);border-color:rgba(224,162,42,.5);background:rgba(224,162,42,.12);}
+  .sv-opt{color:var(--opt);border-color:rgba(124,139,166,.5);background:rgba(124,139,166,.12);}
+  .sv-good{color:var(--good);border-color:rgba(43,182,115,.5);background:rgba(43,182,115,.12);}
+
+  .feat{background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:22px;transition:.16s;}
+  .feat:hover{border-color:#3a424d;transform:translateY(-2px);}
+  .feat h3{font-size:16.5px;font-weight:600;margin-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .feat p{color:var(--tx2);font-size:14px;margin-top:9px;}
+  .feat-ic{width:40px;height:40px;border-radius:10px;background:var(--s2);border:1px solid var(--line);
+    display:grid;place-items:center;font-size:19px;color:var(--teal);}
+  .feat-snip{margin-top:14px;background:var(--base);border:1px solid var(--line);border-radius:8px;
+    padding:9px 11px;font-family:"JetBrains Mono",monospace;font-size:11.5px;color:var(--tx2);}
+  .opt-tag{font-family:"JetBrains Mono",monospace;font-size:9px;font-weight:600;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--tx3);border:1px solid var(--line);border-radius:5px;padding:1px 6px;}
+  .proof{background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:22px 18px;}
+  .proof .feat-ic{margin:0 auto;}
+  .tabbtn{font-family:inherit;font-size:13px;font-weight:500;padding:8px 16px;border-radius:8px;
+    background:var(--s2);border:1px solid var(--line);color:var(--tx2);cursor:pointer;transition:.14s;}
+  .tabbtn[data-on="1"]{background:rgba(45,212,191,.14);border-color:var(--teal);color:var(--teal);}
+  .tabbtn:hover{color:var(--tx);}
+  .gcard{background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:14px;}
+  .glab{font-family:"JetBrains Mono",monospace;font-size:9.5px;color:var(--tx3);letter-spacing:.1em;}
+  .gnum{font-size:26px;font-weight:700;margin-top:3px;}
+  .grow{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line2);font-size:13px;}
+  .grow:first-of-type{border-top:none;}
+  .findcard{background:var(--s1);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:9px;padding:13px 15px;}
+  .hc{width:100%;height:26px;border-radius:6px;display:block;}
+  .dlcard{position:relative;background:var(--s1);border:1px solid var(--line);border-radius:13px;padding:24px 20px;text-align:center;transition:.16s;}
+  .dlcard[data-hl="1"]{border-color:var(--teal);box-shadow:0 0 0 1px var(--teal),0 20px 50px -30px rgba(45,212,191,.5);}
+  .dl-os{font-size:34px;line-height:1;}
+  .hltag{position:absolute;top:12px;right:12px;font-family:"JetBrains Mono",monospace;font-size:9px;font-weight:600;
+    letter-spacing:.08em;text-transform:uppercase;color:var(--teal);background:rgba(45,212,191,.14);border:1px solid var(--teal);border-radius:5px;padding:2px 6px;}
+  .foot-h{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--tx3);margin-bottom:12px;}
+  .foot-l{display:block;color:var(--tx2);font-size:13.5px;padding:5px 0;}
+  .foot-l:hover{color:var(--teal);}
+  @media (max-width:900px){ .foot-grid,.req-grid{grid-template-columns:1fr!important;} }
+  .footer{border-top:1px solid var(--line);padding:56px 0 32px;background:var(--s1);}
+  @media (max-width:900px){
+    .navlinks{display:none;}
+    .navtoggle{display:grid;place-items:center;}
+    .herogrid{grid-template-columns:1fr;gap:40px;}
+    .hero h1{font-size:40px;}
+    .hero .sub{font-size:17px;}
+    .mock.tilt{transform:none;}
+    .sec-head h2{font-size:30px;}
+    .wrap{padding:0 20px;}
+    section{padding:56px 0;}
+    .what-grid,.how-grid,.feat-grid,.proof-grid,.dl-grid,.gal-grid{grid-template-columns:1fr!important;}
+    .hero h1{font-size:34px;}
+  }
+</style>
+</helmet>
+<div>
+  <nav class="top {{ navClass }}">
+    <div class="wrap navrow">
+      <a href="#top" class="brand"><span class="glyph"></span>Codescry</a>
+      <div class="navlinks">
+        <a href="#what">What it does</a>
+        <a href="#how">How it works</a>
+        <a href="#features">Features</a>
+        <a href="#privacy">Privacy</a>
+        <a href="#gallery">Screenshots</a>
+      </div>
+      <div style="display:flex;align-items:center;gap:12px;">
+        <a href="#download" class="btn pri">Download{{ osSuffix }}</a>
+        <button class="navtoggle" onClick="{{ toggleMenu }}">≡</button>
+      </div>
+    </div>
+  </nav>
+  <a id="top"></a>
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="grid-lines"></div>
+    <div class="wrap herogrid">
+      <div>
+        <div class="eyebrow">100% local · no account · no cloud</div>
+        <h1>Audit every project you own.<br><span class="accent">On your machine.</span></h1>
+        <p class="sub">Codescry points at a folder of projects and grades each one with an on-device model — missing pieces, outdated deps, bloat, UI, and more. Then it turns your profile into personal project ideas. Nothing ever leaves your computer.</p>
+        <div class="dl-block">
+          <div class="dl-primary">
+            <a href="#download" class="btn pri big">↓ Download{{ osSuffix }}</a>
+            <div class="dl-meta"><span class="mono">v1.0.2</span> · {{ buildMeta }}</div>
+          </div>
+          <div class="dl-alts">
+            <span style="color:var(--tx3)">Also for</span>
+            <span class="oslink" onClick="{{ goDownload }}">⊞ Windows</span>
+            <span class="oslink" onClick="{{ goDownload }}">🐧 Linux</span>
+            <span class="oslink" onClick="{{ goDownload }}"> macOS</span>
+          </div>
+          <div class="trust">
+            <span><span class="dot"></span>No telemetry</span>
+            <span><span class="dot"></span>Works offline</span>
+            <span><span class="dot"></span>Open local model</span>
+          </div>
+        </div>
+      </div>
+      <div class="mock tilt" aria-hidden="true">
+        <div class="tbar"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span><span class="ttitle">codescry — portfolio</span></div>
+        <div style="padding:16px;display:grid;grid-template-columns:1fr 1fr;gap:11px;background:var(--base);">
+          <div style="background:var(--s2);border:1px solid var(--line);border-radius:9px;padding:13px;">
+            <div class="mono" style="font-size:10px;color:var(--tx3);letter-spacing:.1em;">PROJECTS</div>
+            <div style="font-size:30px;font-weight:700;margin-top:3px;">24</div>
+          </div>
+          <div style="background:var(--s2);border:1px solid var(--line);border-radius:9px;padding:13px;">
+            <div class="mono" style="font-size:10px;color:var(--tx3);letter-spacing:.1em;">OPEN CRITICALS</div>
+            <div style="font-size:30px;font-weight:700;margin-top:3px;color:var(--crit);">11</div>
+          </div>
+          <div style="grid-column:1/3;background:var(--s2);border:1px solid var(--line);border-radius:9px;padding:12px 13px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12.5px;font-weight:600;">payment-gateway</span>
+              <span class="badge-sev sv-crit">critical</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--tx2);margin-top:5px;">No CI config · 3 outdated deps · missing tests</div>
+            <div style="height:5px;background:var(--line);border-radius:3px;margin-top:9px;overflow:hidden;">
+              <div style="width:38%;height:100%;background:linear-gradient(90deg,var(--crit),var(--sugg));"></div>
+            </div>
+          </div>
+          <div style="grid-column:1/3;background:var(--s2);border:1px solid var(--line);border-radius:9px;padding:12px 13px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12.5px;font-weight:600;">synth-ui</span>
+              <span class="badge-sev sv-good">healthy 88</span>
+            </div>
+            <div style="font-size:11.5px;color:var(--tx2);margin-top:5px;">All checks passing · UI looks modern</div>
+            <div style="height:5px;background:var(--line);border-radius:3px;margin-top:9px;overflow:hidden;">
+              <div style="width:88%;height:100%;background:var(--good);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="what">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">Two modules, one shell</div>
+        <h2>What it does</h2>
+        <p>Run either on its own, or together. Both are powered entirely by a language model that lives on your device.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:stretch;" class="what-grid">
+        <div style="background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:28px;">
+          <div style="width:44px;height:44px;border-radius:11px;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.4);display:grid;place-items:center;font-size:20px;">🔍</div>
+          <h3 style="font-size:22px;margin-top:18px;">Project Auditor</h3>
+          <p style="color:var(--tx2);margin-top:10px;font-size:15px;">Points at a root folder, treats every subfolder as a project, detects its type, and grades it across five axes.</p>
+          <ul style="margin:16px 0 0;padding:0;list-style:none;font-size:14px;color:var(--tx2);display:grid;gap:9px;">
+            <li>✓ Auto-detects Node, Python, .NET, Godot, Rust &amp; more</li>
+            <li>✓ Severity-ranked findings with fix recommendations</li>
+            <li>✓ Audit one project, or the whole portfolio at once</li>
+          </ul>
+          <div style="margin-top:18px;background:var(--base);border:1px solid var(--line);border-radius:9px;padding:12px;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="badge-sev sv-crit">missing tests</span>
+              <span class="badge-sev sv-sugg">React 17 → 19</span>
+              <span class="badge-sev sv-opt">remove /vendor</span>
+            </div>
+          </div>
+        </div>
+        <div style="background:var(--s1);border:1px solid var(--line);border-radius:14px;padding:28px;">
+          <div style="width:44px;height:44px;border-radius:11px;background:rgba(45,212,191,.12);border:1px solid rgba(45,212,191,.4);display:grid;place-items:center;font-size:20px;">💡</div>
+          <h3 style="font-size:22px;margin-top:18px;">Idea Generator</h3>
+          <p style="color:var(--tx2);margin-top:10px;font-size:15px;">Fill an "About Me" profile and get a categorized list of personal project ideas — quick builds for your own use.</p>
+          <ul style="margin:16px 0 0;padding:0;list-style:none;font-size:14px;color:var(--tx2);display:grid;gap:9px;">
+            <li>✓ Tuned to your skills, tools, goals &amp; free time</li>
+            <li>✓ Every idea tagged with effort &amp; impact</li>
+            <li>✓ Favorite, filter by domain, and re-generate</li>
+          </ul>
+          <div style="margin-top:18px;background:var(--base);border:1px solid var(--line);border-radius:9px;padding:12px;">
+            <div style="font-size:12.5px;font-weight:600;">CLI to tag your local music library</div>
+            <div style="display:flex;gap:8px;margin-top:8px;">
+              <span class="badge-sev sv-good">effort: S</span>
+              <span class="badge-sev sv-sugg">impact: high</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" style="background:var(--s1);border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">Point, scan, read</div>
+        <h2>How it works</h2>
+        <p>Two flows, both fully on-device. The network is touched only to check dependency versions — and only if you allow it.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:40px;" class="how-grid">
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--teal);letter-spacing:.14em;margin-bottom:16px;">FLOW · AUDITOR</div>
+          <div style="display:grid;gap:2px;">
+            <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 0;">
+              <div style="width:34px;height:34px;flex:none;border-radius:9px;border:1px solid var(--teal);color:var(--teal);display:grid;place-items:center;font-weight:600;">1</div>
+              <div><div style="font-weight:600;">Point at a folder</div><div style="color:var(--tx2);font-size:14px;">Pick the root that holds all your projects.</div></div>
+            </div>
+            <div style="height:16px;border-left:1.5px dashed var(--line);margin-left:17px;"></div>
+            <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 0;">
+              <div style="width:34px;height:34px;flex:none;border-radius:9px;border:1px solid var(--teal);color:var(--teal);display:grid;place-items:center;font-weight:600;">2</div>
+              <div><div style="font-weight:600;">Local scan</div><div style="color:var(--tx2);font-size:14px;">The on-device model analyzes each project across five axes.</div></div>
+            </div>
+            <div style="height:16px;border-left:1.5px dashed var(--line);margin-left:17px;"></div>
+            <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 0;">
+              <div style="width:34px;height:34px;flex:none;border-radius:9px;border:1px solid var(--teal);color:var(--teal);display:grid;place-items:center;font-weight:600;">3</div>
+              <div><div style="font-weight:600;">Read the reports</div><div style="color:var(--tx2);font-size:14px;">Per-project deep dives and a ranked portfolio action list.</div></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="mono" style="font-size:11px;color:var(--teal);letter-spacing:.14em;margin-bottom:16px;">FLOW · IDEAS</div>
+          <div style="display:grid;gap:2px;">
+            <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 0;">
+              <div style="width:34px;height:34px;flex:none;border-radius:9px;border:1px solid var(--teal);color:var(--teal);display:grid;place-items:center;font-weight:600;">1</div>
+              <div><div style="font-weight:600;">Fill your profile</div><div style="color:var(--tx2);font-size:14px;">Skills, tools, goals, time, and domains you care about.</div></div>
+            </div>
+            <div style="height:16px;border-left:1.5px dashed var(--line);margin-left:17px;"></div>
+            <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 0;">
+              <div style="width:34px;height:34px;flex:none;border-radius:9px;border:1px solid var(--teal);color:var(--teal);display:grid;place-items:center;font-weight:600;">2</div>
+              <div><div style="font-weight:600;">Generate on-device</div><div style="color:var(--tx2);font-size:14px;">The model drafts ideas that fit exactly who you are.</div></div>
+            </div>
+            <div style="height:16px;border-left:1.5px dashed var(--line);margin-left:17px;"></div>
+            <div style="display:flex;gap:16px;align-items:flex-start;padding:14px 0;">
+              <div style="width:34px;height:34px;flex:none;border-radius:9px;border:1px solid var(--teal);color:var(--teal);display:grid;place-items:center;font-weight:600;">3</div>
+              <div><div style="font-weight:600;">Save your favorites</div><div style="color:var(--tx2);font-size:14px;">Filter by domain, sort by effort, keep the best.</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div style="margin-top:34px;background:var(--base);border:1px solid rgba(45,212,191,.35);border-radius:12px;padding:18px 22px;display:flex;gap:14px;align-items:center;">
+        <span style="font-size:22px;">🔒</span>
+        <p style="font-size:14.5px;color:var(--tx2);"><strong style="color:var(--tx);">Every step runs on your device.</strong> The only network request Codescry ever makes is comparing installed dependency versions against public registries — an opt-in check you can switch off entirely.</p>
+      </div>
+    </div>
+  </section>
+  <section id="features">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">Five analysis axes</div>
+        <h2>What every audit checks</h2>
+        <p>Each project is graded on five distinct axes, every finding tagged critical, suggested, or optional.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;" class="feat-grid">
+        <div class="feat">
+          <div class="feat-ic">◈</div>
+          <h3>Missing pieces</h3>
+          <p>What a project of this type should have but doesn't — README, tests, license, CI, error handling.</p>
+          <div class="feat-snip">
+            <span style="color:var(--good)">✓ README</span> · <span style="color:var(--good)">✓ .gitignore</span> · <span style="color:var(--crit)">✕ tests</span> · <span style="color:var(--crit)">✕ CI</span>
+          </div>
+        </div>
+        <div class="feat">
+          <div class="feat-ic">✦</div>
+          <h3>Feature suggestions</h3>
+          <p>Additional features that fit what the project actually is, each with a rationale and effort hint.</p>
+          <div class="feat-snip">+ Rate limiting · + Health-check endpoint</div>
+        </div>
+        <div class="feat">
+          <div class="feat-ic">⟳</div>
+          <h3>Outdated tech <span class="opt-tag">uses registries · optional</span></h3>
+          <p>Stale languages, frameworks, and libraries shown as current vs recommended.</p>
+          <div class="feat-snip">react <span style="color:var(--sugg)">17.0</span> <span style="color:var(--tx3)">→</span> <span style="color:var(--good)">19.1</span></div>
+        </div>
+        <div class="feat">
+          <div class="feat-ic">▣</div>
+          <h3>UI assessment <span class="opt-tag">attach a screenshot</span></h3>
+          <p>Whether the UI looks modern or dated. Source alone can't judge a UI — so you attach a screenshot and the model critiques it.</p>
+          <div class="feat-snip">“Spacing feels cramped, palette reads 2016.”</div>
+        </div>
+        <div class="feat">
+          <div class="feat-ic">⊟</div>
+          <h3>Bloat</h3>
+          <p>Files, dependencies, or features that are unnecessary and safe to remove.</p>
+          <div class="feat-snip">/vendor · 4 unused deps · <span style="color:var(--good)">reclaim 214 MB</span></div>
+        </div>
+        <div class="feat" style="background:linear-gradient(160deg,rgba(45,212,191,.1),transparent);border-color:rgba(45,212,191,.35);display:flex;flex-direction:column;justify-content:center;">
+          <h3 style="font-size:19px;">Pick any run mode</h3>
+          <p>All projects or one. All axes or just one. “Outdated deps everywhere” is one click, same as a full audit.</p>
+          <a href="#download" class="btn pri" style="margin-top:14px;align-self:flex-start;">↓ Get Codescry</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacy" style="background:radial-gradient(700px 380px at 50% 0%,rgba(45,212,191,.09),transparent 65%),var(--base);border-top:1px solid var(--line);">
+    <div class="wrap" style="text-align:center;">
+      <div class="eyebrow">Local-first, by design</div>
+      <h2 style="font-size:40px;font-weight:700;margin:14px auto 0;max-width:640px;">Your code never leaves your machine.</h2>
+      <p style="color:var(--tx2);font-size:17px;margin:16px auto 0;max-width:560px;">No account. No sign-in. No servers to trust. Codescry runs a language model locally and stores every result on disk — yours alone.</p>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:760px;margin:40px auto 0;" class="proof-grid">
+        <div class="proof"><div class="feat-ic">⊘</div><div style="font-weight:600;margin-top:12px;">No account</div><p style="font-size:13.5px;color:var(--tx2);margin-top:5px;">Install and run. There's nothing to sign up for.</p></div>
+        <div class="proof"><div class="feat-ic">◎</div><div style="font-weight:600;margin-top:12px;">No telemetry</div><p style="font-size:13.5px;color:var(--tx2);margin-top:5px;">Zero analytics, zero phone-home. We literally can't see your data.</p></div>
+        <div class="proof"><div class="feat-ic">✈</div><div style="font-weight:600;margin-top:12px;">Works on a plane</div><p style="font-size:13.5px;color:var(--tx2);margin-top:5px;">Fully functional offline. Airplane mode changes nothing.</p></div>
+      </div>
+      <p style="font-size:13px;color:var(--tx3);margin:26px auto 0;max-width:600px;">The one exception: the Outdated-tech axis can compare your dependency versions against public package registries. It's opt-in, clearly labeled, and disabled the moment you flip “Go fully offline.”</p>
+    </div>
+  </section>
+  <section id="gallery" style="background:var(--s1);border-top:1px solid var(--line);border-bottom:1px solid var(--line);">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">See it in motion</div>
+        <h2>A sharp instrument, not a toy</h2>
+        <p>Dense, precise, and dark by default — built for a developer who lives in the terminal.</p>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:22px;">
+        <button class="tabbtn" data-on="{{ tabDash }}" onClick="{{ tabToDash }}">Dashboard</button>
+        <button class="tabbtn" data-on="{{ tabReport }}" onClick="{{ tabToReport }}">Project report</button>
+        <button class="tabbtn" data-on="{{ tabHeat }}" onClick="{{ tabToHeat }}">Portfolio heatmap</button>
+        <button class="tabbtn" data-on="{{ tabIdeas }}" onClick="{{ tabToIdeas }}">Ideas</button>
+      </div>
+      <div class="mock" style="max-width:940px;margin:0 auto;">
+        <div class="tbar"><span class="tdot"></span><span class="tdot"></span><span class="tdot"></span><span class="ttitle mono">{{ galleryTitle }}</span></div>
+        <div style="background:var(--base);min-height:420px;">
+          <div style="display:{{ dDash }};padding:20px;">
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;">
+              <div class="gcard"><div class="glab">PROJECTS</div><div class="gnum">24</div></div>
+              <div class="gcard"><div class="glab">AVG HEALTH</div><div class="gnum">72</div></div>
+              <div class="gcard"><div class="glab">CRITICALS</div><div class="gnum" style="color:var(--crit)">11</div></div>
+              <div class="gcard"><div class="glab">RESOLVED</div><div class="gnum" style="color:var(--good)">+6</div></div>
+            </div>
+            <div style="margin-top:14px;background:var(--s1);border:1px solid var(--line);border-radius:10px;padding:14px;">
+              <div class="mono" style="font-size:10px;color:var(--tx3);letter-spacing:.12em;margin-bottom:12px;">NEEDS ATTENTION</div>
+              <div class="grow"><span class="badge-sev sv-crit">critical</span><span style="font-weight:600;">payment-gateway</span><span style="color:var(--tx2);flex:1;">No CI configuration detected</span><span class="mono" style="color:var(--tx3);font-size:11px;">missing-pieces</span></div>
+              <div class="grow"><span class="badge-sev sv-crit">critical</span><span style="font-weight:600;">auth-service</span><span style="color:var(--tx2);flex:1;">4 dependencies with known CVEs</span><span class="mono" style="color:var(--tx3);font-size:11px;">outdated-tech</span></div>
+              <div class="grow"><span class="badge-sev sv-sugg">suggested</span><span style="font-weight:600;">dashboard-v2</span><span style="color:var(--tx2);flex:1;">UI reads dated — attach a screenshot</span><span class="mono" style="color:var(--tx3);font-size:11px;">ui-assessment</span></div>
+            </div>
+          </div>
+          <div style="display:{{ dReport }};padding:20px;">
+            <div style="display:flex;gap:16px;align-items:center;margin-bottom:16px;">
+              <div style="width:60px;height:60px;border-radius:50%;background:conic-gradient(var(--sugg) 0 68%,var(--line) 68% 100%);display:grid;place-items:center;">
+                <div style="width:46px;height:46px;border-radius:50%;background:var(--base);display:grid;place-items:center;font-weight:700;">68</div>
+              </div>
+              <div><div style="font-size:18px;font-weight:600;">payment-gateway</div><div class="mono" style="font-size:11px;color:var(--tx3);">~/dev/payment-gateway · node · fair</div></div>
+            </div>
+            <div style="display:grid;gap:10px;">
+              <div class="findcard" style="border-left-color:var(--crit)"><div style="display:flex;justify-content:space-between;"><span style="font-weight:600;">Missing CI configuration</span><span class="badge-sev sv-crit">critical</span></div><p style="color:var(--tx2);font-size:13px;margin-top:6px;">No workflow found. Add <span class="mono">.github/workflows/ci.yml</span> to run tests on every push.</p></div>
+              <div class="findcard" style="border-left-color:var(--sugg)"><div style="display:flex;justify-content:space-between;"><span style="font-weight:600;">Outdated · react 17.0.2 → 19.1.0</span><span class="badge-sev sv-sugg">suggested</span></div><p style="color:var(--tx2);font-size:13px;margin-top:6px;">Two major versions behind. Migration guide available.</p></div>
+              <div class="findcard" style="border-left-color:var(--opt)"><div style="display:flex;justify-content:space-between;"><span style="font-weight:600;">Remove unused /vendor directory</span><span class="badge-sev sv-opt">optional</span></div><p style="color:var(--tx2);font-size:13px;margin-top:6px;">214 MB reclaimable · not referenced anywhere in source.</p></div>
+            </div>
+          </div>
+          <div style="display:{{ dHeat }};padding:20px;">
+            <div class="mono" style="font-size:10px;color:var(--tx3);letter-spacing:.12em;margin-bottom:14px;">TECH-DEBT HEATMAP · PROJECT × AXIS</div>
+            <div style="display:grid;grid-template-columns:130px repeat(5,1fr);gap:6px;align-items:center;font-family:'JetBrains Mono',monospace;font-size:10px;">
+              <div></div><div style="color:var(--tx3)">MISS</div><div style="color:var(--tx3)">FEAT</div><div style="color:var(--tx3)">TECH</div><div style="color:var(--tx3)">UI</div><div style="color:var(--tx3)">BLOAT</div>
+              <div style="color:var(--tx2)">payment-gateway</div><span class="hc" style="background:var(--crit)"></span><span class="hc" style="background:rgba(224,162,42,.35)"></span><span class="hc" style="background:var(--crit)"></span><span class="hc" style="background:var(--sugg)"></span><span class="hc" style="background:rgba(124,139,166,.3)"></span>
+              <div style="color:var(--tx2)">auth-service</div><span class="hc" style="background:var(--sugg)"></span><span class="hc" style="background:rgba(124,139,166,.3)"></span><span class="hc" style="background:var(--crit)"></span><span class="hc" style="background:rgba(124,139,166,.3)"></span><span class="hc" style="background:var(--sugg)"></span>
+              <div style="color:var(--tx2)">dashboard-v2</div><span class="hc" style="background:rgba(124,139,166,.3)"></span><span class="hc" style="background:var(--sugg)"></span><span class="hc" style="background:rgba(224,162,42,.35)"></span><span class="hc" style="background:var(--crit)"></span><span class="hc" style="background:rgba(124,139,166,.3)"></span>
+              <div style="color:var(--tx2)">synth-ui</div><span class="hc" style="background:transparent;border:1px solid var(--line)"></span><span class="hc" style="background:rgba(124,139,166,.3)"></span><span class="hc" style="background:transparent;border:1px solid var(--line)"></span><span class="hc" style="background:transparent;border:1px solid var(--line)"></span><span class="hc" style="background:rgba(124,139,166,.3)"></span>
+              <div style="color:var(--tx2)">cli-tools</div><span class="hc" style="background:rgba(224,162,42,.35)"></span><span class="hc" style="background:transparent;border:1px solid var(--line)"></span><span class="hc" style="background:var(--sugg)"></span><span class="hc" style="background:transparent;border:1px solid var(--line)"></span><span class="hc" style="background:var(--crit)"></span>
+            </div>
+            <div style="display:flex;gap:14px;margin-top:16px;font-size:11px;color:var(--tx2);">
+              <span style="display:flex;align-items:center;gap:6px;"><span class="hc" style="width:12px;height:12px;background:var(--crit)"></span>critical</span>
+              <span style="display:flex;align-items:center;gap:6px;"><span class="hc" style="width:12px;height:12px;background:var(--sugg)"></span>suggested</span>
+              <span style="display:flex;align-items:center;gap:6px;"><span class="hc" style="width:12px;height:12px;background:transparent;border:1px solid var(--line)"></span>clean</span>
+            </div>
+          </div>
+          <div style="display:{{ dIdeas }};padding:20px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+              <div class="findcard" style="border-left-color:var(--teal)"><div style="font-weight:600;">Local music library auto-tagger</div><p style="color:var(--tx2);font-size:13px;margin-top:6px;">A CLI that reads your FLAC folder and fills missing metadata on-device.</p><div style="display:flex;gap:8px;margin-top:10px;"><span class="badge-sev sv-good">effort: S</span><span class="badge-sev sv-sugg">impact: high</span></div></div>
+              <div class="findcard" style="border-left-color:var(--teal)"><div style="font-weight:600;">Home-server uptime dashboard</div><p style="color:var(--tx2);font-size:13px;margin-top:6px;">Ping your Pi services and show status on a spare monitor.</p><div style="display:flex;gap:8px;margin-top:10px;"><span class="badge-sev sv-sugg">effort: M</span><span class="badge-sev sv-sugg">impact: med</span></div></div>
+              <div class="findcard" style="border-left-color:var(--teal)"><div style="font-weight:600;">Git commit → changelog generator</div><p style="color:var(--tx2);font-size:13px;margin-top:6px;">Summarize a repo's commits into release notes locally.</p><div style="display:flex;gap:8px;margin-top:10px;"><span class="badge-sev sv-good">effort: S</span><span class="badge-sev sv-good">impact: high</span></div></div>
+              <div class="findcard" style="border-left-color:var(--teal)"><div style="font-weight:600;">Focus-timer with shell hooks</div><p style="color:var(--tx2);font-size:13px;margin-top:6px;">Pomodoro that silences Slack and DND's your machine.</p><div style="display:flex;gap:8px;margin-top:10px;"><span class="badge-sev sv-opt">effort: S</span><span class="badge-sev sv-opt">impact: low</span></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="download">
+    <div class="wrap">
+      <div class="sec-head">
+        <div class="eyebrow">Free · open local model</div>
+        <h2>Download Codescry</h2>
+        <p>One binary. No installer account, no license key. Pick your platform.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:840px;margin:0 auto;" class="dl-grid">
+        <div class="dlcard" data-hl="{{ hlWin }}">
+          <div class="dl-os">⊞</div>
+          <div style="font-size:17px;font-weight:600;margin-top:12px;">Windows</div>
+          <div class="mono" style="font-size:11px;color:var(--tx3);margin-top:4px;">.msi · 82 MB · 10/11 64-bit</div>
+          <button class="btn pri" style="width:100%;justify-content:center;margin-top:16px;">↓ Download</button>
+          <div class="hltag" style="display:{{ showWin }}">Detected</div>
+        </div>
+        <div class="dlcard" data-hl="{{ hlLinux }}">
+          <div class="dl-os">🐧</div>
+          <div style="font-size:17px;font-weight:600;margin-top:12px;">Linux</div>
+          <div class="mono" style="font-size:11px;color:var(--tx3);margin-top:4px;">.AppImage / .deb · 90 MB</div>
+          <button class="btn pri" style="width:100%;justify-content:center;margin-top:16px;">↓ Download</button>
+          <div class="hltag" style="display:{{ showLinux }}">Detected</div>
+        </div>
+        <div class="dlcard" data-hl="{{ hlMac }}">
+          <div class="dl-os"></div>
+          <div style="font-size:17px;font-weight:600;margin-top:12px;">macOS</div>
+          <div class="mono" style="font-size:11px;color:var(--tx3);margin-top:4px;">.dmg · 88 MB · Apple Silicon + Intel</div>
+          <button class="btn pri" style="width:100%;justify-content:center;margin-top:16px;">↓ Download</button>
+          <div class="hltag" style="display:{{ showMac }}">Detected</div>
+        </div>
+      </div>
+      <div style="max-width:840px;margin:18px auto 0;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:18px 22px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+          <div class="mono" style="font-size:11px;color:var(--tx3);letter-spacing:.12em;">MINIMUM REQUIREMENTS</div>
+          <a href="#" style="color:var(--teal);font-size:12.5px;">Verify signature / checksums →</a>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px;font-size:13px;" class="req-grid">
+          <div><div style="color:var(--tx3);font-size:11px;">RAM</div><div style="font-weight:600;">8 GB min · 16 GB recommended</div><div style="color:var(--tx2);font-size:12px;">the on-device model runs in memory</div></div>
+          <div><div style="color:var(--tx3);font-size:11px;">DISK</div><div style="font-weight:600;">~4 GB free</div><div style="color:var(--tx2);font-size:12px;">for the model + local results store</div></div>
+          <div><div style="color:var(--tx3);font-size:11px;">ACCELERATION</div><div style="font-weight:600;">Optional GPU / NPU</div><div style="color:var(--tx2);font-size:12px;">falls back to CPU, just slower</div></div>
+        </div>
+      </div>
+      <p style="text-align:center;font-size:12.5px;color:var(--tx3);margin-top:16px;">Can't tell which build? <a href="#" style="color:var(--teal)">See all platforms</a> — every download is equal, nothing is “recommended” unless we detect your OS.</p>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="wrap">
+      <div style="display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px;" class="foot-grid">
+        <div>
+          <a href="#top" class="brand"><span class="glyph"></span>Codescry</a>
+          <p style="color:var(--tx2);font-size:13.5px;margin-top:12px;max-width:260px;">A local-first developer instrument. Audits your whole portfolio and sparks personal project ideas — entirely on your machine.</p>
+          <div style="display:inline-flex;align-items:center;gap:8px;margin-top:14px;background:var(--s2);border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:11.5px;color:var(--tx2);">
+            <span style="width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good);"></span>Local · Offline
+          </div>
+        </div>
+        <div><div class="foot-h">Product</div><a href="#features" class="foot-l">Features</a><a href="#download" class="foot-l">Download</a><a href="#" class="foot-l">Changelog</a></div>
+        <div><div class="foot-h">Resources</div><a href="#" class="foot-l">Docs</a><a href="#" class="foot-l">Model info</a><a href="#" class="foot-l">Verify builds</a></div>
+        <div><div class="foot-h">Company</div><a href="#privacy" class="foot-l">Privacy — we can't see your data</a><a href="#" class="foot-l">License</a><a href="#" class="foot-l">Community</a></div>
+      </div>
+      <div style="border-top:1px solid var(--line);margin-top:36px;padding-top:20px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--tx3);">
+        <span class="mono">codescry.app · v1.0.2</span>
+        <span>© 2026 Codescry · MIT-licensed core</span>
+      </div>
+    </div>
+  </footer>
+
+  <div style="display:{{ menuDisplay }};position:fixed;inset:0;z-index:100;background:var(--base);padding:80px 28px;">
+    <button onClick="{{ toggleMenu }}" style="position:absolute;top:18px;right:22px;background:none;border:1px solid var(--line);border-radius:8px;color:var(--tx);width:40px;height:40px;font-size:20px;cursor:pointer;">✕</button>
+    <div style="display:grid;gap:6px;font-size:20px;font-weight:600;">
+      <a href="#what" onClick="{{ toggleMenu }}" style="padding:12px 0;border-bottom:1px solid var(--line);">What it does</a>
+      <a href="#how" onClick="{{ toggleMenu }}" style="padding:12px 0;border-bottom:1px solid var(--line);">How it works</a>
+      <a href="#features" onClick="{{ toggleMenu }}" style="padding:12px 0;border-bottom:1px solid var(--line);">Features</a>
+      <a href="#privacy" onClick="{{ toggleMenu }}" style="padding:12px 0;border-bottom:1px solid var(--line);">Privacy</a>
+      <a href="#gallery" onClick="{{ toggleMenu }}" style="padding:12px 0;border-bottom:1px solid var(--line);">Screenshots</a>
+      <a href="#download" onClick="{{ toggleMenu }}" class="btn pri big" style="justify-content:center;margin-top:16px;">↓ Download{{ osSuffix }}</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  state = { os: null, scrolled: false, menu: false, tab: 'dashboard' };
+  componentDidMount(){
+    let os = 'unknown';
+    const ua = (navigator.userAgent + ' ' + (navigator.platform||'')).toLowerCase();
+    if(/win/.test(ua)) os='Windows';
+    else if(/mac/.test(ua)) os='macOS';
+    else if(/linux|x11/.test(ua)) os='Linux';
+    // treat mobile as unsupported-desktop but still detect base OS for copy
+    this.setState({ os });
+    this._onScroll = () => {
+      const s = window.scrollY > 12;
+      if(s !== this.state.scrolled) this.setState({ scrolled: s });
+    };
+    window.addEventListener('scroll', this._onScroll, {passive:true});
+  }
+  componentWillUnmount(){ window.removeEventListener('scroll', this._onScroll); }
+  renderVals(){
+    const os = this.state.os;
+    const known = os && os!=='unknown';
+    const tab = this.state.tab;
+    const titles = {dashboard:'codescry — dashboard',report:'codescry — payment-gateway',heatmap:'codescry — portfolio',ideas:'codescry — ideas for you'};
+    return {
+      galleryTitle: titles[tab],
+      dDash: tab==='dashboard'?'block':'none',
+      dReport: tab==='report'?'block':'none',
+      dHeat: tab==='heatmap'?'block':'none',
+      dIdeas: tab==='ideas'?'block':'none',
+      tabDash: tab==='dashboard'?'1':'0', tabReport: tab==='report'?'1':'0',
+      tabHeat: tab==='heatmap'?'1':'0', tabIdeas: tab==='ideas'?'1':'0',
+      tabToDash: ()=>this.setState({tab:'dashboard'}),
+      tabToReport: ()=>this.setState({tab:'report'}),
+      tabToHeat: ()=>this.setState({tab:'heatmap'}),
+      tabToIdeas: ()=>this.setState({tab:'ideas'}),
+      navClass: this.state.scrolled ? 'solid' : '',
+      osSuffix: known ? (' for '+os) : '',
+      buildMeta: os==='Windows' ? '.msi · 82 MB' : os==='Linux' ? '.AppImage · 90 MB' : os==='macOS' ? '.dmg · 88 MB' : 'Win · Linux · macOS',
+      goDownload: () => { location.hash = '#download'; },
+      hlWin: os==='Windows'?'1':'0', hlLinux: os==='Linux'?'1':'0', hlMac: os==='macOS'?'1':'0',
+      showWin: os==='Windows'?'block':'none', showLinux: os==='Linux'?'block':'none', showMac: os==='macOS'?'block':'none',
+      menuDisplay: this.state.menu?'block':'none',
+      setTab: (t) => this.setState({tab:t}),
+      tab: this.state.tab,
+      toggleMenu: () => this.setState({menu:!this.state.menu}),
+    };
+  }
+}
+</script>
+</body>
+</html>
