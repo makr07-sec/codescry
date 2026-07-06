@@ -1,3 +1,11 @@
+# 1.0.0 (2026-07-06)
+
+
+### Features
+
+* add handoff spec/design assets and build masterprompt ([c94423c](https://github.com/makr07-sec/codescry/commit/c94423c5c12ed769b4f63bed1747e2aba24a7f05))
+* implement Codescry local-first portfolio auditor ([e71053a](https://github.com/makr07-sec/codescry/commit/e71053a186530a96f3b5bdd1ece06d1796679f1b))
+
 # [1.1.0](https://github.com/makr07-sec/app-template/compare/v1.0.0...v1.1.0) (2026-06-13)
 
 
