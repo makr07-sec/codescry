@@ -1,4 +1,4 @@
-# Contributing — {{PROJECT_NAME}}
+# Contributing — codescry
 
 ## Conventional Commits (required)
 

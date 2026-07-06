@@ -1,12 +1,26 @@
-# CLAUDE.md — {{PROJECT_NAME}}
+# CLAUDE.md — codescry
 
 Project memory for Claude sessions. Generated from `app-template`.
 
 ## What this is
 
-{{PROJECT_NAME}} — a **desktop + mobile app** sharing one React/TS frontend.
-Desktop via **Tauri** (Rust shell), mobile via **Capacitor** (Android/iOS). Optional FastAPI
-backend for sync/billing.
+Codescry — a **local-first desktop app** (Tauri) that audits a whole folder of projects
+with an on-device model: five analysis axes (missing / feature / outdated / ui / bloat),
+severity-ranked findings, health scores, portfolio heatmap + priority list, plus an
+"About Me" → personal-idea-generator module. **No accounts, no telemetry, fully local**;
+the only opt-in network use is registry version checks (npm/PyPI/NuGet). Spec + design:
+`handoff/`. Scaffold also carries Capacitor/fastlane (mobile) and a FastAPI backend —
+**both unused by this product**; don't wire features through them.
+
+Key implementation points:
+
+- Data layer: SQLite (rusqlite) in the Tauri app-data dir — `src-tauri/src/db.rs`/`store.rs`.
+- Model engine: adapter over a local Ollama server (`127.0.0.1:11434`), JSON-schema
+  constrained output, one bounded retry (`src-tauri/src/model.rs`). Model gate blocks runs.
+- Scan queue with pause/cancel/skip + streamed `run:status`/`run:log` events (`scan.rs`).
+- Health score hardcoded 15/5/1; finding fingerprints drive resolve/snooze/reopened.
+- UI strings live in `frontend/src/i18n/en.ts` (EN-only, externalized).
+- Landing page = second Vite entry `frontend/landing.html` (v2 layout, teal accent).
 
 ## Tech stack
 

@@ -1,5 +1,5 @@
 {
-  "name": "{{PROJECT_NAME}}-frontend",
+  "name": "codescry-frontend",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -18,17 +18,24 @@
     "cap:ios": "cap run ios"
   },
   "dependencies": {
+    "@capacitor/app": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@fontsource-variable/bricolage-grotesque": "^5.2.10",
+    "@fontsource/familjen-grotesk": "^5.2.8",
+    "@fontsource/jetbrains-mono": "^5.2.8",
+    "@fontsource/space-grotesk": "^5.2.10",
+    "@tauri-apps/api": "^2.11.1",
+    "@tauri-apps/plugin-dialog": "^2.7.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "@capacitor/core": "^8.0.0",
-    "@capacitor/app": "^8.0.0"
+    "react-router-dom": "^7.18.1"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.0.0",
     "@capacitor/android": "^8.0.0",
+    "@capacitor/cli": "^8.0.0",
     "@capacitor/ios": "^8.0.0",
-    "@tauri-apps/cli": "^2.0.0",
     "@playwright/test": "^1.48.0",
+    "@tauri-apps/cli": "^2.0.0",
     "@testing-library/react": "^16.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

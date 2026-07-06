@@ -1,4 +1,4 @@
-# Architecture — {{PROJECT_NAME}}
+# Architecture — codescry
 
 ## One UI, three shells
 
