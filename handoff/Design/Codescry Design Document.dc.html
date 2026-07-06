@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16181D; --ink-2:#3C4047; --muted:#6B7280; --faint:#9AA1AB;
+    --line:#E4E7EC; --line-2:#EEF0F3; --paper:#FFFFFF; --wash:#F7F8FA;
+    --accent:#0E8C9B; --accent-wash:#E6F4F6;
+    --crit:#D6443C; --sugg:#C98717; --opt:#5B6B86; --good:#1F9D6B;
+    --ink-app:#0B0D10;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--wash);color:var(--ink);
+    font-family:"Source Serif 4",Georgia,serif;font-size:15px;line-height:1.62;
+    -webkit-font-smoothing:antialiased;}
+  .doc{max-width:8.5in;margin:0 auto;background:var(--paper);
+    padding:64px clamp(24px,5vw,0.85in) 110px;
+    box-shadow:0 1px 40px rgba(16,18,24,.07);}
+  .doc-frame{width:100%;border-collapse:collapse;}
+  .doc-frame td{padding:0;}
+  .hdr-space,.ftr-space{display:none;}
+
+  h1,h2,h3,h4{font-family:"Space Grotesk",sans-serif;color:var(--ink);
+    text-wrap:balance;line-height:1.18;margin:0;}
+  h1{font-size:40px;font-weight:700;letter-spacing:-.02em;}
+  h2{font-size:25px;font-weight:600;letter-spacing:-.015em;margin:0 0 6px;}
+  h3{font-size:18px;font-weight:600;letter-spacing:-.01em;margin:26px 0 6px;}
+  h4{font-size:14.5px;font-weight:600;margin:18px 0 4px;color:var(--ink-2);}
+  p{margin:0 0 12px;text-wrap:pretty;}
+  ul,ol{margin:0 0 12px;padding-left:20px;}
+  li{margin:0 0 5px;text-wrap:pretty;}
+  li::marker{color:var(--faint);}
+  a{color:var(--accent);text-decoration:none;}
+  strong{font-weight:600;color:var(--ink);}
+  em{color:var(--ink-2);}
+
+  .label{font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--accent);}
+  .mono{font-family:"JetBrains Mono",monospace;font-size:.86em;
+    background:var(--wash);border:1px solid var(--line);border-radius:4px;
+    padding:1px 5px;color:var(--ink-2);}
+  .muted{color:var(--muted);}
+
+  /* section header bar */
+  .section{margin-top:54px;padding-top:26px;border-top:2px solid var(--ink);}
+  .section.first{border-top:none;margin-top:30px;padding-top:0;}
+  .seclead{display:flex;align-items:baseline;gap:14px;margin-bottom:14px;}
+  .seclead .num{font-family:"JetBrains Mono",monospace;font-size:13px;
+    font-weight:600;color:var(--accent);letter-spacing:.04em;}
+  .lead{font-size:16.5px;color:var(--ink-2);line-height:1.55;margin-bottom:18px;}
+
+  .sub{margin-top:30px;padding-top:18px;border-top:1px solid var(--line);}
+  .screen-block{margin-top:26px;}
+  .screen-block .stitle{display:flex;align-items:baseline;gap:12px;}
+  .screen-block .stitle .sn{font-family:"JetBrains Mono",monospace;
+    font-size:12px;font-weight:600;color:var(--faint);}
+
+  /* state callouts */
+  .states{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:14px 0;}
+  .state{border:1px solid var(--line);border-left:3px solid var(--faint);
+    border-radius:7px;padding:11px 13px;background:var(--paper);}
+  .state.empty{border-left-color:var(--opt);}
+  .state.load{border-left-color:var(--accent);}
+  .state.err{border-left-color:var(--crit);}
+  .state .st{font-family:"JetBrains Mono",monospace;font-size:9.5px;font-weight:600;
+    letter-spacing:.13em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px;}
+  .state p{font-size:13px;line-height:1.5;margin:0;color:var(--ink-2);}
+
+  .note{background:var(--wash);border:1px solid var(--line);border-radius:8px;
+    padding:14px 16px;margin:16px 0;font-size:14px;}
+  .note .label{display:block;margin-bottom:5px;}
+
+  /* tables */
+  table.t{width:100%;border-collapse:collapse;margin:14px 0;font-size:13px;
+    font-family:"Space Grotesk",sans-serif;}
+  table.t th{text-align:left;font-weight:600;font-size:11px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--muted);border-bottom:1.5px solid var(--ink);
+    padding:7px 10px;}
+  table.t td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;
+    color:var(--ink-2);line-height:1.45;}
+  table.t tr:last-child td{border-bottom:none;}
+  table.t td.k{font-family:"JetBrains Mono",monospace;color:var(--ink);font-size:12px;
+    white-space:nowrap;}
+
+  /* badges */
+  .badge{display:inline-block;font-family:"JetBrains Mono",monospace;font-size:10px;
+    font-weight:600;letter-spacing:.06em;text-transform:uppercase;
+    padding:2px 7px;border-radius:5px;border:1px solid;}
+  .badge.crit{color:var(--crit);border-color:var(--crit);background:#fbecea;}
+  .badge.sugg{color:#9a6608;border-color:var(--sugg);background:#fbf2e0;}
+  .badge.opt{color:var(--opt);border-color:#aeb8c8;background:#eef1f6;}
+  .badge.good{color:var(--good);border-color:var(--good);background:#e7f5ee;}
+
+  /* swatches */
+  .swgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0;}
+  .sw{border:1px solid var(--line);border-radius:8px;overflow:hidden;}
+  .sw .chip{height:48px;}
+  .sw .meta{padding:7px 9px;}
+  .sw .nm{font-family:"Space Grotesk",sans-serif;font-size:12px;font-weight:600;}
+  .sw .hex{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--muted);}
+  .sw .role{font-size:11px;color:var(--muted);line-height:1.35;margin-top:2px;}
+
+  .cols2{display:grid;grid-template-columns:1fr 1fr;gap:22px;}
+  .cols2 > div{min-width:0;}
+
+  .divcard{border:1px solid var(--line);border-radius:9px;padding:15px 17px;margin:12px 0;
+    background:var(--paper);}
+  .divcard .label{display:block;margin-bottom:7px;}
+
+  /* TOC */
+  .toc{border:1px solid var(--line);border-radius:10px;padding:20px 24px;margin:26px 0 10px;
+    background:var(--wash);}
+  .toc ol{list-style:none;padding:0;margin:0;columns:2;column-gap:34px;font-size:13.5px;
+    font-family:"Space Grotesk",sans-serif;}
+  .toc li{margin:0 0 7px;break-inside:avoid;color:var(--ink-2);}
+  .toc li .n{font-family:"JetBrains Mono",monospace;color:var(--accent);font-weight:600;
+    font-size:11.5px;margin-right:9px;}
+
+  .titlewrap{border-bottom:2px solid var(--ink);padding-bottom:22px;}
+  .titlewrap .kicker{font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin-bottom:14px;}
+  .titlewrap .sub{border:none;padding:0;margin:10px 0 0;font-size:17px;color:var(--ink-2);
+    font-family:"Source Serif 4",serif;}
+  .meta-row{display:flex;flex-wrap:wrap;gap:26px;margin-top:18px;font-size:12.5px;
+    font-family:"Space Grotesk",sans-serif;}
+  .meta-row div span{display:block;font-family:"JetBrains Mono",monospace;font-size:9.5px;
+    letter-spacing:.12em;text-transform:uppercase;color:var(--faint);margin-bottom:2px;}
+
+  @page{size:letter;margin:0;}
+  @media print{
+    html{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+    html,body{margin:0;padding:0;background:#fff;}
+    .doc{max-width:none!important;margin:0!important;padding:0 0.7in!important;box-shadow:none!important;}
+    .hdr-space,.ftr-space{display:table-cell;height:0.7in;}
+    h1,h2,h3,h4{break-after:avoid;}
+    .seclead,.screen-block .stitle{break-after:avoid;}
+    table,figure,.note,.divcard,.state,.sw,.toc li,tr{break-inside:avoid;}
+    .states,.swgrid{break-inside:avoid;}
+    p,li{orphans:3;widows:3;}
+    .section{break-before:auto;}
+  }
+</style>
+</helmet>
+<main class="doc">
+  <table class="doc-frame" role="presentation">
+    <thead><tr><td class="hdr-space"></td></tr></thead>
+    <tbody><tr><td>
+
+      <div class="titlewrap">
+        <div class="kicker">Product Design Specification</div>
+        <h1>Codescry</h1>
+        <p class="sub">A local-first developer instrument that audits a whole portfolio of projects and generates personal project ideas — entirely on an on-device model. Design specification for the cross-platform desktop application and its marketing landing page.</p>
+        <div class="meta-row">
+          <div><span>Domain</span>codescry.app</div>
+          <div><span>Platforms</span>Windows · Linux · macOS</div>
+          <div><span>Audience</span>Solo technical developer, many projects</div>
+          <div><span>Tone</span>Technical · premium · precise</div>
+          <div><span>Document</span>v1.0 — execution-ready</div>
+        </div>
+      </div>
+
+      <div class="toc">
+        <div class="label" style="margin-bottom:12px;">Contents</div>
+        <ol>
+          <li><span class="n">00</span>Product overview &amp; principles</li>
+          <li><span class="n">01</span>Visual design direction</li>
+          <li><span class="n">02</span>Navigation structure</li>
+          <li><span class="n">03</span>Component inventory</li>
+          <li><span class="n">04</span>App · Onboarding</li>
+          <li><span class="n">05</span>App · Dashboard / Home</li>
+          <li><span class="n">06</span>App · Project list / grid</li>
+          <li><span class="n">07</span>App · Single project report</li>
+          <li><span class="n">08</span>App · Portfolio / batch report</li>
+          <li><span class="n">09</span>App · Live scan progress</li>
+          <li><span class="n">10</span>App · About Me profile</li>
+          <li><span class="n">11</span>App · Idea generator results</li>
+          <li><span class="n">12</span>App · Scan history</li>
+          <li><span class="n">13</span>App · Settings</li>
+          <li><span class="n">14</span>Landing page · desktop &amp; mobile</li>
+          <li><span class="n">15</span>Core user flows</li>
+        </ol>
+      </div>
+
+<div class="section first">
+  <div class="seclead"><span class="num">00</span><h2>Product overview &amp; principles</h2></div>
+  <p class="lead">Codescry points at a root folder full of software projects, treats each immediate subfolder as one project, and runs an on-device language model to grade it. A second module turns a personal profile into a categorized list of project ideas. Two modules, one shell — each runnable alone or together. Nothing leaves the machine.</p>
+
+  <h3>The two modules</h3>
+  <p><strong>Module 1 — Project Auditor.</strong> Detects each project's type from marker files (<span class="mono">.git</span>, <span class="mono">package.json</span>, <span class="mono">pyproject.toml</span>, <span class="mono">*.csproj</span>, <span class="mono">project.godot</span>, …) and grades it across five axes: <strong>Missing pieces</strong>, <strong>Feature suggestions</strong>, <strong>Outdated tech</strong>, <strong>UI assessment</strong>, and <strong>Bloat</strong>. Findings carry one of three severities — critical / suggested / optional — which drive color, sort order, and the portfolio priority ranking.</p>
+  <p><strong>Module 2 — Personal Idea Generator.</strong> A multi-section "About Me" profile (skills, interests, tools &amp; hardware, goals, weekly time, domains) feeds the model, which returns categorized personal project ideas — quick builds for the user's own use — each tagged with effort and impact, favoritable and re-generable.</p>
+
+  <h3>Run-mode matrix (Auditor)</h3>
+  <p>Scope (all / one project) and axis (all / one axis) are two independent first-class pickers. Every cell of the 2×2 must be equally easy to launch — "outdated deps across everything" is one click, exactly like a full audit.</p>
+  <table class="t">
+    <thead><tr><th style="width:14%"></th><th>All axes</th><th>One axis</th></tr></thead>
+    <tbody>
+      <tr><td class="k">All projects</td><td>Full portfolio audit — every project, every axis.</td><td>One axis across the whole portfolio (e.g. only outdated deps, everywhere).</td></tr>
+      <tr><td class="k">One project</td><td>Full single-project report — all five axes, one project.</td><td>One axis on one project — the fastest possible run.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Design principles</h3>
+  <ul>
+    <li><strong>Local is visible, not implied.</strong> A persistent offline/on-device badge lives in the shell. The one networked exception (registry version lookups in the Outdated-tech axis) is explicitly labeled wherever it appears.</li>
+    <li><strong>The model is slow — design for it.</strong> Multi-minute runs must feel alive and controllable: granular per-project / per-axis progress, a live "analyzing now" line, and always-cancelable.</li>
+    <li><strong>Severity is the spine.</strong> Critical / suggested / optional is the one ranking language used everywhere — badges, sort, heatmap intensity, priority lists.</li>
+    <li><strong>Density without noise.</strong> A pro instrument: tight grids, monospace for machine facts, restraint with decoration. No data slop.</li>
+    <li><strong>Dark by default, light by choice.</strong> The native habitat of this user is a dark IDE; the app matches and offers a light theme as a first-class equal.</li>
+  </ul>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">01</span><h2>Visual design direction</h2></div>
+  <p class="lead">A precise, high-density dark-default surface. Near-black graphite backgrounds, one cool teal accent that reads as "scrying glass," and a strict three-color severity language. Light theme is a tonal inversion, not a different design.</p>
+
+  <h3>Color — dark theme (default)</h3>
+  <p>Backgrounds are layered graphite, not pure black, so elevation reads through subtle steps. Text is a warm-neutral off-white. Saturation is reserved almost entirely for the accent and the three severities.</p>
+  <div class="swgrid">
+    <div class="sw"><div class="chip" style="background:#0B0D10;"></div><div class="meta"><div class="nm">Base / 0</div><div class="hex">#0B0D10</div><div class="role">App canvas, behind all panels</div></div></div>
+    <div class="sw"><div class="chip" style="background:#14171C;"></div><div class="meta"><div class="nm">Surface / 1</div><div class="hex">#14171C</div><div class="role">Cards, sidebar, panels</div></div></div>
+    <div class="sw"><div class="chip" style="background:#1C2027;"></div><div class="meta"><div class="nm">Surface / 2</div><div class="hex">#1C2027</div><div class="role">Row hover, popovers, inputs</div></div></div>
+    <div class="sw"><div class="chip" style="background:#2A2F37;"></div><div class="meta"><div class="nm">Border</div><div class="hex">#2A2F37</div><div class="role">Hairlines, dividers, input edges</div></div></div>
+    <div class="sw"><div class="chip" style="background:#E6E9ED;"></div><div class="meta"><div class="nm">Text / primary</div><div class="hex">#E6E9ED</div><div class="role">Headings, values, key labels</div></div></div>
+    <div class="sw"><div class="chip" style="background:#9BA3AF;"></div><div class="meta"><div class="nm">Text / secondary</div><div class="hex">#9BA3AF</div><div class="role">Supporting copy, metadata</div></div></div>
+    <div class="sw"><div class="chip" style="background:#5A6472;"></div><div class="meta"><div class="nm">Text / muted</div><div class="hex">#5A6472</div><div class="role">Timestamps, disabled, hints</div></div></div>
+    <div class="sw"><div class="chip" style="background:#2DD4BF;"></div><div class="meta"><div class="nm">Accent — Scry Teal</div><div class="hex">#2DD4BF</div><div class="role">Primary action, focus, links, active nav</div></div></div>
+  </div>
+
+  <h4>Severity &amp; status colors (shared across themes)</h4>
+  <p>These are the product's semantic spine and never get reused decoratively. Each ships as a trio: solid (badge/icon), wash (row tint at ~12% alpha), and edge (left-border).</p>
+  <div class="swgrid">
+    <div class="sw"><div class="chip" style="background:#F0524B;"></div><div class="meta"><div class="nm">Critical</div><div class="hex">#F0524B</div><div class="role">Must-fix findings, top of priority</div></div></div>
+    <div class="sw"><div class="chip" style="background:#E0A22A;"></div><div class="meta"><div class="nm">Suggested</div><div class="hex">#E0A22A</div><div class="role">Recommended, mid priority</div></div></div>
+    <div class="sw"><div class="chip" style="background:#7C8BA6;"></div><div class="meta"><div class="nm">Optional</div><div class="hex">#7C8BA6</div><div class="role">Nice-to-have, low priority</div></div></div>
+    <div class="sw"><div class="chip" style="background:#2BB673;"></div><div class="meta"><div class="nm">Healthy</div><div class="hex">#2BB673</div><div class="role">Resolved, passing, score-good</div></div></div>
+  </div>
+
+  <h3>Color — light theme</h3>
+  <p>A direct tonal inversion: <span class="mono">#FFFFFF</span> base, <span class="mono">#F7F8FA</span> surface-1, <span class="mono">#EEF0F3</span> surface-2, <span class="mono">#E4E7EC</span> borders; text <span class="mono">#16181D</span> / <span class="mono">#6B7280</span> / <span class="mono">#9AA1AB</span>. The accent darkens to <span class="mono">#0E8C9B</span> for contrast on white; severities darken one step (critical <span class="mono">#D6443C</span>, suggested <span class="mono">#C98717</span>, optional <span class="mono">#5B6B86</span>, healthy <span class="mono">#1F9D6B</span>). Every component is specified once and re-tokenized — no component is redesigned per theme.</p>
+
+  <h3>Typography</h3>
+  <p>Three families, each with a job. <strong>Space Grotesk</strong> for all UI chrome and headings — geometric, slightly technical. <strong>Inter is deliberately avoided</strong>; body reading inside reports uses the UI face at comfortable sizes. <strong>JetBrains Mono</strong> for every machine fact: paths, versions, dependency names, scores, timestamps, and labels. This split lets the eye separate "what the human says" from "what the machine found" instantly.</p>
+  <table class="t">
+    <thead><tr><th>Token</th><th>Family / weight</th><th>Size · line</th><th>Use</th></tr></thead>
+    <tbody>
+      <tr><td class="k">display</td><td>Space Grotesk 700</td><td>32 / 1.15</td><td>Onboarding, empty-state hero</td></tr>
+      <tr><td class="k">h1</td><td>Space Grotesk 600</td><td>24 / 1.2</td><td>Screen title</td></tr>
+      <tr><td class="k">h2</td><td>Space Grotesk 600</td><td>18 / 1.25</td><td>Section / axis header</td></tr>
+      <tr><td class="k">h3</td><td>Space Grotesk 600</td><td>15 / 1.3</td><td>Card title, finding title</td></tr>
+      <tr><td class="k">body</td><td>Space Grotesk 400</td><td>14 / 1.55</td><td>Finding detail, descriptions</td></tr>
+      <tr><td class="k">small</td><td>Space Grotesk 500</td><td>12.5 / 1.4</td><td>Metadata, secondary labels</td></tr>
+      <tr><td class="k">label</td><td>JetBrains Mono 600</td><td>10.5 / 1.3 · .14em tracking, uppercase</td><td>Eyebrow labels, axis tags, badges</td></tr>
+      <tr><td class="k">mono-data</td><td>JetBrains Mono 400/500</td><td>12.5 / 1.45</td><td>Paths, versions, scores, timestamps</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Spacing &amp; geometry</h3>
+  <p>A strict <strong>4px base grid</strong>; spacing tokens are 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64. Default control height is <strong>32px</strong> (compact 28, comfortable 40 in Settings). Gutters between panels are 16; card padding 16; table row height 40 with 10/12 vertical/horizontal cell padding. Radii: <strong>6px</strong> inputs &amp; buttons, <strong>10px</strong> cards &amp; modals, <strong>full</strong> only for status dots and avatar. Borders are 1px hairlines; elevation is expressed primarily through the surface-1/2 step and only secondarily through a soft shadow (modals, popovers, toasts). Density philosophy: <em>information-dense but never cramped</em> — generous line-height inside prose, tight rhythm between structural elements.</p>
+  <div class="note"><span class="label">Motion</span>Fast and mechanical: 120–160ms ease-out for hovers and popovers, 200ms for panel/route transitions. The one exception is the indeterminate model-run shimmer, which is slow and continuous (1.6s loop) to communicate "thinking, not frozen." Reduced-motion swaps all of it for instant state changes.</div>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">02</span><h2>Navigation structure</h2></div>
+  <p class="lead">One persistent app shell; the landing page is a single scrolling marketing route. Both share the wordmark and the local-first badge so the brand reads continuously from web to app.</p>
+
+  <h3>App shell</h3>
+  <p>A fixed <strong>left rail</strong> (collapsible, 240px expanded / 56px icon-only) holds primary nav; a <strong>top bar</strong> holds context. The rail is grouped:</p>
+  <ul>
+    <li><strong>Top:</strong> Codescry wordmark + the <span class="mono">⦿ Local · Offline</span> badge (click → privacy popover).</li>
+    <li><strong>Auditor group:</strong> Dashboard · Projects · Portfolio Report · Scan History.</li>
+    <li><strong>Idea Generator group:</strong> About Me · Ideas.</li>
+    <li><strong>Bottom (pinned):</strong> the <strong>Run</strong> launcher (accent button, opens the scope+axis picker from anywhere), Settings, theme toggle, and a model-status chip (<span class="mono">model: phi-local · ready</span>).</li>
+  </ul>
+  <p>The <strong>top bar</strong> carries: breadcrumb / screen title on the left; contextual scope &amp; axis pills in the center on Auditor screens (so the active run mode is always visible and re-editable); global search (projects by name/type) and the run-status pill on the right. During a scan the run-status pill becomes a live progress chip that expands into the Live Scan screen on click.</p>
+  <table class="t">
+    <thead><tr><th>Route</th><th>Screen</th><th>Reached from</th></tr></thead>
+    <tbody>
+      <tr><td class="k">/welcome</td><td>Onboarding (first run only)</td><td>First launch; re-runnable from Settings</td></tr>
+      <tr><td class="k">/</td><td>Dashboard / Home</td><td>Rail · default after onboarding</td></tr>
+      <tr><td class="k">/projects</td><td>Project list / grid</td><td>Rail · "view all" on dashboard</td></tr>
+      <tr><td class="k">/projects/:id</td><td>Single Project Report</td><td>Any project card / row</td></tr>
+      <tr><td class="k">/projects/:id/history</td><td>Scan History (project-scoped)</td><td>Report header · Scan History rail item</td></tr>
+      <tr><td class="k">/portfolio</td><td>Portfolio / Batch Report</td><td>Rail · after a batch run</td></tr>
+      <tr><td class="k">/run</td><td>Live Scan Progress (overlay route)</td><td>Run launcher · run-status pill</td></tr>
+      <tr><td class="k">/about-me</td><td>About Me profile</td><td>Rail · Ideas empty state</td></tr>
+      <tr><td class="k">/ideas</td><td>Idea Generator results</td><td>Rail · after generation</td></tr>
+      <tr><td class="k">/settings</td><td>Settings</td><td>Rail bottom</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Landing page nav</h3>
+  <p>Sticky top nav, transparent over the hero then solid-on-scroll (<span class="mono">#0B0D10</span> at 92% + blur). Left: wordmark. Center: anchor links — What it does · How it works · Features · Privacy · Screenshots. Right: a compact <strong>Download</strong> button mirroring the detected OS. On mobile the center links collapse into a hamburger → full-screen sheet; the Download button stays visible in the bar.</p>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">03</span><h2>Component inventory</h2></div>
+  <p class="lead">The shared kit every screen draws from. Each entry fixes the concrete visual decision so nothing is left to interpretation.</p>
+
+  <h3>Buttons</h3>
+  <ul>
+    <li><strong>Primary</strong> — Scry Teal fill, <span class="mono">#0B0D10</span> text, 32px tall, 6px radius, 600 weight. Hover lightens 6%; active insets. Used once per view for the main action (Run, Generate, Download).</li>
+    <li><strong>Secondary</strong> — surface-2 fill, 1px border, primary text. For alternate actions (Cancel, Re-scan).</li>
+    <li><strong>Ghost</strong> — no fill/border, secondary text, hover → surface-2. For low-emphasis row and toolbar actions.</li>
+    <li><strong>Icon button</strong> — 32×32, ghost by default; used in table rows and card corners. 44px min hit target enforced via padding.</li>
+    <li><strong>Destructive</strong> — critical-colored text/border ghost; solid critical only inside a confirm modal.</li>
+    <li><strong>Split/segmented</strong> — used for scope (All ↔ One) and view toggles (grid ↔ list).</li>
+  </ul>
+
+  <h3>Cards</h3>
+  <p>Surface-1, 1px border, 10px radius, 16px padding. <strong>Project card</strong> variant: header row (type icon + name + health gauge), a 3-count severity strip (● critical ● suggested ● optional), detected tech chips, and a footer timestamp. Hover raises to surface-2 and reveals a "Run ▸" ghost action. <strong>Stat card</strong> variant (dashboard): big mono number, label, and a sparkline or delta.</p>
+
+  <h3>Severity badge</h3>
+  <p>Pill, JetBrains Mono 10.5/uppercase. Three forms in one component: <span class="badge crit">critical</span> <span class="badge sugg">suggested</span> <span class="badge opt">optional</span> and the status form <span class="badge good">resolved</span>. Solid dot + text for counts; outlined for inline labels. Color comes only from the severity token.</p>
+
+  <h3>Health-score gauge</h3>
+  <p>A 0–100 score shown two ways: a <strong>compact radial ring</strong> (28px in rows, 64px on report headers) with the score centered in mono, and a <strong>linear bar</strong> in tables. Color follows a continuous ramp — critical-red at 0 → suggested-amber mid → healthy-green at 100 — but snaps to the three named bands for the label (<span class="mono">0–49 At risk · 50–79 Fair · 80–100 Healthy</span>). The ring's unfilled track is border-color.</p>
+  <h3>Tables</h3>
+  <p>Header row: mono uppercase labels, 1.5px bottom border, click-to-sort with a caret. Body rows 40px, hairline separators, hover → surface-2. A leading severity edge (3px left border in the row's worst-finding color) gives instant scanability. Sticky header on scroll; column resize on the Projects table; a left checkbox column enables multi-select → batch actions.</p>
+
+  <h3>Heatmap cells</h3>
+  <p>Used in the Portfolio report as a project × axis grid. Each cell is a 28px rounded square whose fill = severity of the worst finding in that (project, axis) pair at the token's full saturation, dropping to ~15% wash when only optional findings, and empty (surface-1 with a hairline) when clean. Cell shows a tiny mono count on hover; click drills into that axis of that project.</p>
+
+  <h3>Modals &amp; popovers</h3>
+  <p>Modal: centered, surface-1, 10px radius, soft shadow, 480–640px wide, dim scrim at 60%. Header (title + close), body, footer (right-aligned actions). Popovers (privacy badge, axis picker, row overflow) are surface-2, 8px radius, arrowless, anchored, dismiss on outside-click/Esc.</p>
+
+  <h3>Forms &amp; multi-step controls</h3>
+  <p>Inputs 32px, surface-2 fill, 1px border → accent border + 2px accent ring on focus. Labels above in small weight-500; helper/error text below (error in critical). Component set: text, textarea (auto-grow), select, multi-select chips, tag input (skills/tools), slider (weekly time), stepper, toggle, segmented radio. <strong>Multi-step "stepper"</strong>: a horizontal progress header with numbered nodes (done = teal check, current = teal ring, upcoming = muted) + connecting line, plus a persistent "Saved · resumes here" indicator and Back / Save &amp; continue footer.</p>
+
+  <h3>Progress indicators</h3>
+  <ul>
+    <li><strong>Determinate bar</strong> — teal fill on border track, mono percentage; used where total work is known (per-project axis completion).</li>
+    <li><strong>Indeterminate shimmer</strong> — the slow 1.6s gradient sweep for model "thinking" where duration is unknown; paired with a live status line so it never reads as frozen.</li>
+    <li><strong>Radial step ring</strong> — segmented ring on the Live Scan screen, one segment per axis, filling as each completes.</li>
+  </ul>
+
+  <h3>Empty-state block</h3>
+  <p>Centered stack: a light line-icon in a surface-2 circle, a Space Grotesk title, one line of muted guidance, and a single primary action. Reused for no-projects, no-ideas, no-screenshot (UI axis), and offline-registry states — each with tailored copy.</p>
+
+  <h3>Toasts</h3>
+  <p>Bottom-right stack, surface-2, 8px radius, left severity edge, auto-dismiss 4s (errors persist with a close). Used for scan complete, favorite saved, model download done, registry-check failed.</p>
+
+  <h3>Run-mode scope / axis pickers</h3>
+  <p>The signature control. A compact two-part pill in the top bar: <strong>Scope</strong> (segmented: All projects / This project + a searchable project selector) and <strong>Axis</strong> (a dropdown of the five axes, each with its icon and a color legend, plus "All axes" at top). Selecting either updates the pill text live; a <strong>Run</strong> primary sits immediately to the right. The same control renders large and centered inside the Run launcher popover, so launching any 2×2 cell is at most: pick scope → pick axis → Run.</p>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">04</span><h2>App · First-run / onboarding</h2></div>
+  <p class="lead"><strong>Purpose:</strong> get the user from launch to a scannable state — folder chosen, model confirmed present, default axes and depth set — without ever implying a cloud step. <strong>Goal on screen:</strong> "point Codescry at my projects and prove it's ready."</p>
+
+  <h3>Layout</h3>
+  <p>A centered single-column card flow on the Base canvas, max 640px, with a slim left progress spine of four steps. The Codescry wordmark and a bold <span class="mono">100% ON-DEVICE · NO ACCOUNT</span> line sit above the card so privacy frames the very first impression. Footer of each step: Back (ghost) + primary. Four steps:</p>
+  <ol>
+    <li><strong>Welcome + local promise</strong> — one display headline, three terse bullets (scans a folder of projects · generates personal ideas · everything runs on your machine). Primary: "Choose projects folder."</li>
+    <li><strong>Pick root folder</strong> — a native folder-picker trigger inside a dashed drop target; once chosen, shows the resolved path in mono and a live count "<span class="mono">detected 24 top-level projects</span>" as it probes marker files. A scan-depth control sits here: a segmented "Top-level only / 2 levels / custom" plus a note that only immediate subfolders are treated as projects.</li>
+    <li><strong>Confirm on-device model</strong> — the critical gate. Shows the model card: name, size on disk, RAM needed, and a status line. If present → green "Model ready." If absent → the download state (below).</li>
+    <li><strong>Default axes</strong> — five toggles (all on by default) with one-line descriptions and their severity legend; a note that Outdated-tech may reach package registries. Primary becomes "Finish &amp; go to dashboard."</li>
+  </ol>
+
+  <h3>Key interactions</h3>
+  <ul>
+    <li>Choosing a folder immediately kicks off lightweight <em>detection</em> (marker-file typing) — not full analysis — so step 2 shows real project counts and types before any model work.</li>
+    <li>The model step blocks "Finish" until status is <em>ready</em>; axes and depth are editable later in Settings, so they never block.</li>
+    <li>Completing onboarding lands on the Dashboard with a pulsing "Run first scan" affordance, not an auto-run (respect the slow model — let the user choose the moment).</li>
+  </ul>
+
+  <div class="states">
+    <div class="state empty"><span class="st">Empty</span><p>No folder yet: dashed drop target with "Drag a folder here or browse." Model step shows "Not checked yet."</p></div>
+    <div class="state load"><span class="st">Loading — model download</span><p>"Model not installed." A determinate download bar with size (e.g. <span class="mono">1.9&nbsp;GB · 240&nbsp;MB/s</span>), pause/resume, and "Analysis can't run until this finishes." Verifying-checksum sub-state after 100%.</p></div>
+    <div class="state err"><span class="st">Error</span><p>Folder unreadable/permission denied → inline critical note with "Choose another folder." Download failed/low disk → "Not enough space (need 4 GB free)" with retry; user can proceed but scans are disabled with a persistent banner.</p></div>
+  </div>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">05</span><h2>App · Dashboard / Home</h2></div>
+  <p class="lead"><strong>Purpose:</strong> a portfolio pulse in one glance and one-click entry into any run mode. <strong>Goal:</strong> "what needs my attention, and start a scan."</p>
+
+  <h3>Layout</h3>
+  <p>Standard shell (rail + top bar). Content is a 12-column grid:</p>
+  <ul>
+    <li><strong>Header row</strong> — "Your portfolio" title, the folder path in mono, an <span class="mono">⦿ Local · Offline</span> badge, and "Last full scan · 2d ago" muted. Right side: the big <strong>Run</strong> primary + a secondary "Re-scan all."</li>
+    <li><strong>Stat band</strong> — four stat cards: Projects (24), Avg health (72), Open criticals (11, in critical color), Resolved this week (+6, healthy). Each has a small delta vs last scan.</li>
+    <li><strong>Needs attention</strong> — a compact priority list (top 5 cross-project critical findings), each row: severity badge, project name, one-line finding, axis tag, and a "Fix ▸" that deep-links to that axis in the report.</li>
+    <li><strong>Projects overview</strong> — a responsive grid of project cards (health gauge + severity strip), capped at ~8 with "View all 24 ▸" to the Projects screen.</li>
+    <li><strong>Quick-run tiles</strong> — three shortcut tiles mapping the marquee 2×2 cells: "Full portfolio audit," "Outdated deps everywhere," "Audit one project…" — each launches the run picker pre-filled.</li>
+  </ul>
+
+  <h3>Key interactions</h3>
+  <ul>
+    <li>Any card/row click → its Single Project Report; the "Fix ▸" links jump straight to the relevant axis section.</li>
+    <li>The Run primary opens the scope/axis picker; quick-run tiles skip straight to a pre-filled picker so the user just confirms.</li>
+    <li>The offline badge opens the privacy popover explaining the one networked exception.</li>
+  </ul>
+
+  <div class="states">
+    <div class="state empty"><span class="st">Empty</span><p>Fresh install, never scanned: the stat band and lists are replaced by one empty-state block — "24 projects detected, none analyzed yet" + a single "Run first scan" primary and a hint that the first run may take several minutes.</p></div>
+    <div class="state load"><span class="st">Loading</span><p>During a scan the stat band shows live-updating numbers with a subtle shimmer, and a slim run-status strip under the header links into Live Scan. Cards flip to "analyzing…" with per-card mini progress.</p></div>
+    <div class="state err"><span class="st">Error</span><p>Root folder moved/unmounted → a persistent banner "Projects folder not found at &lt;path&gt;" with Relink / Choose new. Model not ready → stat actions disabled with an inline "Finish model setup" link to Settings.</p></div>
+  </div>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">06</span><h2>App · Project list / grid</h2></div>
+  <p class="lead"><strong>Purpose:</strong> the full inventory of detected projects, sortable and filterable, with batch-select to launch scoped runs. <strong>Goal:</strong> "find the projects I care about and act on them."</p>
+
+  <h3>Layout</h3>
+  <p>A control bar sits above a switchable <strong>table ↔ card grid</strong> (segmented toggle, table default for density). The control bar holds: search, a filter cluster, sort control, the grid/list toggle, and — when rows are selected — a batch-action bar ("Scan selected · Scan one axis on selected").</p>
+  <p><strong>Table columns:</strong> checkbox · severity edge · Project name · Detected type (icon + label) · Tech chips (top 3 + "+n") · Health (linear gauge + mono score) · Open findings (three mini counts) · Last analyzed (mono relative time) · row overflow (Run ▸ / Open / History). Rows sort by any header.</p>
+  <p><strong>Filters:</strong> by detected type (Node, Python, .NET, Godot, Rust, …), by severity present, by score band (At risk / Fair / Healthy), and a prominent toggle <strong>"Has unresolved critical findings."</strong> Active filters render as removable chips under the bar with a "Clear all."</p>
+
+  <h3>Data shown &amp; hierarchy</h3>
+  <p>Health score and the critical count are the loudest cells (color + weight); type and tech are secondary mono facts; timestamps are muted. Never-analyzed projects show an em-dash score and a "Not analyzed" tag rather than a fake zero.</p>
+
+  <h3>Key interactions</h3>
+  <ul>
+    <li>Row click → Single Project Report. Checkbox select → batch bar → launches the run picker pre-scoped to the selection.</li>
+    <li>Sort defaults to <strong>severity-weighted</strong> (criticals first) so the worst projects float up; user can switch to score, name, or recency.</li>
+    <li>Tech chip click filters the list to that tech across projects.</li>
+  </ul>
+
+  <div class="states">
+    <div class="state empty"><span class="st">Empty</span><p>No projects detected in the folder → "No projects found here. Codescry treats each top-level subfolder as a project." + "Change folder" / "Adjust depth." Filtered-to-nothing → "No projects match these filters" + Clear.</p></div>
+    <div class="state load"><span class="st">Loading</span><p>Initial detection: skeleton rows with shimmering name/score cells. Re-scan: only affected rows show an inline "analyzing…" chip; the rest stay interactive.</p></div>
+    <div class="state err"><span class="st">Error</span><p>A project folder became unreadable → that row flagged with a critical "Unreadable" tag and disabled actions except Relink. Detection partial → banner "Some folders were skipped (permissions)" with details.</p></div>
+  </div>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">07</span><h2>App · Single Project Report</h2></div>
+  <p class="lead"><strong>Purpose:</strong> the deep dive — all five axes as distinct, navigable sections with severity, findings, and concrete recommendations. <strong>Goal:</strong> "understand exactly what's wrong with this project and what to do."</p>
+
+  <h3>Layout</h3>
+  <p>A two-pane report. <strong>Sticky left sub-nav</strong> (in-page, under the shell rail) lists the five axes with a per-axis worst-severity dot and finding count, so the user jumps and always sees where the pain is. <strong>Right content</strong> is the report body. A tall <strong>report header</strong> spans the top:</p>
+  <ul>
+    <li>Project name, detected type icon, and the folder path in mono.</li>
+    <li>A 64px health-ring with band label, plus a delta vs previous scan (e.g. <span class="mono">+8 since last week</span>) linking to Scan History.</li>
+    <li>A severity summary strip (counts by level) and detected tech chips.</li>
+    <li>Actions: <strong>Re-scan this project</strong>, a per-axis re-run menu, "View history," and export report (local <span class="mono">.md</span>/<span class="mono">.json</span>).</li>
+  </ul>
+  <p>Each <strong>axis section</strong> is a titled block: axis name + icon, its worst-severity badge, a one-line "what this axis checks," then a list of <strong>finding cards</strong>. A finding card = severity badge · title · plain-language explanation · an actionable recommendation (imperative, e.g. "Add a LICENSE — MIT fits this repo") · optional file references in mono · and a "Mark resolved / snooze" control. Findings sort by severity within the axis.</p>
+  <h3>The five axes — specific treatments</h3>
+  <table class="t">
+    <thead><tr><th style="width:22%">Axis</th><th>What the section renders</th></tr></thead>
+    <tbody>
+      <tr><td class="k">1 · Missing pieces</td><td>Checklist of expected-for-this-type artifacts (README, tests, LICENSE, CI, error handling, .gitignore) — present items collapsed under "✓ 6 present," absences promoted to finding cards with severity.</td></tr>
+      <tr><td class="k">2 · Feature suggestions</td><td>Cards of fitting additions inferred from what the project is; each with a rationale and an effort hint. Severity here skews suggested/optional.</td></tr>
+      <tr><td class="k">3 · Outdated tech</td><td><strong>Current vs Recommended</strong> rows: dependency name (mono) · installed version · latest version · gap badge (major/minor/patch) · severity. This is the only networked axis — see its states below.</td></tr>
+      <tr><td class="k">4 · UI assessment</td><td>Requires a visual. Default = screenshot-attach empty state; once attached, the model's critique of modernity, layout, spacing, and contrast, keyed to the image.</td></tr>
+      <tr><td class="k">5 · Bloat</td><td>Removable files/deps/features as rows with reclaimable size (mono) and a caution note; grouped by unused dependencies · large artifacts · dead features.</td></tr>
+    </tbody>
+  </table>
+
+  <h4>Axis 3 — Outdated tech, network states</h4>
+  <div class="states">
+    <div class="state load"><span class="st">Checking registries</span><p>Per-row inline "checking npm / PyPI / NuGet…" shimmer on the Recommended column while installed versions (read locally) already show. A small header note: "Comparing against public registries — the only step that uses the network."</p></div>
+    <div class="state err"><span class="st">Offline</span><p>"Offline — latest-version data unavailable." Recommended column shows em-dashes; a persistent inline chip "Retry when online." Installed versions and every other axis remain fully functional. No error tone — this is expected in a local-first tool.</p></div>
+    <div class="state empty"><span class="st">All current</span><p>"Everything's up to date" healthy block with the count checked and the timestamp of the registry comparison.</p></div>
+  </div>
+
+  <h4>Axis 4 — UI assessment, visual-required states</h4>
+  <div class="states">
+    <div class="state empty"><span class="st">Empty (MVP default)</span><p>"Source code can't judge a UI." A drop target to <strong>attach a screenshot</strong> to enable analysis, with a note that the image is analyzed on-device and never uploaded. Below it, a clearly-labeled, visibly-secondary <span class="mono">Auto-capture (coming soon)</span> affordance — greyed, "for runnable web projects, Codescry will screenshot them for you."</p></div>
+    <div class="state load"><span class="st">Analyzing image</span><p>Thumbnail of the attached shot + indeterminate shimmer + live line "assessing layout, spacing, contrast, modernity…" Cancelable.</p></div>
+    <div class="state err"><span class="st">Attached + critiqued / error</span><p>Success: the image beside a structured critique (modern-vs-dated verdict, per-aspect notes, suggestions). Error: unsupported/corrupt file → "Couldn't read that image, try PNG/JPG."</p></div>
+  </div>
+
+  <div class="note"><span class="label">Report-wide states</span>Empty (never analyzed): each axis shows "Not analyzed yet — run this axis" with a per-axis run button, so partial runs are legible. Loading: axes fill in as the model finishes each, with the left sub-nav dots resolving live. Error (model failed mid-axis): that axis shows a retry card; completed axes persist.</div>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">08</span><h2>App · Portfolio / Batch Report</h2></div>
+  <p class="lead"><strong>Purpose:</strong> aggregate the whole portfolio into patterns and a single ranked action list. <strong>Goal:</strong> "across everything, what should I fix first?"</p>
+
+  <h3>Layout</h3>
+  <p>Three stacked regions on the shell canvas:</p>
+  <ul>
+    <li><strong>Summary band</strong> — portfolio-level stat cards: projects analyzed, average health, total criticals, and the single "most common issue" callout (e.g. "18 of 24 projects lack CI"). A scope note states which run produced this (all axes / one axis) and when.</li>
+    <li><strong>Tech-debt heatmap</strong> — the centerpiece: a <strong>project × axis</strong> grid. Rows = projects (sorted worst-first), columns = the five axes, cells = worst-severity color. A right "score" column and a bottom "column totals" row let the user read both a bad project (hot row) and a systemic problem (hot column). Cells are click-through to that axis of that project; hover shows the finding count. A legend maps color → severity.</li>
+    <li><strong>Priority action list</strong> — the ranked, cross-project to-do. Each row: rank number, severity badge, the finding, the project it's in, axis tag, and a "Fix ▸" deep-link. Ranking = severity first, then frequency (issues recurring across many projects rise), then health impact. Rows are checkable to mark resolved or export as a task list (local markdown).</li>
+  </ul>
+
+  <h3>Key interactions</h3>
+  <ul>
+    <li>Heatmap column header click → filters the priority list to that axis ("show me every outdated-dep problem"). This is the batch-report echo of the "one axis across all projects" run mode.</li>
+    <li>Sorting toggles on the heatmap: worst-first (default), by name, by score.</li>
+    <li>Any cell or list row deep-links into the corresponding Single Project Report axis.</li>
+  </ul>
+
+  <div class="states">
+    <div class="state empty"><span class="st">Empty</span><p>No batch run yet → empty-state block "Run a portfolio audit to see cross-project patterns" + a Run primary pre-scoped to all projects. If only a single-axis batch ran, columns for un-run axes render as hatched "not in this run."</p></div>
+    <div class="state load"><span class="st">Loading</span><p>Heatmap cells fill progressively as each project finishes (matches Live Scan order); the priority list assembles and re-ranks live. A "partial — still scanning" tag until complete.</p></div>
+    <div class="state err"><span class="st">Error</span><p>Some projects failed to analyze → their heatmap row shows a neutral "error" hatch and they're listed under "3 projects couldn't be analyzed" with per-project retry; the rest of the report stands.</p></div>
+  </div>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">09</span><h2>App · Live scan progress</h2></div>
+  <p class="lead"><strong>Purpose:</strong> keep a multi-minute on-device run feeling alive, legible, and controllable. <strong>Goal:</strong> "see what's happening and stop or narrow it if I want."</p>
+
+  <h3>Layout</h3>
+  <p>A dedicated run view (also reachable as a docked strip from any screen via the top-bar run-status pill). Center column:</p>
+  <ul>
+    <li><strong>Overall header</strong> — the run's scope + axis in plain language ("Full audit · 24 projects · all axes"), an overall determinate bar with X/Y projects done, elapsed time, and a live ETA that is explicitly a rough estimate. A large <strong>Cancel run</strong> (secondary → destructive-confirm) and a "Pause" are always present.</li>
+    <li><strong>"Analyzing now" focus card</strong> — the currently-processing project: its name, the axis in flight, a segmented axis ring (one segment per active axis), and a scrolling micro-log of what the model is doing ("reading package.json," "assessing bloat in /vendor…"). This is where the slow model is made to feel like motion, via the indeterminate shimmer + streaming log rather than a frozen spinner.</li>
+    <li><strong>Queue list</strong> — every project as a row with a state: done (health delta shown), in-progress (mini bar), queued (muted), or skipped/failed. Per-axis dots show which axes are finishing. Completed rows are click-through to their now-ready report while the rest continue.</li>
+  </ul>
+
+  <h3>Key interactions &amp; control</h3>
+  <ul>
+    <li><strong>Cancel</strong> stops after the current project (keeping finished results) or hard-stops on confirm; partial results are always saved and viewable.</li>
+    <li><strong>Narrow mid-run</strong>: "skip remaining axes on this project" and "skip project" controls, so a user watching can prune a long run without restarting.</li>
+    <li>Runs continue if the user navigates away; the top-bar pill and dock keep progress visible; a toast fires on completion with "View report."</li>
+    <li>The Outdated-tech axis shows its own "checking registries / offline" micro-state inline in the focus card, reinforcing the single network touchpoint.</li>
+  </ul>
+
+  <div class="states">
+    <div class="state load"><span class="st">Running (primary)</span><p>The whole screen is the loading state: determinate overall bar + indeterminate per-axis shimmer + streaming log. Long stalls (&gt;30s on one axis) surface a gentle "still working — large project" note so silence never reads as a hang.</p></div>
+    <div class="state empty"><span class="st">Idle / done</span><p>No active run → this route shows the last run's summary with "Run again." On completion the header flips to "Scan complete · 24 done · 2 failed" with links to the Portfolio report.</p></div>
+    <div class="state err"><span class="st">Error</span><p>Model crash/OOM → run pauses with "Model ran out of memory on &lt;project&gt;" + options to skip it and continue, retry, or lower model size in Settings. Finished projects are preserved.</p></div>
+  </div>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">10</span><h2>App · About Me profile</h2></div>
+  <p class="lead"><strong>Purpose:</strong> collect a rich personal profile over several parts, saveable and resumable, to feed the idea generator. <strong>Goal:</strong> "tell Codescry about me without it feeling like a form marathon."</p>
+
+  <h3>Layout</h3>
+  <p>A focused, centered flow (max 720px) with a persistent <strong>step header</strong> (the numbered stepper component) and a right-edge live "profile completeness" ring. One part per step, each a small set of well-chosen inputs — never a wall of fields:</p>
+  <ol>
+    <li><strong>Skills</strong> — tag input with autocomplete (languages, frameworks) + proficiency chips.</li>
+    <li><strong>Interests</strong> — free tags + a curated suggestion cloud.</li>
+    <li><strong>Tools &amp; hardware owned</strong> — what they can build with/for (Raspberry Pi, home server, iPhone, 3D printer, GPU) — drives realistic ideas.</li>
+    <li><strong>Goals</strong> — short multi-select (learn X, automate chores, build a portfolio piece) + a freeform line.</li>
+    <li><strong>Time available / week</strong> — a slider (1–20+ hrs) that later maps to effort filtering.</li>
+    <li><strong>Domains of interest</strong> — chips: crypto, music, productivity, automation, health, gamedev… multi-select, weighting the categories generated.</li>
+  </ol>
+  <p>Footer per step: Back · <strong>Save &amp; continue</strong>. A always-visible "Saved locally" indicator and "Resume later" — the whole profile persists on device; leaving and returning lands on the last incomplete step. Final step's primary is <strong>Generate ideas</strong>.</p>
+
+  <h3>Key interactions</h3>
+  <ul>
+    <li>Every change autosaves; the completeness ring and stepper update live. Steps are non-linear — the stepper header lets the user jump back to edit any part.</li>
+    <li>"Generate ideas" is enabled once a minimum (skills + at least one domain) is met; below that it's disabled with a hint of what's missing.</li>
+    <li>Editing the profile later and re-generating is the core loop — the screen is returned to from the Ideas screen's "Refine profile."</li>
+  </ul>
+
+  <div class="states">
+    <div class="state empty"><span class="st">Empty</span><p>First visit: step 1 with encouraging helper copy and example tags; completeness ring at 0. Nothing is required to start.</p></div>
+    <div class="state load"><span class="st">Loading (on generate)</span><p>"Generate ideas" hands off to the model: an inline indeterminate shimmer with "Thinking up ideas from your profile — on your machine" before routing to the Ideas screen. Cancelable.</p></div>
+    <div class="state err"><span class="st">Error</span><p>Model unavailable → "Can't generate yet — finish model setup" linking to Settings, with the profile safely saved. Nothing lost.</p></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="seclead"><span class="num">11</span><h2>App · Idea Generator results</h2></div>
+  <p class="lead"><strong>Purpose:</strong> present categorized personal project ideas the user can filter, favorite, and re-generate. <strong>Goal:</strong> "find a quick build worth my weekend."</p>
+
+  <h3>Layout</h3>
+  <p>Shell canvas. A header row: "Ideas for you," a summary of the profile inputs that shaped them (editable chips → "Refine profile"), a domain <strong>filter bar</strong>, and actions <strong>Re-generate</strong> (primary) + "Favorites" toggle. Body is a set of <strong>category groups</strong> (Productivity, Automation, Music, Crypto…), each a titled lane of <strong>idea cards</strong>.</p>
+  <p><strong>Idea card:</strong> title · one-paragraph pitch (what it does / why it fits you) · an <strong>Effort</strong> tag (S / M / L) and an <strong>Impact</strong> tag (low/med/high), shown as a compact effort×impact chip pair · the tools/skills it draws on · a favorite star and an overflow ("regenerate this one," "hide," "copy"). Cards emphasize the effort/impact pair visually since that's the deciding factor for a time-boxed dev.</p>
+
+  <h3>Key interactions</h3>
+  <ul>
+    <li><strong>Filter by domain</strong> narrows the lanes; <strong>Favorites toggle</strong> shows only saved. Sort within a lane by effort or impact.</li>
+    <li><strong>Favorite</strong> persists locally and surfaces under a pinned "Saved" lane at top.</li>
+    <li><strong>Re-generate</strong> refreshes the whole set (with a "keep favorites" option so saved ideas aren't lost); per-card regenerate swaps a single idea in place.</li>
+    <li>Cards are self-contained — this module is explicitly personal-use ideas, not sellable products, so no market/monetization framing appears.</li>
+  </ul>
+
+  <div class="states">
+    <div class="state empty"><span class="st">Empty</span><p>No profile yet → empty-state pointing to About Me ("Tell Codescry about you to get ideas"). Profile done but never generated → "Generate your first set." Favorites filter with none saved → "Star ideas to keep them here."</p></div>
+    <div class="state load"><span class="st">Loading</span><p>Generation: category lanes appear as skeleton cards that fill in as the model streams ideas, with the indeterminate shimmer — so results feel progressive on a slow run.</p></div>
+    <div class="state err"><span class="st">Error</span><p>Generation failed → a retry block that keeps any previously generated set intact; per-card regenerate failure shows an inline "try again" on that card only.</p></div>
+  </div>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">12</span><h2>App · Scan history</h2></div>
+  <p class="lead"><strong>Purpose:</strong> show a project's findings over time — did health improve, what got resolved. <strong>Goal:</strong> "prove my cleanup worked and see what's left."</p>
+
+  <h3>Layout</h3>
+  <p>Scoped to one project (reached from its report / rail). Top: a <strong>health-score line chart</strong> over scans (x = scan timestamps, y = 0–100), with severity-count bands underneath so the user sees criticals falling as the line rises. A range/scan selector picks two runs to diff.</p>
+  <p>Below, a <strong>run timeline</strong>: each past scan as a row (timestamp, run mode used, score, deltas). Selecting a run, or diffing two, reveals a <strong>change log</strong> grouped as <span class="badge good">resolved</span> (findings gone), <span class="badge crit">new</span> (appeared), and <em>persisting</em> (still open, with age "open 3 scans"). Each change links to the finding in the current report where applicable.</p>
+
+  <h3>Key interactions</h3>
+  <ul>
+    <li>Diff any two scans → the change log recomputes; "since last scan" is the default comparison.</li>
+    <li>Persisting-critical items carry an age badge that escalates visually the longer they stay open — nudging resolution.</li>
+    <li>Export a history summary locally; no data ever syncs.</li>
+  </ul>
+
+  <div class="states">
+    <div class="state empty"><span class="st">Empty</span><p>Only one scan exists → "History needs at least two scans to show a trend" + the single run's snapshot and a "Re-scan" primary.</p></div>
+    <div class="state load"><span class="st">Loading</span><p>Chart and timeline skeleton while history is read from the local store (fast — no model needed).</p></div>
+    <div class="state err"><span class="st">Error</span><p>Corrupt/missing history record → "Couldn't read history for this project" with a rebuild option; current report is unaffected.</p></div>
+  </div>
+</div>
+
+<div class="section">
+  <div class="seclead"><span class="num">13</span><h2>App · Settings</h2></div>
+  <p class="lead"><strong>Purpose:</strong> control folders, axes, the on-device model, appearance, and privacy — reinforcing that everything is local. <strong>Goal:</strong> "configure the tool and confirm my data stays put."</p>
+
+  <h3>Layout</h3>
+  <p>A left settings sub-nav + right detail panel (comfortable 40px controls). Groups:</p>
+  <ul>
+    <li><strong>Folders &amp; scanning</strong> — root folder path(s) (add multiple roots, each with its own path in mono + remove/relink), scan depth, and which marker files define a project (advanced, editable list).</li>
+    <li><strong>Analysis axes</strong> — the five axes as toggles with descriptions and default severity thresholds; a clear callout that Outdated-tech is the only axis that reaches the network, with its own on/off for fully-airgapped users.</li>
+    <li><strong>On-device model</strong> — selected model (name, size, RAM/disk needs), a switcher between installed models (e.g. a smaller/faster vs larger/better), download/manage/delete, and a "test model" button. Explicit "runs entirely on this device" line.</li>
+    <li><strong>Appearance</strong> — theme (Dark default / Light / System), density (compact/comfortable), and accent confirmation.</li>
+    <li><strong>Data &amp; privacy</strong> — where results are stored (local path, shown in mono), export all data, clear results/history, and a plain-language statement: no account, no telemetry, nothing leaves the machine except opt-in registry version checks. A one-click "Go fully offline" that disables even that.</li>
+  </ul>
+
+  <h3>Key interactions</h3>
+  <ul>
+    <li>Changing model or deleting the active one warns that scans need a model; switching re-enables Run when ready.</li>
+    <li>"Go fully offline" flips the Outdated-tech axis to its offline behavior globally and shows the offline badge everywhere.</li>
+    <li>Re-run onboarding link lives here.</li>
+  </ul>
+
+  <div class="states">
+    <div class="state empty"><span class="st">Empty</span><p>No second root added, no extra models — sections show inline "Add a folder" / "Install another model" affordances rather than blank space.</p></div>
+    <div class="state load"><span class="st">Loading</span><p>Model download/verify progress inline (same component as onboarding). "Test model" shows a quick indeterminate then a pass/fail chip.</p></div>
+    <div class="state err"><span class="st">Error</span><p>Invalid path, insufficient disk for a model, or a failed model test each show inline critical messages scoped to their field, never a global failure.</p></div>
+  </div>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">14</span><h2>Landing page — desktop &amp; mobile</h2></div>
+  <p class="lead">One marketing page, designed as <strong>two distinct layout concepts</strong> — not one grid reflowed. Desktop leans wide, multi-column, and screenshot-forward; mobile is a single vertical spine with the download CTA never more than a thumb away. Same dark brand surface as the app so web→app feels continuous. Every section below gives purpose, layout, components, and the explicit desktop-vs-mobile difference.</p>
+
+  <h3>14.1 · Hero — OS-aware download</h3>
+  <p><strong>Purpose:</strong> land the pitch in one breath and put the right download in front of the visitor instantly.</p>
+  <p><strong>Desktop layout:</strong> a two-column hero. Left: an eyebrow <span class="mono">100% LOCAL · NO ACCOUNT · NO CLOUD</span>, a large Space Grotesk headline ("Audit every project you own. On your machine."), a one-line subhead, and the <strong>primary download button that auto-detects OS</strong> — e.g. "Download for macOS" — with build size + version beneath, and a secondary "Windows · Linux" row of the other two as smaller buttons. Right: a large product screenshot (the dashboard or heatmap) in a subtle device frame, slightly tilted, with a soft teal glow. A thin trust strip under the CTA: "no telemetry · works offline · open local model."</p>
+  <p><strong>Mobile layout:</strong> single column, center-aligned. Order: eyebrow → headline → subhead → one full-width primary download (detected OS) → a "Other platforms" link that expands the two alternates as full-width buttons (never a cramped 3-across row) → the screenshot below, upright and full-bleed, not tilted. The trust strip becomes a compact wrapped chip row.</p>
+  <p><strong>Components:</strong> OS-detected download button, secondary OS buttons, trust chips, framed screenshot.</p>
+  <div class="states">
+    <div class="state load"><span class="st">Detecting</span><p>Brief: the primary button reads "Detecting your OS…" (skeleton) for a beat before resolving — never blocks the click.</p></div>
+    <div class="state err"><span class="st">Detect fails</span><p>Auto-detect inconclusive → show all three downloads <strong>equally</strong> (a 3-across row on desktop, stacked full-width on mobile) with no "recommended" emphasis, plus a small "Pick your platform" label.</p></div>
+    <div class="state empty"><span class="st">Unsupported</span><p>Recognized-but-unsupported OS (e.g. mobile browser) → "Codescry is a desktop app" note with an email-me-the-link / all-platforms fallback.</p></div>
+  </div>
+</div>
+<div class="sub">
+  <h3>14.2 · What it does — the two modules</h3>
+  <p><strong>Purpose:</strong> explain Auditor and Idea Generator simply, side by side.</p>
+  <p><strong>Desktop:</strong> two large side-by-side panels sharing a row. Each: an icon, module name, a plain sentence, three bullet capabilities, and a supporting visual (Auditor → a mini report/heatmap; Idea Generator → a stack of idea cards with effort/impact tags). A center divider line reinforces "two modules, one shell — run either alone." </p>
+  <p><strong>Mobile:</strong> the two panels stack vertically, full-width, each with its visual above its text (visual-first for scannability). The "one shell" idea moves to a short caption between them rather than a vertical divider.</p>
+  <p><strong>Components:</strong> module panel, capability bullets, supporting screenshot/illustration.</p>
+</div>
+
+<div class="sub">
+  <h3>14.3 · How it works</h3>
+  <p><strong>Purpose:</strong> show the two flows — point at folder → local scan → reports; fill profile → get ideas — and hammer on-device/offline.</p>
+  <p><strong>Desktop:</strong> a horizontal <strong>3-step track</strong> for each flow (two tracks stacked), each step a numbered node with an icon, a short title, and a one-line caption; a connecting line animates a teal pulse left→right on scroll. A persistent side note/badge "every step runs on your device — the network is only touched to check dependency versions, and only if you allow it."</p>
+  <p><strong>Mobile:</strong> the tracks rotate to <strong>vertical</strong> — numbered nodes down the left with a connecting rail, captions to the right; the pulse animates top→bottom. The on-device note becomes a full-width callout card between the two flows.</p>
+  <p><strong>Components:</strong> step node, connector with progress pulse, on-device callout.</p>
+</div>
+<div class="sub">
+  <h3>14.4 · Feature highlights — the five axes</h3>
+  <p><strong>Purpose:</strong> make the Auditor's depth concrete via its five axes.</p>
+  <p><strong>Desktop:</strong> a <strong>5-card grid</strong> (3 + 2, or a 5-across row on wide viewports). Each card: axis icon, name, one-line "what it catches," and a tiny representative snippet (Missing pieces → a checklist; Outdated tech → a current-vs-recommended row; UI → a screenshot-critique chip; Bloat → a reclaimable-size line). The Outdated-tech card carries a small "uses registries (optional)" tag; the UI card notes "attach a screenshot."</p>
+  <p><strong>Mobile:</strong> a single-column stack of the same cards, or a horizontal <strong>snap-scroll carousel</strong> with dots so the section stays short; each card full-width. Snippets simplify to one line to avoid overflow.</p>
+  <p><strong>Components:</strong> axis feature card, inline mini-snippet, optional-network tag.</p>
+</div>
+
+<div class="sub">
+  <h3>14.5 · Privacy / local-first</h3>
+  <p><strong>Purpose:</strong> the emotional core of the pitch — nothing leaves the machine.</p>
+  <p><strong>Desktop:</strong> a full-bleed darker band that visually separates from the rest. Center: a bold statement headline, then a row of three "proof" tiles — <em>No account</em> · <em>No telemetry</em> · <em>Works on a plane</em> — each an icon + one line. A single honest caveat line spells out the one network exception (registry version checks, opt-in, off in one click). A diagram shows the data staying inside a "your device" boundary.</p>
+  <p><strong>Mobile:</strong> the three proof tiles stack vertically full-width; the device-boundary diagram simplifies to a single framed icon. The band remains full-bleed so it still reads as a distinct "moment."</p>
+  <p><strong>Components:</strong> proof tile, boundary diagram, caveat line.</p>
+</div>
+
+<div class="sub">
+  <h3>14.6 · Screenshot / preview gallery</h3>
+  <p><strong>Purpose:</strong> show the real product — dashboard, report, heatmap, ideas.</p>
+  <p><strong>Desktop:</strong> a large primary screenshot with a <strong>thumbnail filmstrip</strong> or tab switcher (Dashboard · Report · Portfolio heatmap · Ideas); clicking a thumb cross-fades the main image. Captions name each view. A subtle browser/OS-neutral frame keeps it app-like.</p>
+  <p><strong>Mobile:</strong> a <strong>swipeable carousel</strong>, one screenshot per view with a caption and dots; tap opens a full-screen lightbox. No filmstrip (too small) — dots + swipe instead.</p>
+  <p><strong>Components:</strong> gallery frame, thumbnail/tab switcher (desktop), swipe carousel + lightbox (mobile).</p>
+  <div class="states">
+    <div class="state load"><span class="st">Loading</span><p>Screenshots lazy-load with a surface-2 shimmer placeholder at the correct aspect ratio so layout never jumps.</p></div>
+    <div class="state err"><span class="st">Error</span><p>An image fails → a neutral placeholder with the view's name label, gallery still navigable.</p></div>
+  </div>
+</div>
+
+<div class="sub">
+  <h3>14.7 · Download section</h3>
+  <p><strong>Purpose:</strong> the explicit all-platforms download with requirements.</p>
+  <p><strong>Desktop:</strong> three equal <strong>platform cards</strong> in a row — Windows / Linux / macOS — each with OS icon, button, build format note (<span class="mono">.msi · .AppImage/.deb · .dmg</span>), size, and version. The visitor's detected OS card is subtly highlighted (teal edge) but all three are equally clickable. Below, a <strong>minimum-requirements</strong> panel (since a local model needs resources): RAM, free disk for the model, CPU/GPU note, and a "checksums / verify signature" link.</p>
+  <p><strong>Mobile:</strong> the three cards stack full-width (detected OS first), followed by the requirements as a collapsible accordion to keep the page short. Buttons are full-width, 44px+.</p>
+  <p><strong>Components:</strong> platform download card, requirements panel/accordion, checksum link.</p>
+  <div class="states">
+    <div class="state err"><span class="st">Detect fails</span><p>No highlight — all three cards render neutral and equal, matching the hero's fallback.</p></div>
+    <div class="state empty"><span class="st">Coming builds</span><p>If a platform build is pending, its card shows a disabled "Coming soon" + notify-me, rather than being hidden.</p></div>
+  </div>
+</div>
+
+<div class="sub">
+  <h3>14.8 · Footer</h3>
+  <p><strong>Purpose:</strong> close with navigation, trust, and legal.</p>
+  <p><strong>Desktop:</strong> a multi-column footer — wordmark + the local-first tagline and offline badge · Product (features, download, changelog) · Resources (docs, model info, verify builds) · Company/legal (privacy — which proudly states "we can't see your data") · a repo/community link. A bottom bar with version and license.</p>
+  <p><strong>Mobile:</strong> columns collapse into stacked accordion groups or a simple single-column list; the wordmark + badge + tagline sit at top, legal at the very bottom. Nothing horizontal-scrolls.</p>
+  <p><strong>Components:</strong> footer column, offline badge, bottom legal bar.</p>
+</div>
+<div class="section">
+  <div class="seclead"><span class="num">15</span><h2>Core user flows</h2></div>
+  <p class="lead">Four end-to-end sequences tying the screens together. Each step names the screen and the state it resolves through.</p>
+
+  <h3>Flow A — Onboarding → model ready → first scan → read a report</h3>
+  <ol>
+    <li>Launch → <strong>Onboarding</strong>. See the local-first promise; click "Choose projects folder."</li>
+    <li>Pick the root; detection types the subfolders → "24 projects detected." Set scan depth (top-level).</li>
+    <li>Model step: if absent, <strong>download model</strong> (determinate bar, verify) until "Model ready"; enable all five axes.</li>
+    <li>Finish → <strong>Dashboard</strong> in its empty "none analyzed yet" state; click "Run first scan."</li>
+    <li>Run picker confirms scope = all projects, axis = all → Run → <strong>Live Scan</strong>: watch the focus card + queue, model streaming, cancelable.</li>
+    <li>Toast "Scan complete" → open a project → <strong>Single Project Report</strong>; jump axes via the left sub-nav, attach a screenshot for the UI axis, read recommendations, mark a finding resolved.</li>
+  </ol>
+
+  <h3>Flow B — One axis across all projects → portfolio report → act on priorities</h3>
+  <ol>
+    <li>From <strong>Dashboard</strong>, click the "Outdated deps everywhere" quick-run tile (or open the Run picker: scope = All projects, axis = Outdated tech).</li>
+    <li>Run → <strong>Live Scan</strong> scoped to one axis; the Outdated-tech network micro-state shows "checking registries" (or "offline — unavailable").</li>
+    <li>Completion → <strong>Portfolio Report</strong>: the heatmap shows only the Outdated-tech column populated; the summary flags "most common: React 17 across 9 projects."</li>
+    <li>Click the axis column header → priority list filters to dependency findings, severity-ranked.</li>
+    <li>Act: check off resolved items or export the list as local markdown; deep-link a row into a project's Outdated-tech axis to see current-vs-recommended rows.</li>
+  </ol>
+
+  <h3>Flow C — Fill About Me → generate ideas → save a favorite</h3>
+  <ol>
+    <li>Rail → <strong>About Me</strong>; move through the parts (skills → interests → tools → goals → time → domains), autosaving each; completeness ring climbs.</li>
+    <li>Minimum met → "Generate ideas" → indeterminate "thinking on your machine" → route to <strong>Ideas</strong>.</li>
+    <li>Idea lanes stream in by category; filter to a domain (e.g. Automation), sort a lane by effort.</li>
+    <li>Star a low-effort/high-impact idea → it pins to the "Saved" lane (persisted locally).</li>
+    <li>Optionally "Refine profile" and Re-generate with "keep favorites" to get a fresh set without losing the saved idea.</li>
+  </ol>
+
+  <h3>Flow D — Landing page → OS auto-detected → download</h3>
+  <ol>
+    <li>Visitor lands on <strong>Hero</strong>; OS auto-detects → primary button reads "Download for &lt;their OS&gt;" with the other two one click away (or, if detection fails, all three shown equally).</li>
+    <li>They skim <strong>What it does</strong> → <strong>How it works</strong> → the <strong>Privacy</strong> band that seals the local-first promise.</li>
+    <li>They reach the <strong>Download</strong> section, confirm the minimum requirements (RAM/disk for the model), and click their platform card (detected OS subtly highlighted).</li>
+    <li>Build downloads; a post-download note points to install + verifying the signature. Web brand → app brand is continuous on first launch.</li>
+  </ol>
+
+  <div class="note"><span class="label">Closing note</span>Across all four flows the same two ideas stay visible: the run mode (scope × axis) is always inspectable and re-editable from the top bar, and the local/offline badge is always present — the product never lets the user forget that it's fast to re-scope and that nothing left their machine.</div>
+</div>
+
+    </td></tr></tbody>
+    <tfoot><tr><td class="ftr-space"></td></tr></tfoot>
+  </table>
+</main>
+</x-dc>
+</body>
+</html>

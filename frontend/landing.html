@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Codescry — audit everything you've built, on your machine</title>
+    <meta
+      name="description"
+      content="Codescry is a local-first desktop app that audits a whole folder of projects with an on-device model — missing pieces, stale deps, bloat, UI rot — and turns your profile into personal project ideas. No cloud, no account, no telemetry."
+    />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/appicon-192.png" />
+    <meta property="og:title" content="Codescry — audit everything you've built" />
+    <meta property="og:description" content="Point it at a folder of projects. An on-device model grades every one. Nothing ever leaves your machine." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://codescry.app" />
+    <meta property="og:image" content="/appicon-512.png" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="content">
+      <nav class="top" id="topnav">
+        <div class="wrap navrow">
+          <a href="#top" class="wm"><span class="mk" aria-hidden="true"></span>CODESCRY</a>
+          <div class="navlinks">
+            <a href="#modules">Modules</a>
+            <a href="#axes">Analysis</a>
+            <a href="#how">Method</a>
+            <a href="#privacy">Privacy</a>
+            <a href="#get">Download</a>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <a href="#get" class="btn-dl">↓ Get it<span data-os-suffix></span></a>
+            <button class="navtoggle" data-menu-toggle aria-label="Menu">≡</button>
+          </div>
+        </div>
+      </nav>
+      <a id="top"></a>
+
+      <section class="hero">
+        <div class="hero-glow" aria-hidden="true"></div>
+        <div class="wrap">
+          <div class="hero-top">
+            <span class="eyebrow">◦ Local-first developer instrument</span>
+            <span class="idx">EST. 2026 — codescry.app</span>
+          </div>
+          <div class="hero-grid">
+            <div class="hero-left">
+              <h1 class="disp hero-h1">AUDIT<br />EVERYTHING<br />YOU'VE <span class="outl">BUILT</span>.</h1>
+              <p class="hero-sub">
+                Point it at a folder of projects. An <strong>on-device model</strong> grades every one — missing
+                pieces, stale deps, bloat, UI rot — then turns your profile into project ideas worth your weekend.
+                <span class="teal-t">Nothing ever leaves your machine.</span>
+              </p>
+              <div class="hero-cta">
+                <a href="#get" class="cta-main mono">↓ DOWNLOAD FOR <span data-os-name>YOUR OS</span> <span class="cta-meta" data-os-meta>[Win·Linux·macOS]</span></a>
+                <div class="hero-alts mono">
+                  <a class="alt" href="#get">Windows</a><span class="sep">/</span>
+                  <a class="alt" href="#get">Linux</a><span class="sep">/</span>
+                  <a class="alt" href="#get">macOS</a>
+                </div>
+              </div>
+              <div class="hero-trust mono">
+                <span>▪ no account</span><span>▪ no telemetry</span><span>▪ works on a plane</span>
+              </div>
+            </div>
+            <div class="hero-right">
+              <div class="readout">
+                <div class="ro-bar">
+                  <span class="ro-dot" aria-hidden="true"></span><span class="mono ro-title">codescry — scan/all</span>
+                  <span class="mono ro-live">● SCANNING</span>
+                </div>
+                <div class="ro-body mono">
+                  <div class="ro-line"><span class="ro-ok">✓</span> synth-ui<span class="ro-fill"></span><span class="ro-sc good">88</span></div>
+                  <div class="ro-line"><span class="ro-ok">✓</span> cli-tools<span class="ro-fill"></span><span class="ro-sc sugg">71</span></div>
+                  <div class="ro-line run"><span class="ro-spin">⟳</span> payment-gateway<span class="ro-fill"></span><span class="ro-sc crit">38</span></div>
+                  <div class="ro-detail">
+                    <div><span class="ro-k">missing</span> CI · tests · error-handling <span class="ro-sev crit">3 CRIT</span></div>
+                    <div><span class="ro-k">outdated</span> react 17 <span class="arr">→</span> 19 · dotenv 8 <span class="arr">→</span> 16 <span class="ro-sev sugg">2</span></div>
+                    <div><span class="ro-k">bloat</span> /vendor unused <span class="ro-rec good">reclaim 214MB</span></div>
+                  </div>
+                  <div class="ro-line queue"><span class="ro-q">○</span> data-pipeline<span class="ro-fill"></span><span class="ro-sc muted">queued</span></div>
+                  <div class="ro-line queue"><span class="ro-q">○</span> auth-service<span class="ro-fill"></span><span class="ro-sc muted">queued</span></div>
+                </div>
+                <div class="ro-foot mono">
+                  <span>9 / 24 projects</span>
+                  <div class="ro-prog"><div class="ro-progfill"></div></div>
+                  <span class="teal-t">on-device</span>
+                </div>
+              </div>
+              <div class="ro-tag mono">↑ real output. no screenshots.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="marq" aria-hidden="true">
+        <div class="marq-t">
+          <span>NO CLOUD <b class="star">✦</b> NO ACCOUNT <b class="star">✦</b> 100% ON-DEVICE <b class="star">✦</b> OPEN LOCAL MODEL <b class="star">✦</b> OFFLINE-FIRST <b class="star">✦</b> NO TELEMETRY <b class="star">✦</b></span>
+          <span>NO CLOUD <b class="star">✦</b> NO ACCOUNT <b class="star">✦</b> 100% ON-DEVICE <b class="star">✦</b> OPEN LOCAL MODEL <b class="star">✦</b> OFFLINE-FIRST <b class="star">✦</b> NO TELEMETRY <b class="star">✦</b></span>
+        </div>
+      </div>
+
+      <section id="modules" class="mods">
+        <div class="wrap">
+          <div class="sec-lead">
+            <span class="idx">(01)</span>
+            <h2 class="disp sec-h2">TWO INSTRUMENTS.<br />ONE SHELL.</h2>
+            <p class="sec-note">Run either alone or together. Both driven entirely by a model living on your disk.</p>
+          </div>
+          <div class="mod-row">
+            <div class="mod-num disp">A</div>
+            <div class="mod-body">
+              <h3 class="disp mod-title">Project Auditor</h3>
+              <p class="mod-desc">
+                Aim it at a root folder. Every subfolder becomes a project, gets typed from its marker files, and
+                graded across five axes — each finding ranked
+                <span class="pill crit">critical</span> <span class="pill sugg">suggested</span>
+                <span class="pill opt">optional</span>.
+              </p>
+              <div class="mod-meta mono">
+                <span>DETECTS → node · python · .net · godot · rust · go</span>
+                <span>SCOPE → one project or the whole portfolio</span>
+              </div>
+            </div>
+          </div>
+          <div class="rule"></div>
+          <div class="mod-row">
+            <div class="mod-num disp">B</div>
+            <div class="mod-body">
+              <h3 class="disp mod-title">Idea Generator</h3>
+              <p class="mod-desc">
+                Fill an <em>About&nbsp;Me</em> — skills, tools, goals, free time, domains — and get a categorized list
+                of personal builds. Every idea carries <span class="pill good">effort</span> and
+                <span class="pill sugg">impact</span>, favoritable and re-rollable.
+              </p>
+              <div class="mod-meta mono">
+                <span>TUNED TO → what you know + what you own</span>
+                <span>OUTPUT → quick builds for you, not for sale</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="axes" class="axes">
+        <div class="wrap">
+          <div class="sec-lead">
+            <span class="idx">(02)</span>
+            <h2 class="disp sec-h2">FIVE AXES<br />PER PROJECT.</h2>
+            <p class="sec-note">Each project is dissected on five fronts. Every finding sorted, colored, and ranked by severity.</p>
+          </div>
+          <div class="axlist">
+            <div class="axrow">
+              <span class="axn disp">01</span>
+              <div class="axmid"><h3 class="axttl disp">Missing pieces</h3><p class="axdesc">What a project of this type should ship but doesn't — README, tests, license, CI, error handling.</p></div>
+              <div class="axsnip mono"><span class="ok">✓ README</span> <span class="ok">✓ .gitignore</span> <span class="no">✕ tests</span> <span class="no">✕ CI</span></div>
+            </div>
+            <div class="axrow">
+              <span class="axn disp">02</span>
+              <div class="axmid"><h3 class="axttl disp">Feature ideas</h3><p class="axdesc">Additions that fit what the project actually is — each with a rationale and an effort hint.</p></div>
+              <div class="axsnip mono">+ idempotency keys · + rate limiting</div>
+            </div>
+            <div class="axrow">
+              <span class="axn disp">03</span>
+              <div class="axmid"><h3 class="axttl disp">Outdated tech <span class="axtag">the only networked axis · opt-in</span></h3><p class="axdesc">Stale languages, frameworks, and libraries, shown as installed vs recommended.</p></div>
+              <div class="axsnip mono">react <span class="sugg-t">17.0</span> <span class="arr">→</span> <span class="good-t">19.1</span></div>
+            </div>
+            <div class="axrow">
+              <span class="axn disp">04</span>
+              <div class="axmid"><h3 class="axttl disp">UI assessment <span class="axtag">attach a screenshot</span></h3><p class="axdesc">Source alone can't judge a UI. Drop in a screenshot and the model critiques modernity, spacing, contrast.</p></div>
+              <div class="axsnip mono">“palette reads 2016, spacing cramped”</div>
+            </div>
+            <div class="axrow">
+              <span class="axn disp">05</span>
+              <div class="axmid"><h3 class="axttl disp">Bloat</h3><p class="axdesc">Files, dependencies, and features that are dead weight and safe to remove.</p></div>
+              <div class="axsnip mono">/vendor · 4 unused deps <span class="good-t">reclaim 214MB</span></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="how">
+        <div class="wrap">
+          <div class="sec-lead">
+            <span class="idx">(03)</span>
+            <h2 class="disp sec-h2">POINT.<br />SCAN. READ.</h2>
+            <p class="sec-note">Two flows, both fully on-device. The network is touched once — to check dependency versions — and only if you allow it.</p>
+          </div>
+          <div class="how-grid">
+            <div class="how-col">
+              <div class="how-tab mono">FLOW / AUDITOR</div>
+              <div class="how-step"><span class="how-n disp">1</span><div><div class="how-t">Point at a folder</div><p class="how-d">Pick the root that holds all your projects.</p></div></div>
+              <div class="how-step"><span class="how-n disp">2</span><div><div class="how-t">Local scan</div><p class="how-d">The on-device model grades each project across five axes.</p></div></div>
+              <div class="how-step"><span class="how-n disp">3</span><div><div class="how-t">Read the reports</div><p class="how-d">Per-project deep dives plus a ranked portfolio action list.</p></div></div>
+            </div>
+            <div class="how-col">
+              <div class="how-tab mono">FLOW / IDEAS</div>
+              <div class="how-step"><span class="how-n disp">1</span><div><div class="how-t">Fill your profile</div><p class="how-d">Skills, tools, goals, time, and the domains you care about.</p></div></div>
+              <div class="how-step"><span class="how-n disp">2</span><div><div class="how-t">Generate on-device</div><p class="how-d">The model drafts ideas that fit exactly who you are.</p></div></div>
+              <div class="how-step"><span class="how-n disp">3</span><div><div class="how-t">Save favorites</div><p class="how-d">Filter by domain, sort by effort, keep the best.</p></div></div>
+            </div>
+          </div>
+          <div class="how-note mono">
+            <span class="teal-t">◦</span> Every step runs on your device. The only outbound request Codescry ever
+            makes is comparing installed dependency versions against public registries — opt-in, and killable in one
+            click.
+          </div>
+        </div>
+      </section>
+
+      <section id="privacy" class="priv">
+        <div class="wrap">
+          <span class="idx priv-idx">(04)</span>
+          <h2 class="disp priv-h">YOUR CODE<br />NEVER LEAVES<br />THIS MACHINE.</h2>
+          <p class="priv-sub">No account. No sign-in. No servers to trust. Codescry runs a language model locally and stores every result on disk — yours alone.</p>
+          <div class="priv-grid">
+            <div class="priv-cell"><span class="priv-k mono">01 / NO ACCOUNT</span><p>Install and run. There is nothing to sign up for, ever.</p></div>
+            <div class="priv-cell"><span class="priv-k mono">02 / NO TELEMETRY</span><p>Zero analytics. Zero phone-home. We literally cannot see your data.</p></div>
+            <div class="priv-cell"><span class="priv-k mono">03 / WORKS OFFLINE</span><p>Fully functional in airplane mode. Disconnect and nothing changes.</p></div>
+          </div>
+          <p class="priv-caveat mono">▸ The one exception: the Outdated-tech axis can compare your dependency versions against public registries. Opt-in, clearly labeled, and disabled the instant you flip “Go fully offline.”</p>
+        </div>
+      </section>
+
+      <section id="gallery" class="gal">
+        <div class="wrap">
+          <div class="sec-lead">
+            <span class="idx">(05)</span>
+            <h2 class="disp sec-h2">A SHARP<br />INSTRUMENT.</h2>
+            <p class="sec-note">Dense, precise, dark by default. Built for a developer who lives in the terminal — not a toy.</p>
+          </div>
+          <div class="gal-tabs mono" role="tablist">
+            <button class="gtab" data-tab="dashboard" data-on="1" role="tab" aria-selected="true">01 Dashboard</button>
+            <button class="gtab" data-tab="report" role="tab" aria-selected="false">02 Report</button>
+            <button class="gtab" data-tab="heatmap" role="tab" aria-selected="false">03 Heatmap</button>
+            <button class="gtab" data-tab="ideas" role="tab" aria-selected="false">04 Ideas</button>
+          </div>
+          <div class="gframe">
+            <div class="gbar"><span class="ro-dot" aria-hidden="true"></span><span class="mono gtitle" data-gallery-title>~/dev/projects — portfolio</span></div>
+            <div class="gbody">
+              <div class="gpane" data-pane="dashboard">
+                <div class="gstat-row">
+                  <div class="gstat"><span class="gk">PROJECTS</span><span class="gv">24</span></div>
+                  <div class="gstat"><span class="gk">AVG HEALTH</span><span class="gv sugg-t">72</span></div>
+                  <div class="gstat"><span class="gk">CRITICALS</span><span class="gv crit-t">11</span></div>
+                  <div class="gstat"><span class="gk">RESOLVED 7D</span><span class="gv good-t">+6</span></div>
+                </div>
+                <div class="gpanel">
+                  <div class="gph mono">NEEDS ATTENTION</div>
+                  <div class="grow"><span class="pill crit">critical</span><b>payment-gateway</b><span class="grd">No CI configuration detected</span><span class="mono grtag">missing-pieces</span></div>
+                  <div class="grow"><span class="pill crit">critical</span><b>auth-service</b><span class="grd">4 dependencies far behind latest</span><span class="mono grtag">outdated-tech</span></div>
+                  <div class="grow"><span class="pill sugg">suggested</span><b>dashboard-v2</b><span class="grd">UI reads dated — attach a screenshot</span><span class="mono grtag">ui-assessment</span></div>
+                </div>
+              </div>
+              <div class="gpane" data-pane="report" hidden>
+                <div class="grep-head">
+                  <div class="grep-ring"><span>38</span></div>
+                  <div>
+                    <div class="grep-name disp">payment-gateway</div>
+                    <div class="mono grtag2">~/dev/payment-gateway · node · at risk</div>
+                  </div>
+                </div>
+                <div class="gfind crit"><b>Missing CI configuration</b><span class="pill crit">critical</span><p>Add <span class="mono">.github/workflows/ci.yml</span> to run tests on every push.</p></div>
+                <div class="gfind sugg"><b>react 17.0.2 → 19.1.0</b><span class="pill sugg">suggested</span><p>Two major versions behind. Migration guide available.</p></div>
+                <div class="gfind opt"><b>Remove unused /vendor</b><span class="pill opt">optional</span><p>214 MB reclaimable · not referenced in source.</p></div>
+              </div>
+              <div class="gpane" data-pane="heatmap" hidden>
+                <div class="gph mono" style="margin-bottom: 14px">TECH-DEBT HEATMAP · PROJECT × AXIS</div>
+                <div class="heat">
+                  <div></div><div class="hcol">MISS</div><div class="hcol">FEAT</div><div class="hcol">TECH</div><div class="hcol">UI</div><div class="hcol">BLOAT</div>
+                  <div class="hlbl">payment-gateway</div><span class="hc crit-bg"></span><span class="hc sugg-w"></span><span class="hc crit-bg"></span><span class="hc sugg-bg"></span><span class="hc opt-w"></span>
+                  <div class="hlbl">auth-service</div><span class="hc sugg-bg"></span><span class="hc opt-w"></span><span class="hc crit-bg"></span><span class="hc opt-w"></span><span class="hc sugg-bg"></span>
+                  <div class="hlbl">data-pipeline</div><span class="hc crit-bg"></span><span class="hc sugg-bg"></span><span class="hc sugg-w"></span><span class="hc opt-w"></span><span class="hc sugg-bg"></span>
+                  <div class="hlbl">synth-ui</div><span class="hc e"></span><span class="hc opt-w"></span><span class="hc e"></span><span class="hc e"></span><span class="hc opt-w"></span>
+                </div>
+              </div>
+              <div class="gpane" data-pane="ideas" hidden>
+                <div class="gidea-grid">
+                  <div class="gidea"><div class="gih"><b>Music library auto-tagger</b><span class="teal-t">★</span></div><p>A CLI that fills missing FLAC metadata on-device.</p><div class="gieff"><span class="pill good">effort S</span><span class="pill sugg">impact high</span></div></div>
+                  <div class="gidea"><div class="gih"><b>Home-server uptime board</b><span class="dim-t">☆</span></div><p>Ping your Pi services, show status on a spare monitor.</p><div class="gieff"><span class="pill sugg">effort M</span><span class="pill sugg">impact med</span></div></div>
+                  <div class="gidea"><div class="gih"><b>Git → changelog generator</b><span class="dim-t">☆</span></div><p>Summarize commits into release notes, fully local.</p><div class="gieff"><span class="pill good">effort S</span><span class="pill good">impact high</span></div></div>
+                  <div class="gidea"><div class="gih"><b>Focus timer, shell hooks</b><span class="dim-t">☆</span></div><p>Pomodoro that silences Slack and DNDs your machine.</p><div class="gieff"><span class="pill opt">effort S</span><span class="pill opt">impact low</span></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="get" class="get">
+        <div class="wrap">
+          <div class="get-head">
+            <div>
+              <span class="idx">(06)</span>
+              <h2 class="disp sec-h2" style="margin-top: 14px">GET<br />CODESCRY.</h2>
+            </div>
+            <p class="get-note">One binary. No installer account, no license key. Free, with an open local model. Pick your platform — your detected OS is marked.</p>
+          </div>
+          <div class="dl-rows">
+            <div class="dl-row" data-dl="Windows">
+              <span class="dl-os disp">01</span>
+              <div class="dl-name">Windows<span class="dl-fmt mono">.msi · Win 10/11 64-bit</span></div>
+              <span class="dl-badge mono">◦ detected</span>
+              <a href="https://github.com/makr07-sec/codescry/releases/latest" class="dl-btn mono" data-dl-link="windows">↓ DOWNLOAD</a>
+            </div>
+            <div class="dl-row" data-dl="Linux">
+              <span class="dl-os disp">02</span>
+              <div class="dl-name">Linux<span class="dl-fmt mono">.AppImage / .deb</span></div>
+              <span class="dl-badge mono">◦ detected</span>
+              <a href="https://github.com/makr07-sec/codescry/releases/latest" class="dl-btn mono" data-dl-link="linux">↓ DOWNLOAD</a>
+            </div>
+            <div class="dl-row" data-dl="macOS">
+              <span class="dl-os disp">03</span>
+              <div class="dl-name">macOS<span class="dl-fmt mono">.dmg · Apple Silicon + Intel</span></div>
+              <span class="dl-badge mono">◦ detected</span>
+              <a href="https://github.com/makr07-sec/codescry/releases/latest" class="dl-btn mono" data-dl-link="macos">↓ DOWNLOAD</a>
+            </div>
+          </div>
+          <div class="req">
+            <div class="req-h mono">MINIMUM REQUIREMENTS <span class="dim-t">— a local model needs room</span></div>
+            <div class="req-grid">
+              <div><span class="req-k mono">RAM</span><b>8 GB min · 16 GB rec</b><p>the model runs in memory</p></div>
+              <div><span class="req-k mono">DISK</span><b>~4 GB free</b><p>model + local results store</p></div>
+              <div><span class="req-k mono">ACCEL</span><b>optional GPU / NPU</b><p>falls back to CPU, just slower</p></div>
+            </div>
+            <a href="https://github.com/makr07-sec/codescry/releases/latest" class="req-verify mono">▸ verify signature / checksums</a>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <div class="wrap">
+          <div class="foot-top">
+            <a href="#top" class="wm wm-big"><span class="mk mk-big" aria-hidden="true"></span>CODESCRY</a>
+            <p class="foot-tag">Audit everything you've built. Spark what's next. Entirely on your machine.</p>
+          </div>
+          <div class="foot-cols">
+            <div class="foot-badge mono"><span class="fb-dot" aria-hidden="true"></span>LOCAL · OFFLINE · ON-DEVICE</div>
+            <div class="foot-col"><span class="foot-h mono">PRODUCT</span><a href="#axes">Analysis</a><a href="#get">Download</a><a href="https://github.com/makr07-sec/codescry/releases">Changelog</a></div>
+            <div class="foot-col"><span class="foot-h mono">RESOURCES</span><a href="https://github.com/makr07-sec/codescry#readme">Docs</a><a href="https://ollama.com/library">Model info</a><a href="https://github.com/makr07-sec/codescry/releases/latest">Verify builds</a></div>
+            <div class="foot-col"><span class="foot-h mono">LEGAL</span><a href="#privacy">Privacy — we can't see it</a><a href="https://github.com/makr07-sec/codescry/blob/main/LICENSE">License (MIT)</a><a href="https://github.com/makr07-sec/codescry">Community</a></div>
+          </div>
+          <div class="foot-bottom mono">
+            <span>codescry.app</span>
+            <span>© 2026 · MIT-licensed core</span>
+          </div>
+        </div>
+      </footer>
+
+      <div class="mobmenu" data-mobmenu hidden>
+        <button class="mm-x" data-menu-toggle aria-label="Close menu">✕</button>
+        <a href="#modules" class="disp">Modules</a>
+        <a href="#axes" class="disp">Analysis</a>
+        <a href="#how" class="disp">Method</a>
+        <a href="#privacy" class="disp">Privacy</a>
+        <a href="#get" class="disp">Download</a>
+      </div>
+    </div>
+    <script type="module" src="/src/landing/landing.ts"></script>
+  </body>
+</html>

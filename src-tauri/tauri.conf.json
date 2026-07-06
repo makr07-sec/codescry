@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "{{PROJECT_NAME}}",
+  "productName": "Codescry",
   "version": "0.1.0",
-  "identifier": "org.helveticlabs.{{PROJECT_NAME}}",
+  "identifier": "org.helveticlabs.codescry",
   "build": {
     "beforeDevCommand": "npm --prefix ../frontend run dev",
     "devUrl": "http://localhost:5173",
@@ -12,14 +12,20 @@
   "app": {
     "windows": [
       {
-        "title": "{{PROJECT_NAME}}",
-        "width": 1000,
-        "height": 700,
+        "title": "Codescry",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 980,
+        "minHeight": 640,
         "resizable": true
       }
     ],
     "security": {
-      "csp": "default-src 'self'; connect-src 'self' https:"
+      "csp": "default-src 'self'; img-src 'self' asset: http://asset.localhost data: blob:; connect-src 'self' ipc: http://ipc.localhost",
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$APPDATA/screenshots/**"]
+      }
     }
   },
   "bundle": {

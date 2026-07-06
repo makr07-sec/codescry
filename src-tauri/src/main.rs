@@ -1,14 +1,86 @@
 // Prevents an extra console window on Windows in release.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {name}! Welcome to {{PROJECT_NAME}}.")
-}
+mod axes;
+mod commands;
+mod db;
+mod detect;
+mod export;
+mod ideas;
+mod model;
+mod registry;
+mod scan;
+mod store;
+mod types;
+
+use std::sync::{Arc, Mutex};
+use tauri::Manager;
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![greet])
+        .plugin(tauri_plugin_dialog::init())
+        .setup(|app| {
+            let data_dir = app
+                .path()
+                .app_data_dir()
+                .expect("app data dir unavailable");
+            std::fs::create_dir_all(&data_dir).ok();
+            let conn = db::open(&data_dir.join("codescry.db")).expect("local store failed to open");
+            // Results storage path is user-visible (Settings → Data & privacy).
+            let mut settings = store::get_settings(&conn);
+            if settings.results_path.is_empty() {
+                settings.results_path = data_dir.to_string_lossy().to_string();
+                store::save_settings(&conn, &settings).ok();
+            }
+            app.manage(commands::AppState {
+                db: Arc::new(Mutex::new(conn)),
+                scan: Arc::new(scan::ScanState::default()),
+                data_dir,
+            });
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::get_bootstrap,
+            commands::get_settings,
+            commands::update_settings,
+            commands::set_offline_mode,
+            commands::pick_folder,
+            commands::set_root,
+            commands::redetect,
+            commands::get_dashboard,
+            commands::get_projects,
+            commands::get_report,
+            commands::get_portfolio,
+            commands::get_priority_list,
+            commands::resolve_finding,
+            commands::snooze_finding,
+            commands::reopen_finding,
+            commands::model_status,
+            commands::list_models,
+            commands::pull_model,
+            commands::delete_model,
+            commands::test_model,
+            commands::start_run,
+            commands::pause_run,
+            commands::cancel_run,
+            commands::skip_axes,
+            commands::skip_project,
+            commands::get_run_status,
+            commands::attach_screenshot,
+            commands::get_history,
+            commands::diff_scans,
+            commands::get_profile,
+            commands::save_profile,
+            commands::generate_ideas,
+            commands::regenerate_idea,
+            commands::favorite_idea,
+            commands::get_favorites,
+            commands::export_report,
+            commands::export_priority_list,
+            commands::export_all_data,
+            commands::clear_results,
+            commands::get_data_dir,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

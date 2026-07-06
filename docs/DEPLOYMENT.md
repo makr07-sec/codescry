@@ -1,4 +1,4 @@
-# Deployment — {{PROJECT_NAME}}
+# Deployment — codescry
 
 Project-specific reference. Fleet ground truth: [`00_infra/DEPLOYMENT.md`](../../00_infra/DEPLOYMENT.md).
 
@@ -19,8 +19,8 @@ Push-to-main cuts the tag; the tag fans out to the three platform builds.
 ## Optional backend deploy
 
 If `backend/` is kept: add the canonical `deploy.yml` from web-template, set
-`/opt/apps/{{PROJECT_NAME}}/` on the VPS, Caddy `reverse_proxy {{PROJECT_NAME}}:{{PORT}}`, and a
-DNS A-record for `api.{{DOMAIN}}`. Health: `GET /health` → `{"status":"ok"}`.
+`/opt/apps/codescry/` on the VPS, Caddy `reverse_proxy codescry:8000`, and a
+DNS A-record for `api.codescry.app`. Health: `GET /health` → `{"status":"ok"}`.
 
 ## Manual / one-time setup
 
