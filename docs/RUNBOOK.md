@@ -10,6 +10,29 @@
 | Android | `npm run build && npx cap sync android && npm run cap:android` |
 | iOS | `npm run build && npx cap sync ios && npm run cap:ios` |
 
+### Windows: build the Rust side from PowerShell, not Git Bash
+
+`cargo build` / `cargo test` / `npm run tauri:*` must run in PowerShell — a Developer
+PowerShell, or a normal one after running the MSVC environment script:
+
+```powershell
+cmd /c '"C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" && powershell'
+```
+
+Git Bash ships GNU coreutils' `link` as `/usr/bin/link` and puts it ahead of the MSVC
+toolchain on `PATH`, so `rustc` resolves `link` to that instead of MSVC's `link.exe`
+and the build dies at the link step — ``error: linker `link.exe` not found``, or GNU
+`link` complaining about the object files it was handed. Nothing about the code is
+wrong when this happens; only the shell is.
+
+The MSVC linker has to be installed for either shell to work: Visual Studio (or Build
+Tools) with the "Desktop development with C++" workload, which supplies
+`VC\Auxiliary\Build\vcvarsall.bat` alongside `vcvars64.bat`, and a Windows SDK under
+`C:\Program Files (x86)\Windows Kits\10\Lib`. A partial install — `vcvars64.bat`
+present but `vcvarsall.bat` or the SDK missing — fails identically from every shell
+(`vcvars64.bat` does nothing but call `vcvarsall.bat x64`); repair it in the Visual
+Studio Installer rather than chasing the linker error.
+
 ## Release
 
 1. Merge to `main` → semantic-release tags `vX.Y.Z`.
@@ -43,6 +66,7 @@ matching line in `SHA256SUMS`.
 | Symptom | Check | Fix |
 |---|---|---|
 | Tauri build fails on Linux | webkit2gtk deps | install `libwebkit2gtk-4.1-dev` etc. |
+| Windows: ``linker `link.exe` not found`` | shell is Git Bash? | build from PowerShell — Git Bash's `/usr/bin/link` shadows MSVC (see above) |
 | `tauri build` fails: "signing private key" | `createUpdaterArtifacts` is on | export `TAURI_SIGNING_PRIVATE_KEY_PATH` (see DEPLOYMENT.md) |
 | Update check never finds a release | draft not published | publish the GitHub Release; `releases/latest` skips drafts |
 | `cap sync` errors | native project exists? | `npx cap add android`/`ios` first |
