@@ -1,0 +1,326 @@
+/* admin.html — private console. Same palette and type as the marketing site
+   (landing.css owns the tokens); this file only adds the `ad-` layer. */
+
+.ad-who {
+  font-size: 12px;
+  color: var(--tx2);
+  max-width: 40vw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ad-signout {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--tx2);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: 0.18s;
+}
+.ad-signout:hover {
+  color: var(--tx);
+  border-color: var(--teal);
+}
+
+/* ── Signed-out / denied ─────────────────────────────────────────────────── */
+
+.ad-login {
+  min-height: 68vh;
+  padding: 90px 40px 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  max-width: 760px;
+}
+
+.ad-h1 {
+  font-size: clamp(40px, 7vw, 76px);
+  margin: 14px 0 22px;
+}
+.ad-h1-sm {
+  font-size: clamp(28px, 4vw, 42px);
+  margin: 6px 0 0;
+}
+
+.ad-lede {
+  color: var(--tx2);
+  font-size: 17px;
+  max-width: 62ch;
+  margin-bottom: 30px;
+}
+.ad-lede b {
+  color: var(--tx);
+  font-weight: 600;
+}
+
+.ad-oauth {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 26px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--smoke);
+  color: var(--tx);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+.ad-oauth:hover {
+  border-color: var(--teal);
+  background: var(--smoke2);
+  box-shadow: 0 0 0 3px rgb(45 212 191 / 12%);
+}
+.ad-oauth[aria-disabled="true"] {
+  opacity: 0.45;
+  pointer-events: none;
+}
+.ad-oauth-mk {
+  display: flex;
+  color: var(--teal);
+}
+
+.ad-err {
+  border: 1px solid var(--crit);
+  border-left-width: 3px;
+  border-radius: 8px;
+  background: rgb(255 91 74 / 8%);
+  color: var(--tx);
+  padding: 13px 16px;
+  font-size: 14px;
+  margin-bottom: 22px;
+  max-width: 62ch;
+}
+
+.ad-fine {
+  color: var(--tx3);
+  font-size: 12.5px;
+  margin-top: 18px;
+  max-width: 70ch;
+}
+
+/* ── Console ─────────────────────────────────────────────────────────────── */
+
+.ad-console {
+  padding: 46px 0 100px;
+}
+
+.ad-chead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 34px;
+}
+
+.ad-range {
+  display: flex;
+  gap: 6px;
+}
+.ad-rbtn {
+  background: none;
+  border: 1px solid var(--line);
+  color: var(--tx3);
+  border-radius: 6px;
+  padding: 7px 13px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: 0.16s;
+}
+.ad-rbtn:hover {
+  color: var(--tx);
+}
+.ad-rbtn[data-on="1"] {
+  color: var(--ink);
+  background: var(--teal);
+  border-color: var(--teal);
+}
+.ad-rbtn-go {
+  font-size: 14px;
+  line-height: 1;
+}
+
+.ad-sec {
+  margin-bottom: 46px;
+}
+.ad-sec-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--line-soft);
+  padding-bottom: 10px;
+  margin-bottom: 20px;
+}
+.ad-sec-t {
+  font-size: 22px;
+}
+.ad-sec-src {
+  font-size: 11px;
+  color: var(--tx3);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.ad-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-bottom: 22px;
+}
+.ad-stat {
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--smoke);
+  padding: 18px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.ad-stat-v {
+  font-size: 30px;
+  color: var(--tx);
+  letter-spacing: -0.02em;
+}
+.ad-stat-l {
+  font-size: 11px;
+  color: var(--tx3);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.ad-stat-n {
+  font-size: 12px;
+  color: var(--tx2);
+}
+
+.ad-sparkwrap {
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--smoke);
+  padding: 16px 18px 12px;
+  margin-bottom: 22px;
+}
+.ad-spark {
+  display: block;
+  width: 100%;
+  height: 90px;
+  color: var(--teal);
+}
+.ad-sparkwrap .ad-fine {
+  margin-top: 6px;
+}
+
+.ad-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+}
+
+/* Tables scroll on their own so the page body never does. */
+.ad-tw {
+  overflow-x: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: var(--smoke);
+  margin-bottom: 16px;
+}
+.ad-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.ad-table th {
+  text-align: left;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--tx3);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.ad-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line-soft);
+  color: var(--tx2);
+}
+.ad-table tr:last-child td {
+  border-bottom: none;
+}
+.ad-table td .mono {
+  color: var(--tx);
+  font-size: 13px;
+}
+
+.ad-pill {
+  display: inline-block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--tx2);
+}
+.ad-pill[data-status="paid"],
+.ad-pill[data-status="admin"] {
+  color: var(--good);
+  border-color: color-mix(in srgb, var(--good) 45%, transparent);
+}
+.ad-pill[data-status="refunded"] {
+  color: var(--sugg);
+  border-color: color-mix(in srgb, var(--sugg) 45%, transparent);
+}
+.ad-pill[data-status="failed"] {
+  color: var(--crit);
+  border-color: color-mix(in srgb, var(--crit) 45%, transparent);
+}
+
+.ad-empty {
+  color: var(--tx3);
+  font-size: 13px;
+  padding: 18px 0;
+}
+
+/* "Not configured" reads as a deliberate state, not as an error or a zero. */
+.ad-nc {
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  padding: 20px 22px;
+  background: var(--smoke);
+}
+.ad-nc b {
+  color: var(--tx);
+  font-size: 15px;
+}
+.ad-nc p {
+  color: var(--tx3);
+  font-size: 13.5px;
+  margin-top: 8px;
+  max-width: 78ch;
+}
+.ad-nc-bad {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--sugg) 45%, transparent);
+}
+
+@media (max-width: 720px) {
+  .ad-login {
+    padding: 60px 22px 90px;
+  }
+  .ad-console {
+    padding: 30px 0 70px;
+  }
+  .ad-chead {
+    align-items: flex-start;
+  }
+  .ad-stat-v {
+    font-size: 25px;
+  }
+}
