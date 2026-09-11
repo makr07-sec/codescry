@@ -24,14 +24,14 @@ those artifacts; review the license of any model you pull. Nothing in this file 
 | Ecosystem | Packages |
 | --- | --- |
 | npm (frontend, production dependencies) | 16 |
-| Cargo (`src-tauri`, runtime dependencies) | 510 |
+| Cargo (`src-tauri`, runtime dependencies) | 511 |
 | Cargo (`src-tauri`, build-time dependencies) | 27 |
-| **Total** | **553** |
+| **Total** | **554** |
 
-Licenses in use across all 553 packages:
+Licenses in use across all 554 packages:
 
 - MIT OR Apache-2.0 — 254
-- MIT — 129
+- MIT — 130
 - Apache-2.0 OR MIT — 52
 - MIT/Apache-2.0 — 24
 - Unicode-3.0 — 18
@@ -248,6 +248,7 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `http` | 1.4.2 | MIT OR Apache-2.0 | <https://crates.io/crates/http/1.4.2> |
 | `http-body` | 1.0.1 | MIT | <https://crates.io/crates/http-body/1.0.1> |
 | `http-body-util` | 0.1.3 | MIT | <https://crates.io/crates/http-body-util/0.1.3> |
+| `http-range` | 0.1.5 | MIT | <https://crates.io/crates/http-range/0.1.5> |
 | `httparse` | 1.10.1 | MIT OR Apache-2.0 | <https://crates.io/crates/httparse/1.10.1> |
 | `hyper` | 1.10.1 | MIT | <https://crates.io/crates/hyper/1.10.1> |
 | `hyper-rustls` | 0.27.9 | Apache-2.0 OR ISC OR MIT | <https://crates.io/crates/hyper-rustls/0.27.9> |
