@@ -6,7 +6,7 @@
     <title>Codescry — audit everything you've built, on your machine</title>
     <meta
       name="description"
-      content="Codescry is a local-first desktop app that audits a whole folder of projects with an on-device model — missing pieces, stale deps, bloat, UI rot — and turns your profile into personal project ideas. No cloud, no account, no telemetry."
+      content="Codescry is a local-first desktop app that audits a whole folder of projects with an on-device model — missing pieces, stale deps, bloat, UI rot — and turns your profile into personal project ideas. No cloud, no account, no telemetry in the app."
     />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/appicon-192.png" />
@@ -14,7 +14,28 @@
     <meta property="og:description" content="Point it at a folder of projects. An on-device model grades every one. Nothing ever leaves your machine." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://codescry.app" />
-    <meta property="og:image" content="/appicon-512.png" />
+    <meta property="og:image" content="https://codescry.app/appicon-512.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Codescry — audit everything you've built" />
+    <meta name="twitter:description" content="Point it at a folder of projects. An on-device model grades every one. Nothing ever leaves your machine." />
+    <meta name="twitter:image" content="https://codescry.app/appicon-512.png" />
+    <link rel="canonical" href="https://codescry.app" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Codescry",
+        "url": "https://codescry.app",
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": ["Windows", "macOS", "Linux"],
+        "description": "Local-first desktop app that audits a whole folder of projects with an on-device model — missing pieces, stale deps, bloat, UI rot — and turns your profile into personal project ideas. No cloud, no account, no telemetry in the app.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      }
+    </script>
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
@@ -28,6 +49,8 @@
             <a href="#how">Method</a>
             <a href="#privacy">Privacy</a>
             <a href="#get">Download</a>
+            <a href="#faq">FAQ</a>
+            <a href="/status">Status</a>
           </div>
           <div style="display: flex; align-items: center; gap: 12px">
             <a href="#get" class="btn-dl">↓ Get it<span data-os-suffix></span></a>
@@ -61,7 +84,7 @@
                 </div>
               </div>
               <div class="hero-trust mono">
-                <span>▪ no account</span><span>▪ no telemetry</span><span>▪ works on a plane</span>
+                <span>▪ no account</span><span>▪ no app telemetry</span><span>▪ works on a plane</span>
               </div>
             </div>
             <div class="hero-right">
@@ -96,8 +119,8 @@
 
       <div class="marq" aria-hidden="true">
         <div class="marq-t">
-          <span>NO CLOUD <b class="star">✦</b> NO ACCOUNT <b class="star">✦</b> 100% ON-DEVICE <b class="star">✦</b> OPEN LOCAL MODEL <b class="star">✦</b> OFFLINE-FIRST <b class="star">✦</b> NO TELEMETRY <b class="star">✦</b></span>
-          <span>NO CLOUD <b class="star">✦</b> NO ACCOUNT <b class="star">✦</b> 100% ON-DEVICE <b class="star">✦</b> OPEN LOCAL MODEL <b class="star">✦</b> OFFLINE-FIRST <b class="star">✦</b> NO TELEMETRY <b class="star">✦</b></span>
+          <span>NO CLOUD <b class="star">✦</b> NO ACCOUNT <b class="star">✦</b> 100% ON-DEVICE <b class="star">✦</b> OPEN LOCAL MODEL <b class="star">✦</b> OFFLINE-FIRST <b class="star">✦</b> NO APP TELEMETRY <b class="star">✦</b></span>
+          <span>NO CLOUD <b class="star">✦</b> NO ACCOUNT <b class="star">✦</b> 100% ON-DEVICE <b class="star">✦</b> OPEN LOCAL MODEL <b class="star">✦</b> OFFLINE-FIRST <b class="star">✦</b> NO APP TELEMETRY <b class="star">✦</b></span>
         </div>
       </div>
 
@@ -216,10 +239,10 @@
           <p class="priv-sub">No account. No sign-in. No servers to trust. Codescry runs a language model locally and stores every result on disk — yours alone.</p>
           <div class="priv-grid">
             <div class="priv-cell"><span class="priv-k mono">01 / NO ACCOUNT</span><p>Install and run. There is nothing to sign up for, ever.</p></div>
-            <div class="priv-cell"><span class="priv-k mono">02 / NO TELEMETRY</span><p>Zero analytics. Zero phone-home. We literally cannot see your data.</p></div>
+            <div class="priv-cell"><span class="priv-k mono">02 / NO APP TELEMETRY</span><p>The app sends no usage data, ever, and reaches no server of ours. This website counts visits — cookieless and aggregate.</p></div>
             <div class="priv-cell"><span class="priv-k mono">03 / WORKS OFFLINE</span><p>Fully functional in airplane mode. Disconnect and nothing changes.</p></div>
           </div>
-          <p class="priv-caveat mono">▸ The one exception: the Outdated-tech axis can compare your dependency versions against public registries. Opt-in, clearly labeled, and disabled the instant you flip “Go fully offline.”</p>
+          <p class="priv-caveat mono">▸ Two exceptions, both opt-out with one switch: the Outdated-tech axis can compare your dependency versions against public registries, and the app asks GitHub once per launch whether a newer release exists. Neither sends code or usage data — and both stop the instant you flip “Go fully offline.” This page, like the rest of codescry.app, keeps a cookieless visitor count that honours Do Not Track and Global Privacy Control; the app does not. <a href="/terms#data-and-network">Full detail ▸</a></p>
         </div>
       </section>
 
@@ -317,6 +340,20 @@
               <a href="https://github.com/makr07-sec/codescry/releases/latest" class="dl-btn mono" data-dl-link="macos">↓ DOWNLOAD</a>
             </div>
           </div>
+          <!-- Down only when desktop-release.yml reports signed=true on BOTH the macOS
+               and Windows legs (docs/DEPLOYMENT.md -> "OS code signing"). Until then this
+               is what the OS actually does to the download, said before the click. -->
+          <div class="dl-warn" role="note">
+            <span class="dl-warn-k mono">&#9670; UNSIGNED BUILD</span>
+            <p>
+              These bundles carry no OS code signature yet. Windows SmartScreen flags the
+              <span class="mono">.msi</span> as an unrecognised app, and macOS Gatekeeper refuses the
+              <span class="mono">.dmg</span> until you allow it once under
+              <em>System Settings &rarr; Privacy &amp; Security</em>. Nothing is wrong with the build &mdash;
+              check it against <span class="mono">SHA256SUMS</span> on the release page, which is the
+              integrity proof we do publish today.
+            </p>
+          </div>
           <div class="req">
             <div class="req-h mono">MINIMUM REQUIREMENTS <span class="dim-t">— a local model needs room</span></div>
             <div class="req-grid">
@@ -324,8 +361,137 @@
               <div><span class="req-k mono">DISK</span><b>~4 GB free</b><p>model + local results store</p></div>
               <div><span class="req-k mono">ACCEL</span><b>optional GPU / NPU</b><p>falls back to CPU, just slower</p></div>
             </div>
-            <a href="https://github.com/makr07-sec/codescry/releases/latest" class="req-verify mono">▸ verify signature / checksums</a>
+            <a href="https://github.com/makr07-sec/codescry/blob/main/docs/REQUIREMENTS.md" class="req-verify mono">▸ full system requirements</a>
+            <a href="https://github.com/makr07-sec/codescry/releases/latest" class="req-verify mono">▸ verify checksums (SHA256SUMS)</a>
           </div>
+        </div>
+      </section>
+
+      <section id="faq" class="faq">
+        <div class="wrap">
+          <div class="sec-lead">
+            <span class="idx">(07)</span>
+            <h2 class="disp sec-h2">STRAIGHT<br />ANSWERS.</h2>
+            <p class="sec-note">The seven things people ask before installing. No marketing hedge — this is how it actually works.</p>
+          </div>
+          <div class="faq-grid">
+            <details class="faq-item">
+              <summary class="faq-q">
+                <span class="faq-k mono">01 / MODEL</span>
+                <span class="faq-t">Which model does it run, and how big is it?</span>
+                <span class="faq-x" aria-hidden="true">+</span>
+              </summary>
+              <div class="faq-a">
+                <p>
+                  An open model served by a local <span class="mono teal-t">Ollama</span> instance on
+                  <span class="mono">127.0.0.1:11434</span> — nothing hosted, nothing keyed. The default is
+                  <b>gemma3:4b</b> (~3.3&nbsp;GB), which also reads screenshots, so the UI axis works. You can switch to
+                  <b>qwen3:4b</b> (~2.6&nbsp;GB, stronger code reasoning, no vision), <b>llama3.2:3b</b> (~2&nbsp;GB, the
+                  fastest and lightest), or <b>gemma3:12b</b> (~8.1&nbsp;GB, slower but sharper). Pulled once, then it
+                  lives on your disk.
+                </p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-q">
+                <span class="faq-k mono">02 / OFFLINE</span>
+                <span class="faq-t">Does it work offline?</span>
+                <span class="faq-x" aria-hidden="true">+</span>
+              </summary>
+              <div class="faq-a">
+                <p>
+                  Yes — completely, once the model is pulled. Scanning, scoring, reports, heatmap, and idea generation
+                  all run in airplane mode. Codescry makes exactly two kinds of outbound request: opt-in dependency
+                  version lookups against public registries, and a check-only update ping. Flip
+                  <em>“Go fully offline”</em> and both are skipped entirely — not queued, not retried.
+                </p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-q">
+                <span class="faq-k mono">03 / PRIVACY</span>
+                <span class="faq-t">Is my code uploaded anywhere?</span>
+                <span class="faq-x" aria-hidden="true">+</span>
+              </summary>
+              <div class="faq-a">
+                <p>
+                  <b class="teal-t">No.</b> Your source, screenshots, and results never leave the machine. There is no
+                  account, no server, and no telemetry in the app — there is nowhere for it to go. The registry check, when
+                  you enable it, sends package names and version numbers only, never file contents. This website
+                  (not the app) keeps a cookieless visitor count; it never sees anything you scan.
+                </p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-q">
+                <span class="faq-k mono">04 / PROJECTS</span>
+                <span class="faq-t">Which project types are supported?</span>
+                <span class="faq-x" aria-hidden="true">+</span>
+              </summary>
+              <div class="faq-a">
+                <p>
+                  Each subfolder is typed from its marker files:
+                  <span class="mono">node</span> (package.json), <span class="mono">python</span> (pyproject.toml,
+                  requirements.txt, setup.py, Pipfile), <span class="mono">rust</span> (Cargo.toml),
+                  <span class="mono">.net</span> (.csproj, .sln, .fsproj), <span class="mono">godot</span>
+                  (project.godot), <span class="mono">go</span> (go.mod), and <span class="mono">java</span> (pom.xml,
+                  build.gradle). Anything unrecognized is still scanned as <span class="mono">generic</span> — same five
+                  axes, a lighter list of expected files. Registry version checks cover npm, PyPI, and NuGet.
+                </p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-q">
+                <span class="faq-k mono">05 / HARDWARE</span>
+                <span class="faq-t">What are the minimum hardware requirements?</span>
+                <span class="faq-x" aria-hidden="true">+</span>
+              </summary>
+              <div class="faq-a">
+                <p>
+                  <b>8&nbsp;GB RAM</b> to run comfortably (16&nbsp;GB recommended), <b>~4&nbsp;GB free disk</b> for the
+                  model plus the local store, on Windows 10/11 64-bit, macOS (Apple Silicon or Intel), or a modern
+                  Linux. A GPU or NPU is optional — Codescry falls back to CPU and simply takes longer per project.
+                  The small models need ~4–6&nbsp;GB of headroom; <span class="mono">gemma3:12b</span> wants ~12&nbsp;GB.
+                </p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-q">
+                <span class="faq-k mono">06 / UPDATES</span>
+                <span class="faq-t">How do I update?</span>
+                <span class="faq-x" aria-hidden="true">+</span>
+              </summary>
+              <div class="faq-a">
+                <p>
+                  Codescry checks the public releases page and tells you when a newer version exists — it never
+                  downloads or installs anything on its own. You open the release page, grab the build for your
+                  platform, and install it like any other app. The check is skipped in offline mode, and your local
+                  database, settings, and history survive the upgrade untouched.
+                </p>
+              </div>
+            </details>
+            <details class="faq-item">
+              <summary class="faq-q">
+                <span class="faq-k mono">07 / STORAGE</span>
+                <span class="faq-t">Where are my results stored?</span>
+                <span class="faq-x" aria-hidden="true">+</span>
+              </summary>
+              <div class="faq-a">
+                <p>
+                  In one SQLite file — <span class="mono">codescry.db</span> — inside the app-data directory:
+                  <span class="mono">%APPDATA%\org.helveticlabs.codescry\</span> on Windows,
+                  <span class="mono">~/Library/Application&nbsp;Support/org.helveticlabs.codescry/</span> on macOS,
+                  <span class="mono">~/.local/share/org.helveticlabs.codescry/</span> on Linux. Reports and the
+                  priority list export to <span class="mono">.md</span> or <span class="mono">.json</span> wherever you
+                  point them. Delete that folder and every trace of Codescry's data is gone.
+                </p>
+              </div>
+            </details>
+          </div>
+          <p class="faq-more mono">
+            ▸ Still unsure? The <a href="https://github.com/makr07-sec/codescry#readme">docs</a> go deeper, and
+            <a href="mailto:support@codescry.app">support@codescry.app</a> is a real inbox — no ticket queue.
+          </p>
         </div>
       </section>
 
@@ -338,12 +504,27 @@
           <div class="foot-cols">
             <div class="foot-badge mono"><span class="fb-dot" aria-hidden="true"></span>LOCAL · OFFLINE · ON-DEVICE</div>
             <div class="foot-col"><span class="foot-h mono">PRODUCT</span><a href="#axes">Analysis</a><a href="#get">Download</a><a href="https://github.com/makr07-sec/codescry/releases">Changelog</a></div>
-            <div class="foot-col"><span class="foot-h mono">RESOURCES</span><a href="https://github.com/makr07-sec/codescry#readme">Docs</a><a href="https://ollama.com/library">Model info</a><a href="https://github.com/makr07-sec/codescry/releases/latest">Verify builds</a></div>
-            <div class="foot-col"><span class="foot-h mono">LEGAL</span><a href="#privacy">Privacy — we can't see it</a><a href="https://github.com/makr07-sec/codescry/blob/main/LICENSE">License (MIT)</a><a href="https://github.com/makr07-sec/codescry">Community</a></div>
+            <div class="foot-col"><span class="foot-h mono">RESOURCES</span><a href="https://github.com/makr07-sec/codescry/blob/main/docs/USER_GUIDE.md">User guide</a><a href="https://github.com/makr07-sec/codescry/blob/main/docs/REQUIREMENTS.md">System requirements</a><a href="https://github.com/makr07-sec/codescry#readme">Docs</a><a href="https://ollama.com/library">Model info</a><a href="https://github.com/makr07-sec/codescry/releases/latest">Verify builds</a><a href="/status">Status</a></div>
+            <div class="foot-col"><span class="foot-h mono">LEGAL</span><a href="/privacy">Privacy policy</a><a href="/PRIVACY.md">Privacy (PRIVACY.md)</a><a href="/imprint">Imprint / Impressum</a><a href="/LICENSE.txt">License (MIT)</a><a href="/terms">Terms of use</a><a href="https://github.com/makr07-sec/codescry">Community</a></div>
+            <div class="foot-col">
+              <span class="foot-h mono">CONTACT</span>
+              <a href="/contact">Contact</a>
+              <a href="mailto:support@codescry.app" class="foot-mail mono">support@codescry.app</a>
+              <a href="https://github.com/makr07-sec/codescry/issues">Report an issue</a>
+              <span class="foot-fine">No form to a server, no ticket queue — plain email and a public issue tracker.</span>
+            </div>
+          </div>
+          <div class="foot-imprint mono">
+            <span class="fi-h">IMPRINT</span>
+            <span><b>Marvin Krieg</b> — Helveticlabs (sole proprietorship)</span>
+            <span>c/o SwissMailBox 170, 12 Rue Le Corbusier, 1208 Genève, Switzerland</span>
+            <span><a href="mailto:support@codescry.app">support@codescry.app</a></span>
+            <span>Swiss law · courts of Genève</span>
+            <span><a href="/imprint">Full imprint / Impressum</a></span>
           </div>
           <div class="foot-bottom mono">
             <span>codescry.app</span>
-            <span>© 2026 · MIT-licensed core</span>
+            <span>© 2026 Codescry — a <a href="https://www.helveticlabs.org/" target="_blank" rel="noopener noreferrer">Helveticlabs</a> project · MIT-licensed core</span>
           </div>
         </div>
       </footer>
@@ -355,6 +536,8 @@
         <a href="#how" class="disp">Method</a>
         <a href="#privacy" class="disp">Privacy</a>
         <a href="#get" class="disp">Download</a>
+        <a href="/status" class="disp">Status</a>
+        <a href="#faq" class="disp">FAQ</a>
       </div>
     </div>
     <script type="module" src="/src/landing/landing.ts"></script>

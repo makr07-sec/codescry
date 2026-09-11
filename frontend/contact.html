@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Contact — Codescry</title>
+    <meta
+      name="description"
+      content="Reach the maintainer of Codescry: a public GitHub issue for bugs and ideas, email for anything private. The form drafts your message locally — nothing is submitted to a server."
+    />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/appicon-192.png" />
+    <meta property="og:title" content="Contact — Codescry" />
+    <meta property="og:description" content="Bugs and ideas go to the public issue tracker. Anything private goes by email. No ticket queue, no support desk." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://codescry.app/contact" />
+    <meta property="og:image" content="https://codescry.app/appicon-512.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Contact — Codescry" />
+    <meta name="twitter:description" content="Bugs and ideas go to the public issue tracker. Anything private goes by email. No ticket queue, no support desk." />
+    <meta name="twitter:image" content="https://codescry.app/appicon-512.png" />
+    <link rel="canonical" href="https://codescry.app/contact" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="content">
+      <nav class="top solid" id="topnav">
+        <div class="wrap navrow">
+          <a href="/" class="wm"><span class="mk" aria-hidden="true"></span>CODESCRY</a>
+          <div class="navlinks">
+            <a href="/#modules">Modules</a>
+            <a href="/#axes">Analysis</a>
+            <a href="/#how">Method</a>
+            <a href="/#privacy">Privacy</a>
+            <a href="/#get">Download</a>
+            <a href="/#faq">FAQ</a>
+            <a href="/status">Status</a>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <a href="/#get" class="btn-dl">↓ Get it</a>
+            <button class="navtoggle" data-menu-toggle aria-label="Menu">≡</button>
+          </div>
+        </div>
+      </nav>
+
+      <main class="legal">
+        <div class="wrap">
+          <span class="eyebrow">Contact</span>
+          <h1 class="disp legal-h">SAY<br />SOMETHING.</h1>
+          <p class="legal-meta mono">
+            ONE MAINTAINER · PUBLIC ISSUE TRACKER · NO TICKET QUEUE
+          </p>
+
+          <p class="legal-lede">
+            Codescry is built and maintained by one person. Bugs, feature ideas and questions belong
+            on the <b>public issue tracker</b> — they get read there, they stay searchable, and the
+            next person with the same problem finds the answer instead of asking twice.
+          </p>
+          <p class="legal-lede legal-lede-2">
+            Anything you'd rather not post in public — a security issue, a licensing question — goes
+            by email.
+          </p>
+
+          <section class="legal-sec">
+            <span class="idx">(01)</span>
+            <h2 class="disp legal-h2">PICK A CHANNEL</h2>
+            <div class="chan-grid">
+              <a class="chan" href="https://github.com/makr07-sec/codescry/issues/new/choose">
+                <span class="chan-k mono">01 / PUBLIC</span>
+                <b class="chan-t">Open an issue</b>
+                <p class="chan-d">Bugs, feature ideas, questions. Templated, searchable, and where the work actually gets tracked.</p>
+                <span class="chan-go mono">github.com/makr07-sec/codescry/issues →</span>
+              </a>
+              <a class="chan" href="mailto:support@codescry.app">
+                <span class="chan-k mono">02 / PRIVATE</span>
+                <b class="chan-t">Email the maintainer</b>
+                <p class="chan-d">For anything that shouldn't be public, or when a GitHub account isn't an option.</p>
+                <span class="chan-go mono">support@codescry.app →</span>
+              </a>
+              <a class="chan" href="mailto:support@codescry.app?subject=%5BSECURITY%5D%20">
+                <span class="chan-k mono">03 / SECURITY</span>
+                <b class="chan-t">Report a vulnerability</b>
+                <p class="chan-d">Email first, privately. Please don't file a public issue for a vulnerability before it's fixed.</p>
+                <span class="chan-go mono">support@codescry.app →</span>
+              </a>
+            </div>
+          </section>
+
+          <section class="legal-sec">
+            <span class="idx">(02)</span>
+            <h2 class="disp legal-h2">DRAFT IT HERE</h2>
+            <p class="legal-p">
+              This form doesn't submit anywhere — there is no server behind codescry.app to submit
+              to. It composes your message and hands it to GitHub or your mail client, so you see
+              exactly what gets sent before it is sent.
+            </p>
+
+            <form class="cform" data-cform novalidate>
+              <div class="cfield">
+                <label class="clabel mono" for="c-topic">Topic</label>
+                <select class="cinput cselect" id="c-topic" name="topic">
+                  <option value="bug">Bug report</option>
+                  <option value="idea">Feature idea</option>
+                  <option value="question">Question</option>
+                  <option value="security">Security issue</option>
+                </select>
+              </div>
+
+              <div class="cfield">
+                <label class="clabel mono" for="c-subject">Subject</label>
+                <input
+                  class="cinput"
+                  id="c-subject"
+                  name="subject"
+                  type="text"
+                  maxlength="120"
+                  placeholder="Scan queue stays paused after Resume"
+                  autocomplete="off"
+                />
+              </div>
+
+              <div class="cfield">
+                <label class="clabel mono" for="c-message">Message</label>
+                <textarea
+                  class="cinput ctextarea"
+                  id="c-message"
+                  name="message"
+                  maxlength="4000"
+                  placeholder="What you expected, what happened instead, and the steps that get you there."
+                ></textarea>
+              </div>
+
+              <p class="cerr mono" data-c-err role="alert" hidden></p>
+              <p class="croute mono" data-c-route></p>
+
+              <div class="cbtns">
+                <button type="button" class="cbtn cbtn-main mono" data-c-issue>↗ OPEN A GITHUB ISSUE</button>
+                <button type="button" class="cbtn mono" data-c-mail>✉ SEND AS EMAIL</button>
+              </div>
+              <p class="cfine mono">
+                ▸ Nothing is transmitted from this page. The buttons open a prefilled GitHub issue
+                form or your own mail client — you still press send there.
+              </p>
+            </form>
+          </section>
+
+          <section class="legal-sec">
+            <span class="idx">(03)</span>
+            <h2 class="disp legal-h2">WHAT TO INCLUDE</h2>
+            <p class="legal-p">
+              Codescry runs entirely on your machine, so nothing is visible from here. A report is
+              only as good as what you paste into it.
+            </p>
+            <ul class="legal-list">
+              <li><b>Version and platform.</b> The app version from <i>Settings → About</i>, your OS and its version.</li>
+              <li><b>Model and engine.</b> Which local model was selected, and the Ollama version behind it.</li>
+              <li><b>What you expected, and what happened.</b> Plus the steps that reproduce it.</li>
+              <li><b>The run log</b>, if a scan was involved — the log pane copies out as plain text.</li>
+              <li>
+                <b>Scrub it first.</b> Absolute paths, project names, findings text and screenshots can
+                carry things you don't want public. Redact before you paste.
+              </li>
+            </ul>
+            <p class="legal-note">
+              A screenshot of the UI is welcome for anything visual — but check the window for
+              project names and paths before attaching it.
+            </p>
+          </section>
+
+          <section class="legal-sec">
+            <span class="idx">(04)</span>
+            <h2 class="disp legal-h2">WHAT TO EXPECT</h2>
+            <ul class="legal-list">
+              <li><b>No SLA.</b> This is a free, MIT-licensed side project, answered when there's time — not a support contract.</li>
+              <li><b>No ticket system.</b> No account, no case number, no chatbot in the corner.</li>
+              <li><b>No mailing list.</b> Writing in doesn't subscribe you to anything; there is nothing to subscribe to.</li>
+              <li>
+                <b>Duplicates get closed.</b> Search
+                <a class="legal-link mono" href="https://github.com/makr07-sec/codescry/issues?q=is%3Aissue">existing issues</a>
+                before opening a new one.
+              </li>
+            </ul>
+            <p class="legal-src mono">
+              ▸ How your data is handled — including anything you choose to send —
+              is described in the <a href="/privacy">privacy policy</a>.
+            </p>
+          </section>
+        </div>
+      </main>
+
+      <footer class="foot">
+        <div class="wrap">
+          <div class="foot-top">
+            <a href="/" class="wm wm-big"><span class="mk mk-big" aria-hidden="true"></span>CODESCRY</a>
+            <p class="foot-tag">Audit everything you've built. Spark what's next. Entirely on your machine.</p>
+          </div>
+          <div class="foot-cols">
+            <div class="foot-badge mono"><span class="fb-dot" aria-hidden="true"></span>LOCAL · OFFLINE · ON-DEVICE</div>
+            <div class="foot-col"><span class="foot-h mono">PRODUCT</span><a href="/#axes">Analysis</a><a href="/#get">Download</a><a href="https://github.com/makr07-sec/codescry/releases">Changelog</a></div>
+            <div class="foot-col"><span class="foot-h mono">RESOURCES</span><a href="https://github.com/makr07-sec/codescry#readme">Docs</a><a href="https://ollama.com/library">Model info</a><a href="https://github.com/makr07-sec/codescry/releases/latest">Verify builds</a><a href="/status">Status</a></div>
+            <div class="foot-col"><span class="foot-h mono">LEGAL</span><a href="/privacy">Privacy policy</a><a href="/PRIVACY.md">Privacy (PRIVACY.md)</a><a href="/imprint">Imprint / Impressum</a><a href="/LICENSE.txt">License (MIT)</a><a href="/terms">Terms of use</a><a href="https://github.com/makr07-sec/codescry">Community</a></div>
+            <div class="foot-col">
+              <span class="foot-h mono">CONTACT</span>
+              <a href="/contact">Contact</a>
+              <a href="mailto:support@codescry.app" class="foot-mail mono">support@codescry.app</a>
+              <a href="https://github.com/makr07-sec/codescry/issues">Report an issue</a>
+              <span class="foot-fine">No form to a server, no ticket queue — plain email and a public issue tracker.</span>
+            </div>
+          </div>
+          <div class="foot-imprint mono">
+            <span class="fi-h">IMPRINT</span>
+            <span><b>Marvin Krieg</b> — Helveticlabs (sole proprietorship)</span>
+            <span>c/o SwissMailBox 170, 12 Rue Le Corbusier, 1208 Genève, Switzerland</span>
+            <span><a href="mailto:support@codescry.app">support@codescry.app</a></span>
+            <span>Swiss law · courts of Genève</span>
+            <span><a href="/imprint">Full imprint / Impressum</a></span>
+          </div>
+          <div class="foot-bottom mono">
+            <span>codescry.app</span>
+            <span>© 2026 Codescry — a <a href="https://www.helveticlabs.org/" target="_blank" rel="noopener noreferrer">Helveticlabs</a> project · MIT-licensed core</span>
+          </div>
+        </div>
+      </footer>
+
+      <div class="mobmenu" data-mobmenu hidden>
+        <button class="mm-x" data-menu-toggle aria-label="Close menu">✕</button>
+        <a href="/#modules" class="disp">Modules</a>
+        <a href="/#axes" class="disp">Analysis</a>
+        <a href="/#how" class="disp">Method</a>
+        <a href="/#privacy" class="disp">Privacy</a>
+        <a href="/#get" class="disp">Download</a>
+        <a href="/#faq" class="disp">FAQ</a>
+      </div>
+    </div>
+    <script type="module" src="/src/landing/contact.ts"></script>
+  </body>
+</html>

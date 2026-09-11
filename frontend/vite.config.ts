@@ -17,6 +17,10 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, "index.html"),
         landing: resolve(__dirname, "landing.html"),
+        status: resolve(__dirname, "status.html"),
+        privacy: resolve(__dirname, "privacy.html"),
+        terms: resolve(__dirname, "terms.html"),
+        contact: resolve(__dirname, "contact.html"),
       },
     },
   },

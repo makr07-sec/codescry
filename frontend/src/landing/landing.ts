@@ -1,6 +1,9 @@
 // Landing page behavior: OS-aware download (spec F16, §5.11), solid-on-scroll
 // nav, gallery tab switcher, mobile menu. Detection never blocks a click —
 // on failure all three platforms render equally, no "recommended".
+//
+// Also boots website-only visitor analytics (see ./analytics.ts) — website
+// scope only, opt-out honoured, and off unless VITE_ANALYTICS_DOMAIN is set.
 
 import "@fontsource-variable/bricolage-grotesque";
 import "@fontsource/familjen-grotesk/400.css";
@@ -11,6 +14,8 @@ import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "./landing.css";
+import { initAnalytics } from "./analytics";
+import { wireMenu, wireNav } from "./chrome";
 
 type Os = "Windows" | "Linux" | "macOS" | null;
 
@@ -62,24 +67,6 @@ function wireDownloads(): void {
   });
 }
 
-function wireNav(): void {
-  const nav = document.getElementById("topnav");
-  if (!nav) return;
-  const onScroll = () => nav.classList.toggle("solid", window.scrollY > 14);
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
-}
-
-function wireMenu(): void {
-  const menu = document.querySelector<HTMLElement>("[data-mobmenu]");
-  if (!menu) return;
-  const toggle = () => {
-    menu.hidden = !menu.hidden;
-  };
-  document.querySelectorAll("[data-menu-toggle]").forEach((b) => b.addEventListener("click", toggle));
-  menu.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => (menu.hidden = true)));
-}
-
 function wireGallery(): void {
   const titles: Record<string, string> = {
     dashboard: "~/dev/projects — portfolio",
@@ -111,3 +98,4 @@ wireDownloads();
 wireNav();
 wireMenu();
 wireGallery();
+initAnalytics();

@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Codescry — status</title>
+    <meta
+      name="description"
+      content="Codescry runs entirely on your machine, so there is no service to go down. This page checks, from your browser, the third-party endpoints Codescry touches: the download host, the model host, and the npm / PyPI / NuGet version-check APIs."
+    />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/appicon-192.png" />
+    <meta property="og:title" content="Codescry — status" />
+    <meta property="og:description" content="No servers to be up or down. What this page checks is the handful of third-party endpoints Codescry touches — measured from your own browser." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://codescry.app/status" />
+    <meta property="og:image" content="https://codescry.app/appicon-512.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Codescry — status" />
+    <meta name="twitter:description" content="No servers to be up or down. This page checks the third-party endpoints Codescry touches, measured from your own browser." />
+    <meta name="twitter:image" content="https://codescry.app/appicon-512.png" />
+    <link rel="canonical" href="https://codescry.app/status" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="content">
+      <nav class="top solid" id="topnav">
+        <div class="wrap navrow">
+          <a href="/" class="wm"><span class="mk" aria-hidden="true"></span>CODESCRY</a>
+          <div class="navlinks">
+            <a href="/#modules">Modules</a>
+            <a href="/#axes">Analysis</a>
+            <a href="/#how">Method</a>
+            <a href="/#privacy">Privacy</a>
+            <a href="/#get">Download</a>
+            <a href="/#faq">FAQ</a>
+            <a href="/status" aria-current="page">Status</a>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <a href="/#get" class="btn-dl">↓ Get it</a>
+            <button class="navtoggle" data-menu-toggle aria-label="Menu">≡</button>
+          </div>
+        </div>
+      </nav>
+
+      <header class="st-head">
+        <div class="wrap">
+          <span class="eyebrow">SYSTEM STATUS</span>
+          <h1 class="st-h1 disp">Nothing of ours<br />can go <span class="teal-t">down</span>.</h1>
+          <p class="st-lede">
+            Codescry scans, scores and stores everything <strong>on your machine</strong> — no accounts,
+            no API, no server of ours in the path. So this is not an uptime page for a service. It is a
+            live check of the few <strong>third-party endpoints</strong> the app touches, run from your
+            browser, right now.
+          </p>
+
+          <div class="st-banner" data-banner data-state="unknown">
+            <span class="st-bdot" aria-hidden="true"></span>
+            <span class="st-btext" data-banner-text>Checking from your browser…</span>
+            <span class="st-bmeta" data-checked>checking…</span>
+            <button class="st-btn" data-recheck type="button">Re-check now</button>
+          </div>
+
+          <p class="st-caveat">
+            <b>Read these results as "reachable from here", not "the service is up".</b> The checks run in
+            your browser, so a corporate proxy, a captive portal or a content blocker produces exactly the
+            same red bar as a real outage. History is stored in this browser only (localStorage, last 40
+            checks) — nothing is reported back to us, because there is nowhere to report it to.
+          </p>
+        </div>
+      </header>
+
+      <main class="wrap st-groups" data-groups>
+        <noscript>
+          <section class="st-group">
+            <div class="st-group-head">
+              <h2 class="st-group-t disp">Checks need JavaScript</h2>
+              <p class="st-group-n">
+                The probes run client-side. With scripts off, check the same endpoints yourself:
+                <code>curl -I https://api.github.com/</code>,
+                <code>curl -I https://registry.npmjs.org/react/latest</code>,
+                <code>curl -I https://pypi.org/pypi/pip/json</code>,
+                <code>curl -I https://api.nuget.org/v3/index.json</code>.
+              </p>
+            </div>
+          </section>
+        </noscript>
+      </main>
+
+      <section class="st-local">
+        <div class="wrap">
+          <span class="eyebrow">ON YOUR MACHINE</span>
+          <h2 class="st-group-t disp" style="margin-top: 12px">The parts that actually decide whether a scan runs</h2>
+          <p class="st-group-n">
+            These live inside your machine, so no web page can measure them — the app checks them itself
+            and blocks a run with a plain reason when one is missing (Spec §5.2, model gate).
+          </p>
+          <div class="st-local-grid">
+            <div class="st-lcard">
+              <span class="st-k">LOCAL MODEL SERVER</span>
+              <b>Ollama · 127.0.0.1:11434</b>
+              <p>Every analysis call goes here. Not running means the run never starts, with a fix-it prompt instead of a stack trace.</p>
+              <code class="st-code">curl http://127.0.0.1:11434/api/tags</code>
+            </div>
+            <div class="st-lcard">
+              <span class="st-k">MODEL WEIGHTS</span>
+              <b>Pulled once, then offline</b>
+              <p>Onboarding pulls the model and verifies it with a test prompt. After that the model host can vanish and scanning is unaffected.</p>
+              <code class="st-code">ollama list</code>
+            </div>
+            <div class="st-lcard">
+              <span class="st-k">RESULTS STORE</span>
+              <b>SQLite in the app-data dir</b>
+              <p>Findings, scores and history. Settings shows the exact path, exports everything to JSON, and deletes it on request.</p>
+              <code class="st-code">Settings → Data → Open data folder</code>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="st-inc">
+        <div class="wrap">
+          <span class="eyebrow">INCIDENTS</span>
+          <div class="st-inc-card">
+            <b>No incident history — there is no service to have incidents.</b>
+            <p>
+              What can go wrong is a bad build, not an outage: a release that fails to install, a broken
+              model pull, a scan that hangs. Those are tracked in the open on GitHub, and a fix ships as a
+              new version rather than a status update.
+            </p>
+            <div class="st-inc-links">
+              <a href="https://github.com/makr07-sec/codescry/issues">▸ Open issues</a>
+              <a href="https://github.com/makr07-sec/codescry/releases">▸ Releases &amp; changelog</a>
+              <a href="mailto:support@codescry.app">▸ support@codescry.app</a>
+              <button type="button" class="st-inc-clear mono" data-clear>▸ Clear this browser's check history</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="foot">
+        <div class="wrap">
+          <div class="foot-top">
+            <a href="/" class="wm wm-big"><span class="mk mk-big" aria-hidden="true"></span>CODESCRY</a>
+            <p class="foot-tag">Audit everything you've built. Spark what's next. Entirely on your machine.</p>
+          </div>
+          <div class="foot-cols">
+            <div class="foot-badge mono"><span class="fb-dot" aria-hidden="true"></span>LOCAL · OFFLINE · ON-DEVICE</div>
+            <div class="foot-col"><span class="foot-h mono">PRODUCT</span><a href="/#axes">Analysis</a><a href="/#get">Download</a><a href="https://github.com/makr07-sec/codescry/releases">Changelog</a></div>
+            <div class="foot-col"><span class="foot-h mono">RESOURCES</span><a href="https://github.com/makr07-sec/codescry/blob/main/docs/USER_GUIDE.md">User guide</a><a href="https://github.com/makr07-sec/codescry#readme">Docs</a><a href="https://ollama.com/library">Model info</a><a href="/status">Status</a></div>
+            <div class="foot-col"><span class="foot-h mono">LEGAL</span><a href="/#privacy">Privacy — we can't see it</a><a href="/imprint">Imprint / Impressum</a><a href="https://github.com/makr07-sec/codescry/blob/main/LICENSE">License (MIT)</a><a href="/terms">Terms of use</a></div>
+            <div class="foot-col">
+              <span class="foot-h mono">CONTACT</span>
+              <a href="/contact">Contact</a>
+              <a href="mailto:support@codescry.app" class="foot-mail mono">support@codescry.app</a>
+              <a href="https://github.com/makr07-sec/codescry/issues">Report an issue</a>
+              <span class="foot-fine">No form to a server, no ticket queue — plain email and a public issue tracker.</span>
+            </div>
+          </div>
+          <div class="foot-imprint mono">
+            <span class="fi-h">IMPRINT</span>
+            <span><b>Marvin Krieg</b> — Helveticlabs (sole proprietorship)</span>
+            <span>c/o SwissMailBox 170, 12 Rue Le Corbusier, 1208 Genève, Switzerland</span>
+            <span><a href="mailto:support@codescry.app">support@codescry.app</a></span>
+            <span>Swiss law · courts of Genève</span>
+            <span><a href="/imprint">Full imprint / Impressum</a></span>
+          </div>
+          <div class="foot-bottom mono">
+            <span>codescry.app/status</span>
+            <span>© 2026 Codescry — a <a href="https://www.helveticlabs.org/" target="_blank" rel="noopener noreferrer">Helveticlabs</a> project · MIT-licensed core</span>
+          </div>
+        </div>
+      </footer>
+
+      <div class="mobmenu" data-mobmenu hidden>
+        <button class="mm-x" data-menu-toggle aria-label="Close menu">✕</button>
+        <a href="/#modules" class="disp">Modules</a>
+        <a href="/#axes" class="disp">Analysis</a>
+        <a href="/#how" class="disp">Method</a>
+        <a href="/#privacy" class="disp">Privacy</a>
+        <a href="/#get" class="disp">Download</a>
+        <a href="/status" class="disp">Status</a>
+      </div>
+    </div>
+    <script type="module" src="/src/landing/status.ts"></script>
+  </body>
+</html>

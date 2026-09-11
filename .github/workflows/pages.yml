@@ -1,0 +1,96 @@
+name: Site (codescry.app)
+
+# Builds the landing entry (frontend/landing.html) as a standalone static site
+# and publishes it to GitHub Pages on the codescry.app custom domain.
+#
+# Pull requests build + verify only; nothing deploys off main.
+#
+# One-time repo setup: Settings -> Pages -> Source = "GitHub Actions", then add
+# the DNS records for codescry.app (four A records to 185.199.108-111.153, plus
+# AAAA 2606:50c0:8000-8003::153; www as a CNAME to makr07-sec.github.io). The
+# CNAME file is emitted by the site build, so the domain survives every deploy.
+#
+# To move to Cloudflare Pages instead: drop the deploy job and the three Pages
+# actions, and run cloudflare/wrangler-action with
+# `pages deploy frontend/dist-site --project-name codescry`. The build job and
+# the asset verification stay exactly as they are.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/landing.html"
+      - "frontend/src/landing/**"
+      - "frontend/public/**"
+      - "frontend/scripts/check-site-assets.mjs"
+      - "frontend/vite.site.config.ts"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "LICENSE"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "frontend/landing.html"
+      - "frontend/src/landing/**"
+      - "frontend/public/**"
+      - "frontend/scripts/check-site-assets.mjs"
+      - "frontend/vite.site.config.ts"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "LICENSE"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never let two deploys race; let an in-flight one finish rather than
+# cancelling it mid-publish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build landing site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      # build:site runs vite.site.config.ts (base "/", landing entry only,
+      # landing.html -> index.html, CNAME + LICENSE.txt emitted) and then
+      # check-site-assets.mjs, which fails the build if any referenced
+      # root-absolute path is missing from dist-site/.
+      - run: npm run build:site
+        working-directory: frontend
+        env:
+          VITE_DOWNLOAD_URL_WINDOWS: ${{ vars.DOWNLOAD_URL_WINDOWS }}
+          VITE_DOWNLOAD_URL_LINUX: ${{ vars.DOWNLOAD_URL_LINUX }}
+          VITE_DOWNLOAD_URL_MACOS: ${{ vars.DOWNLOAD_URL_MACOS }}
+      # No configure-pages step: base is pinned to "/" in vite.site.config.ts
+      # because the site is served from a custom-domain apex, not /<repo>/.
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: frontend/dist-site
+
+  deploy:
+    name: Deploy to Pages
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
