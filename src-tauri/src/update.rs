@@ -8,7 +8,7 @@
 
 use crate::registry::version_gap;
 use serde::Serialize;
-use tauri::{AppHandle, Manager};
+use tauri::AppHandle;
 
 /// Owner/repo the desktop bundles are published from (matches `en.about.repoUrl`).
 pub const REPO: &str = "makr07-sec/codescry";

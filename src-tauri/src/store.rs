@@ -829,12 +829,16 @@ pub fn diff_scans(conn: &Connection, project_id: i64, a: i64, b: i64) -> rusqlit
         let mut stmt = conn.prepare(
             "SELECT fingerprint, title, axis, severity FROM finding WHERE scan_id = ?1",
         )?;
-        Ok(stmt
+        // Collected into a local first: returning the iterator expression
+        // directly keeps a temporary borrowing `stmt` alive to the end of the
+        // block, which outlives `stmt` itself (E0597).
+        let rows: Vec<(String, String, String, String)> = stmt
             .query_map(params![scan_id], |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
             })?
             .flatten()
-            .collect())
+            .collect();
+        Ok(rows)
     };
     let old = load(a)?;
     let new = load(b)?;
@@ -884,11 +888,14 @@ pub fn save_profile(conn: &Connection, p: &Profile) -> rusqlite::Result<()> {
 pub fn favorites(conn: &Connection) -> rusqlite::Result<Vec<Idea>> {
     let mut stmt =
         conn.prepare("SELECT data FROM favorite_idea ORDER BY favorited_at DESC")?;
-    Ok(stmt
+    // Collected before returning so the borrow of `stmt` ends inside the
+    // function body rather than outliving it (E0597).
+    let out: Vec<Idea> = stmt
         .query_map([], |r| r.get::<_, String>(0))?
         .flatten()
         .filter_map(|s| serde_json::from_str(&s).ok())
-        .collect())
+        .collect();
+    Ok(out)
 }
 
 pub fn set_favorite(conn: &Connection, idea: &Idea, favorite: bool) -> rusqlite::Result<()> {
