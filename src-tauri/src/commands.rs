@@ -5,7 +5,7 @@ use crate::paths;
 use crate::scan::{ScanState, CANCEL_HARD, CANCEL_NONE, CANCEL_SOFT};
 use crate::store;
 use crate::types::*;
-use crate::{detect, export, ideas, scan, update};
+use crate::{detect, export, ideas, logs, scan, update};
 use rusqlite::Connection;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -626,9 +626,38 @@ pub async fn clear_results(state: State<'_, AppState>) -> Cmd<()> {
     store::clear_results(&conn).map_err(db_err)
 }
 
+
 #[tauri::command]
 pub async fn get_data_dir(state: State<'_, AppState>) -> Cmd<String> {
     Ok(state.data_dir.to_string_lossy().to_string())
+}
+
+// ---------- crash log ----------
+
+/// Records an uncaught frontend error (error boundary or a stray `window`
+/// error/rejection) in the local rotating log. Local file only — nothing here
+/// is ever sent anywhere (features.md §9, PRIVACY.md).
+#[tauri::command]
+pub async fn log_client_error(state: State<'_, AppState>, error: logs::ClientError) -> Cmd<()> {
+    logs::append(&state.data_dir, &error).map_err(|e| format!("couldn't write the log file: {e}"))
+}
+
+/// Opens the log folder in the OS file manager. The path is derived from the
+/// app-data dir, never taken from the webview, so this can only ever open that
+/// one folder.
+#[tauri::command]
+pub async fn reveal_logs(app: AppHandle, state: State<'_, AppState>) -> Cmd<()> {
+    // Created up front so the button works on a machine that never crashed.
+    let dir = logs::ensure_dir(&state.data_dir)
+        .map_err(|e| format!("couldn't create the log folder: {e}"))?;
+    app.opener()
+        .open_path(dir.to_string_lossy().to_string(), None::<&str>)
+        .map_err(|e| format!("couldn't open the log folder: {e}"))
+}
+
+#[tauri::command]
+pub async fn get_logs_dir(state: State<'_, AppState>) -> Cmd<String> {
+    Ok(logs::dir(&state.data_dir).to_string_lossy().to_string())
 }
 
 // ---------- updates ----------

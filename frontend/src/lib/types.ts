@@ -155,6 +155,17 @@ export interface AppSettings {
   results_path: string;
 }
 
+/** One uncaught frontend error, as written to the local rotating log
+ *  (src-tauri/src/logs.rs). Never leaves the machine. */
+export interface ClientError {
+  kind: "render" | "uncaught" | "unhandled_rejection";
+  message: string;
+  at: string;
+  stack: string;
+  component_stack: string;
+  route: string;
+  app_version: string;
+}
 
 export interface UpdateCheck {
   available: boolean;

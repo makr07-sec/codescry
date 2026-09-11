@@ -124,6 +124,11 @@ export const ipc = {
   exportPriorityList: (format: "md" | "json") =>
     call<string | null>("export_priority_list", { format }),
   exportAllData: () => call<string | null>("export_all_data"),
+
+  // crash log — writes to a local rotating file, no network (src-tauri/src/logs.rs)
+  logClientError: (error: T.ClientError) => call<void>("log_client_error", { error }),
+  revealLogs: () => call<void>("reveal_logs"),
+  getLogsDir: () => call<string>("get_logs_dir"),
   clearResults: () => call<void>("clear_results"),
   getDataDir: () => call<string>("get_data_dir"),
 };

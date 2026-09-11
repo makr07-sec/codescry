@@ -379,6 +379,29 @@ export const en = {
     note: "Checked once at launch (never in offline mode). Codescry never downloads or installs an update on its own — the link opens the release page in your browser.",
   },
 
+  crash: {
+    title: "Codescry hit an unexpected error",
+    note:
+      "A screen failed to render. Your projects, findings, history and settings are untouched on disk — nothing was lost.",
+    logged:
+      "The details below were written to the log file on this device. Nothing was sent anywhere — Codescry has no telemetry.",
+    reload: "Reload Codescry",
+    toDashboard: "Back to dashboard",
+    revealLogs: "Reveal logs folder",
+    copy: "Copy details",
+    copied: "Details copied",
+    copyFailed: "Could not copy — select the text manually.",
+    detailsLabel: "Technical details",
+  },
+
+  notFound: {
+    title: "This screen doesn't exist",
+    note:
+      "The link you followed points at a route Codescry doesn't have — an old bookmark, a typo, or a report that was removed. Nothing was lost.",
+    toDashboard: "Back to dashboard",
+    routeLabel: "requested route:",
+  },
+
   toasts: {
     scanComplete: "Scan complete",
     scanCanceled: "Scan canceled — partial results saved",

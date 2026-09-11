@@ -7,6 +7,7 @@ mod db;
 mod detect;
 mod export;
 mod ideas;
+mod logs;
 mod model;
 mod paths;
 mod registry;
@@ -90,6 +91,9 @@ fn main() {
             commands::export_all_data,
             commands::clear_results,
             commands::get_data_dir,
+            commands::log_client_error,
+            commands::reveal_logs,
+            commands::get_logs_dir,
             commands::check_for_update,
             commands::open_release_page,
             commands::open_feedback_page,
