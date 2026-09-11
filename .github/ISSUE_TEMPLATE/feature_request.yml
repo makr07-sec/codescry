@@ -1,0 +1,98 @@
+name: Feature request
+description: Suggest a capability or change to Codescry.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Codescry is local-first by design: no accounts, no telemetry, no cloud inference.
+        Requests that need a server or send code off the machine are out of scope.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: The situation you hit, not the solution you have in mind.
+      placeholder: "After a scan I can't tell which findings are new since last run, so I re-read the whole list."
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+      description: What Codescry should do. Sketch the screen or interaction if it helps.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - Missing axis
+        - Feature axis
+        - Outdated-tech axis
+        - UI axis
+        - Bloat axis
+        - Health score / severity model
+        - Scan queue
+        - Portfolio (heatmap, priority list)
+        - Project detail / findings
+        - About Me / idea generator
+        - Settings
+        - Model engine / model catalog
+        - Onboarding
+        - Updater / packaging
+        - Docs
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you tried, or other designs you rejected and why.
+
+  - type: input
+    id: app-version
+    attributes:
+      label: Codescry version
+      description: Settings → About → Version. Leave blank if this isn't tied to a release.
+      placeholder: "0.1.0"
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      description: Only if the request is platform-specific.
+      options:
+        - Not platform-specific
+        - Windows
+        - macOS
+        - Linux
+
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model used
+      description: Only if the request depends on model behaviour (e.g. vision for the UI axis).
+      options:
+        - Not model-specific
+        - "gemma3:4b (default)"
+        - "qwen3:4b"
+        - "gemma3:12b"
+        - "llama3.2:3b"
+        - Other (name it in the proposal)
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I checked existing issues for a duplicate.
+          required: true
+        - label: This works without an account, telemetry, or cloud inference.
+          required: true

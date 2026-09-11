@@ -1,0 +1,119 @@
+name: Bug report
+description: Something in Codescry behaves incorrectly, crashes, or produces bad findings.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Codescry runs fully on your machine, so we cannot see anything you don't paste here.
+        Please scrub absolute paths, project names and anything else private from logs before posting.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you expected, and what happened instead.
+      placeholder: |
+        Expected: the scan resumes after Pause.
+        Actual: the queue stays at "paused" and the Resume button does nothing.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: input
+    id: app-version
+    attributes:
+      label: Codescry version
+      description: Settings → About → Version.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS (Apple Silicon)
+        - macOS (Intel)
+        - Linux
+    validations:
+      required: true
+
+  - type: input
+    id: os-version
+    attributes:
+      label: OS version / distro
+      description: e.g. "macOS 15.3", "Ubuntu 24.04", "Windows 11 24H2".
+    validations:
+      required: true
+
+  - type: dropdown
+    id: model
+    attributes:
+      label: Model used
+      description: The model selected in Settings → On-device model. Pick "Other" and say which in the notes if it isn't listed.
+      options:
+        - "gemma3:4b (default)"
+        - "qwen3:4b"
+        - "gemma3:12b"
+        - "llama3.2:3b"
+        - Other (say which below)
+        - Not applicable / no model involved
+    validations:
+      required: true
+
+  - type: input
+    id: engine-version
+    attributes:
+      label: Ollama version
+      description: Settings → On-device model shows the engine version; or run `ollama --version`.
+      placeholder: "0.5.7"
+
+  - type: dropdown
+    id: axis
+    attributes:
+      label: Which axis or area?
+      multiple: true
+      options:
+        - Missing (docs, tests, CI, licence)
+        - Feature (unfinished work)
+        - Outdated tech (registry version checks)
+        - UI (screenshot review)
+        - Bloat (dead weight)
+        - Scan queue / progress
+        - Portfolio (heatmap, priority list)
+        - About Me / idea generator
+        - Settings
+        - Model setup / onboarding
+        - Updater
+        - Other
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Run log or error output
+      description: Copy the relevant part of the in-app run log, or the terminal output from `npm run tauri:dev`. Redact paths and project names.
+      render: text
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I checked existing issues for a duplicate.
+          required: true
+        - label: I removed private paths, project names and secrets from anything I pasted.
+          required: true
