@@ -1,0 +1,13 @@
+{
+  "_readme": [
+    "Advisories accepted on purpose, checked by scripts/check-audit.mjs (npm run audit).",
+    "Everything at high or critical fails the Security audit workflow unless it is listed here.",
+    "Each entry: id (GHSA id from the advisory URL), package, reason (why it is acceptable HERE —",
+    "not reachable, dev-only, no fix published), and expires (YYYY-MM-DD, max ~90 days out).",
+    "An expired entry fails the build on its own, which is the point: an accepted risk gets",
+    "re-accepted deliberately instead of rotting. Review cadence: docs/RUNBOOK.md -> Dependency audits.",
+    "Example:",
+    "{ \"id\": \"GHSA-xxxx-yyyy-zzzz\", \"package\": \"some-dep\", \"reason\": \"dev-only, not bundled\", \"expires\": \"2026-12-01\" }"
+  ],
+  "allow": []
+}
