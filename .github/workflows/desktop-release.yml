@@ -198,7 +198,12 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: .
-          tauriScript: npm --prefix frontend run tauri
+          # `run` has to be the first token: tauri-action injects a `run` of
+          # its own unless tauriScript already starts with one, which turned
+          # `npm --prefix frontend run tauri` into `npm run --prefix frontend
+          # run tauri build` — npm then read "run" as the script name and
+          # every platform failed before reaching the bundler.
+          tauriScript: npm run --prefix frontend tauri
           tagName: ${{ github.ref_name }}
           releaseName: "codescry ${{ github.ref_name }}"
           releaseDraft: true
