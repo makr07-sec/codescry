@@ -626,6 +626,35 @@ pub async fn clear_results(state: State<'_, AppState>) -> Cmd<()> {
     store::clear_results(&conn).map_err(db_err)
 }
 
+/// Full local wipe: the whole store, plus the copied-in screenshots and the
+/// crash log — not just results. Leaves the app in first-run state and returns
+/// the freshly seeded defaults so the UI can adopt them without a relaunch
+/// (PRIVACY.md).
+#[tauri::command]
+pub async fn reset_all_data(state: State<'_, AppState>) -> Cmd<AppSettings> {
+    if state.scan.active.load(Ordering::SeqCst) {
+        return Err("a scan is running — cancel it first".into());
+    }
+    state.scan.cancel.store(CANCEL_NONE, Ordering::SeqCst);
+    // The whole on-disk footprint, not just the database: attached screenshots
+    // and the local crash log (logs.rs) sit beside it in the same directory.
+    for dir in [state.data_dir.join("screenshots"), logs::dir(&state.data_dir)] {
+        if dir.is_dir() {
+            std::fs::remove_dir_all(&dir)
+                .map_err(|e| format!("couldn't delete {}: {e}", dir.display()))?;
+        }
+    }
+    let conn = state.db.lock().expect("db lock");
+    store::reset_all(&conn).map_err(db_err)?;
+    // Re-seed the settings row the same way main.rs does at startup, so the
+    // results path stays visible in Settings after the wipe.
+    let settings = AppSettings {
+        results_path: state.data_dir.to_string_lossy().to_string(),
+        ..AppSettings::default()
+    };
+    store::save_settings(&conn, &settings).map_err(db_err)?;
+    Ok(settings)
+}
 
 #[tauri::command]
 pub async fn get_data_dir(state: State<'_, AppState>) -> Cmd<String> {

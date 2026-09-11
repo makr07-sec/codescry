@@ -90,6 +90,7 @@ fn main() {
             commands::export_priority_list,
             commands::export_all_data,
             commands::clear_results,
+            commands::reset_all_data,
             commands::get_data_dir,
             commands::log_client_error,
             commands::reveal_logs,

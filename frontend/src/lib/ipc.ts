@@ -130,5 +130,7 @@ export const ipc = {
   revealLogs: () => call<void>("reveal_logs"),
   getLogsDir: () => call<string>("get_logs_dir"),
   clearResults: () => call<void>("clear_results"),
+  /** Wipes the whole local store + screenshots; resolves with the reseeded defaults. */
+  resetAllData: () => call<T.AppSettings>("reset_all_data"),
   getDataDir: () => call<string>("get_data_dir"),
 };

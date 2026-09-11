@@ -143,6 +143,25 @@ export interface Idea {
   generation_batch_id: string;
 }
 
+/** Local-only Post-MVP gates, persisted inside AppSettings (no remote flag service). */
+export interface FeatureFlags {
+  /** P2 — more than one project root folder. */
+  multi_root: boolean;
+  /** P3 — opportunistic UI auto-capture for runnable web projects. */
+  auto_capture: boolean;
+}
+
+export const DEFAULT_FLAGS: FeatureFlags = { multi_root: false, auto_capture: false };
+
+/**
+ * Settings rows written by an older build carry no `flags` key (the Rust side
+ * fills it via serde defaults, the web preview does not) — fill the gaps so
+ * every consumer can read `flags.x` without a null check.
+ */
+export function withFlagDefaults(s: AppSettings): AppSettings {
+  return { ...s, flags: { ...DEFAULT_FLAGS, ...s.flags } };
+}
+
 export interface AppSettings {
   onboarded: boolean;
   axes_enabled: string[];
@@ -153,6 +172,9 @@ export interface AppSettings {
   model: string;
   engine_url: string;
   results_path: string;
+  /** Last version whose release notes were shown; "" on a fresh install. */
+  last_seen_version: string;
+  flags: FeatureFlags;
 }
 
 /** One uncaught frontend error, as written to the local rotating log
@@ -318,4 +340,8 @@ export interface PullProgress {
   completed: number | null;
   done: boolean;
   error: string | null;
+  /** Blob digest the engine reports for the layer in flight (sha256:…). */
+  digest: string | null;
+  /** True only on the final frame of a pull that completed and re-listed. */
+  verified: boolean;
 }

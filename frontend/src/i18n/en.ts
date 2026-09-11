@@ -130,6 +130,9 @@ export const en = {
     attachScreenshot: "Attach screenshot",
     autoCapture: "Auto-capture runnable web projects",
     comingSoon: "COMING SOON",
+    preview: "PREVIEW",
+    autoCapturePreview:
+      "Auto-capture is enabled as a preview — capture itself lands in a later build. Attach a screenshot for now.",
     analyzingImage: "assessing layout, spacing, contrast, modernity…",
     sinceLast: (d: number) => `${d >= 0 ? "▲ +" : "▼ "}${d} since last scan ›`,
     whatChecks: {
@@ -178,6 +181,7 @@ export const en = {
     stillWorking: "still working — large project",
     done: "done",
     queued: "queued",
+    running: "running",
     failed: "failed",
     skipped: "skipped",
     complete: (done: number, failed: number) =>
@@ -267,7 +271,7 @@ export const en = {
   settings: {
     title: "Settings",
     sub: "Everything stays on this device.",
-    groups: ["Folders & scanning", "Analysis axes", "On-device model", "Appearance", "Data & privacy"] as string[],
+    groups: ["Folders & scanning", "Analysis axes", "On-device model", "Appearance", "Data & privacy", "Preview features", "About"] as string[],
     rootFolder: "Projects folder",
     relink: "Relink",
     scanDepth: "Scan depth",
@@ -409,7 +413,9 @@ export const en = {
     exported: (path: string) => `Exported to ${path}`,
     favoriteSaved: "Saved to favorites",
     modelReady: "Model downloaded and verified",
+    modelPullFailed: "Model download not verified — not activated",
     registryFailed: "Registry check failed — axis marked offline",
+    resetDone: "All local data deleted — starting fresh",
     updateAvailable: (v: string) => `Codescry v${v} is available`,
   },
 };

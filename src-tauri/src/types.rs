@@ -163,6 +163,19 @@ pub struct Idea {
     pub generation_batch_id: String,
 }
 
+/// Local-only feature flags gating Post-MVP surfaces (spec Post-MVP P2/P3).
+/// Persisted inside `AppSettings` and read at startup — there is no remote
+/// flag service; the only source of truth is this machine's settings row.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+pub struct FeatureFlags {
+    /// P2 — more than one project root folder.
+    #[serde(default)]
+    pub multi_root: bool,
+    /// P3 — opportunistic UI auto-capture for runnable web projects.
+    #[serde(default)]
+    pub auto_capture: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AppSettings {
     pub onboarded: bool,
@@ -174,6 +187,14 @@ pub struct AppSettings {
     pub model: String,
     pub engine_url: String,
     pub results_path: String,
+    /// Last app version whose release notes were shown ("What's new" modal).
+    /// `serde(default)` so settings written by older builds still load.
+    #[serde(default)]
+    pub last_seen_version: String,
+    /// Post-MVP surfaces the user has opted into on this machine.
+    /// `serde(default)` so settings written by older builds still load.
+    #[serde(default)]
+    pub flags: FeatureFlags,
 }
 
 impl Default for AppSettings {
@@ -188,6 +209,8 @@ impl Default for AppSettings {
             model: "gemma3:4b".into(),
             engine_url: "http://127.0.0.1:11434".into(),
             results_path: String::new(),
+            last_seen_version: String::new(),
+            flags: FeatureFlags::default(),
         }
     }
 }

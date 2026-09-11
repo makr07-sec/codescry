@@ -948,3 +948,25 @@ pub fn clear_results(conn: &Connection) -> rusqlite::Result<()> {
              status = CASE WHEN status = 'unreadable' THEN 'unreadable' ELSE 'detected' END;",
     )
 }
+
+/// Full local wipe — everything the store holds, not just results: the root,
+/// projects, About-Me profile, favorited ideas and settings all go, leaving the
+/// app in first-run state (Settings → Data & privacy → "Delete all local data
+/// & reset"; PRIVACY.md). Child rows go before their parents so the
+/// `foreign_keys = ON` pragma stays satisfied.
+pub fn reset_all(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute_batch(
+        "DELETE FROM finding; DELETE FROM finding_state; DELETE FROM axis_result;
+         DELETE FROM scan; DELETE FROM dependency_check; DELETE FROM screenshot;
+         DELETE FROM project; DELETE FROM root; DELETE FROM profile;
+         DELETE FROM favorite_idea; DELETE FROM app_settings;",
+    )?;
+    // AUTOINCREMENT counters — absent only if no such table was ever written.
+    let _ = conn.execute_batch("DELETE FROM sqlite_sequence;");
+    // Deleted rows stay readable in freed pages until the file is rewritten, and
+    // the WAL keeps pre-reset copies of its own. "Delete all local data" has to
+    // mean it on disk, so reclaim both. VACUUM must run outside a transaction.
+    conn.execute_batch("VACUUM;")?;
+    let _ = conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
+    Ok(())
+}
