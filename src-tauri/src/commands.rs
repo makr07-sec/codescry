@@ -247,23 +247,14 @@ pub async fn list_models(state: State<'_, AppState>) -> Cmd<Vec<ModelInfo>> {
 pub async fn pull_model(app: AppHandle, state: State<'_, AppState>, model: String) -> Cmd<()> {
     let engine = engine_of(&state);
     tauri::async_runtime::spawn(async move {
-        let result = engine
+        // Engine::pull emits its own terminal frame on every failure path —
+        // including an interrupted or unverified download — so by the time this
+        // returns the UI already has the error and the model stays not-ready.
+        let _ = engine
             .pull(&model, |progress| {
                 let _ = app.emit("model:pull", &progress);
             })
             .await;
-        if let Err(e) = result {
-            let _ = app.emit(
-                "model:pull",
-                crate::model::PullProgress {
-                    status: "error".into(),
-                    total: None,
-                    completed: None,
-                    done: true,
-                    error: Some(e),
-                },
-            );
-        }
     });
     Ok(())
 }
