@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Core permissions the shared frontend needs: custom `commands::*` handlers need no capability, but the JS-side core plugins do — `core:event` for the run:status / run:log / model:pull streams, and `core:app` for app::getVersion in Settings → About. No filesystem, http or shell permission is granted to the webview; every disk and network operation goes through a Rust command.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

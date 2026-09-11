@@ -4,6 +4,7 @@
 
 use crate::detect;
 use crate::model::{findings_schema, parse_findings, Engine, ModelFinding};
+use crate::paths;
 use crate::registry;
 use crate::types::{now_epoch, DependencyCheck};
 use base64::Engine as _;
@@ -23,6 +24,9 @@ pub struct AxisCtx<'a> {
     pub model: String,
     pub offline: bool,
     pub http: &'a reqwest::Client,
+    /// App-data results dir. The UI axis reads an attached screenshot from here
+    /// and nowhere else — see [`analyze_ui`].
+    pub results_dir: &'a Path,
 }
 
 type LogFn<'a> = &'a (dyn Fn(&str) + Send + Sync);
@@ -300,7 +304,14 @@ pub async fn analyze_ui(
         });
     };
     log("assessing layout, spacing, contrast, modernity…");
-    let bytes = std::fs::read(path).map_err(|e| format!("couldn't read that image: {e}"))?;
+    // `attach_screenshot` only ever stores paths inside the results dir; this
+    // re-checks the stored value rather than trusting the DB row, so a tampered
+    // `image_ref` cannot turn the UI axis into an arbitrary file read.
+    let root = paths::canonical(ctx.results_dir)
+        .map_err(|e| format!("couldn't read that image: {e}"))?;
+    let file = paths::resolve_within(&root, Path::new(path))
+        .map_err(|_| "couldn't read that image — re-attach the screenshot".to_string())?;
+    let bytes = std::fs::read(&file).map_err(|e| format!("couldn't read that image: {e}"))?;
     let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
     let schema = json!({
         "type": "object",
@@ -343,19 +354,24 @@ pub async fn analyze_ui(
 
 // ---------- Axis 5: Bloat (measured sizes + model classification) ----------
 
-fn dir_size(path: &Path, depth: u32) -> u64 {
+/// Sums file sizes below `path`, staying inside `base` (the canonical project
+/// root). A symlinked directory pointing out of the project is not counted —
+/// its size is not the project's, and following it would walk the wider disk.
+fn dir_size(base: &Path, path: &Path, depth: u32) -> u64 {
     if depth == 0 {
         return 0;
     }
     let mut total = 0u64;
     if let Ok(rd) = std::fs::read_dir(path) {
         for entry in rd.flatten() {
-            let p = entry.path();
-            if let Ok(meta) = entry.metadata() {
+            let Some(p) = paths::resolve_child(base, &entry.path()) else {
+                continue;
+            };
+            if let Ok(meta) = std::fs::symlink_metadata(&p) {
                 if meta.is_file() {
                     total += meta.len();
                 } else if meta.is_dir() {
-                    total += dir_size(&p, depth - 1);
+                    total += dir_size(base, &p, depth - 1);
                 }
             }
         }
@@ -374,20 +390,26 @@ fn human_size(bytes: u64) -> String {
 }
 
 /// Does any source file reference this dependency? Cheap grep over src files.
+///
+/// This one actually reads file contents, so the containment guard matters most
+/// here: without it a symlink inside the project would let the grep read source
+/// anywhere on disk.
 fn dep_referenced(dir: &Path, dep: &str) -> bool {
-    fn walk(dir: &Path, dep: &str, depth: u32, checked: &mut u32) -> bool {
+    fn walk(base: &Path, dir: &Path, dep: &str, depth: u32, checked: &mut u32) -> bool {
         if depth == 0 || *checked > 400 {
             return false;
         }
         if let Ok(rd) = std::fs::read_dir(dir) {
             for entry in rd.flatten() {
-                let p = entry.path();
                 let name = entry.file_name().to_string_lossy().to_string();
                 if name.starts_with('.') || name == "node_modules" || name == "target" || name == "dist" || name == "__pycache__" {
                     continue;
                 }
+                let Some(p) = paths::resolve_child(base, &entry.path()) else {
+                    continue;
+                };
                 if p.is_dir() {
-                    if walk(&p, dep, depth - 1, checked) {
+                    if walk(base, &p, dep, depth - 1, checked) {
                         return true;
                     }
                 } else if matches!(
@@ -405,8 +427,11 @@ fn dep_referenced(dir: &Path, dep: &str) -> bool {
         }
         false
     }
+    let Ok(base) = std::fs::canonicalize(dir) else {
+        return false;
+    };
     let mut checked = 0;
-    walk(dir, dep, 4, &mut checked)
+    walk(&base, &base, dep, 4, &mut checked)
 }
 
 pub async fn analyze_bloat(
@@ -417,19 +442,22 @@ pub async fn analyze_bloat(
 ) -> Result<AxisOutcome, String> {
     log("measuring large files and directories");
     let mut candidates: Vec<(String, u64, &str)> = Vec::new(); // (path, bytes, kind)
-    if let Ok(rd) = std::fs::read_dir(dir) {
+    let base = std::fs::canonicalize(dir).map_err(|e| format!("couldn't read that folder: {e}"))?;
+    if let Ok(rd) = std::fs::read_dir(&base) {
         for entry in rd.flatten() {
-            let p = entry.path();
             let name = entry.file_name().to_string_lossy().to_string();
             if name == ".git" {
                 continue;
             }
+            let Some(p) = paths::resolve_child(&base, &entry.path()) else {
+                continue;
+            };
             if p.is_dir() {
-                let size = dir_size(&p, 6);
+                let size = dir_size(&base, &p, 6);
                 if size > 30_000_000 {
                     candidates.push((name, size, "large-directory"));
                 }
-            } else if let Ok(meta) = entry.metadata() {
+            } else if let Ok(meta) = std::fs::symlink_metadata(&p) {
                 if meta.len() > 10_000_000 {
                     candidates.push((name, meta.len(), "large-file"));
                 }

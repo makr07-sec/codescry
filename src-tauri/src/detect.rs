@@ -1,8 +1,15 @@
 //! Model-free project detection: each immediate subfolder of the root is one
 //! project, typed via marker files (spec E1, §7). Fast — runs on folder pick.
+//!
+//! Every directory reached here is resolved through `paths::resolve_child`
+//! before it is read: `Path::is_dir` follows symlinks, so without that guard a
+//! link planted inside the chosen root would enrol an arbitrary folder as a
+//! "project" and feed its contents to the model.
 
+use crate::paths;
 use serde::Serialize;
-use std::path::Path;
+use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, Serialize)]
 pub struct TypeProfile {
@@ -187,29 +194,65 @@ pub struct DetectedProject {
 
 /// Enumerate project folders under `root`. Depth 1 = immediate subfolders (spec
 /// default); depth 2 also descends one level into folders with no marker.
+///
+/// `root` is canonicalized first and every candidate is resolved against it, so
+/// nothing outside the chosen folder can be enrolled as a project — see
+/// [`crate::paths`]. Folders that resolve outside are skipped silently: they are
+/// not the user's projects, so they are not theirs to report on.
 pub fn detect_projects(root: &Path, depth: i64) -> std::io::Result<Vec<DetectedProject>> {
+    let root = std::fs::canonicalize(root)?;
     let mut out = Vec::new();
-    collect(root, depth.max(1), &mut out)?;
+    // Guards against a symlink cycle inside the root re-enrolling the same
+    // real folder under two names.
+    let mut visited: HashSet<PathBuf> = HashSet::new();
+    visited.insert(root.clone());
+    collect(&root, &root, depth.max(1), &mut out, &mut visited)?;
     out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     Ok(out)
 }
 
-fn collect(dir: &Path, levels_left: i64, out: &mut Vec<DetectedProject>) -> std::io::Result<()> {
+fn collect(
+    root: &Path,
+    dir: &Path,
+    levels_left: i64,
+    out: &mut Vec<DetectedProject>,
+    visited: &mut HashSet<PathBuf>,
+) -> std::io::Result<()> {
     let entries = std::fs::read_dir(dir)?;
     for entry in entries.flatten() {
-        let path = entry.path();
-        if !path.is_dir() {
-            continue;
-        }
         let name = entry.file_name().to_string_lossy().to_string();
         if name.starts_with('.') || name == "node_modules" || name == "__pycache__" {
             continue;
+        }
+        let raw = entry.path();
+        // Resolve before any read: this is what rejects an out-of-root symlink,
+        // which `raw.is_dir()` would happily report as a directory.
+        let Some(path) = paths::resolve_child(root, &raw) else {
+            // Either unresolvable (broken link, permission denied) or pointing
+            // outside the root. Report the unreadable case so the user can see
+            // the folder was noticed; stay silent about escapes.
+            if raw.is_dir() && std::fs::canonicalize(&raw).is_err() {
+                out.push(DetectedProject {
+                    name,
+                    abs_path: paths::display(&raw),
+                    type_id: "generic".into(),
+                    tech: vec![],
+                    readable: false,
+                });
+            }
+            continue;
+        };
+        if !path.is_dir() {
+            continue;
+        }
+        if !visited.insert(path.clone()) {
+            continue; // already enrolled through another link
         }
         let readable = std::fs::read_dir(&path).is_ok();
         if !readable {
             out.push(DetectedProject {
                 name,
-                abs_path: path.to_string_lossy().to_string(),
+                abs_path: paths::display(&path),
                 type_id: "generic".into(),
                 tech: vec![],
                 readable: false,
@@ -219,13 +262,13 @@ fn collect(dir: &Path, levels_left: i64, out: &mut Vec<DetectedProject>) -> std:
         let profile = type_of(&path);
         if profile.type_id == "generic" && levels_left > 1 && !path.join(".git").exists() {
             // No marker here — treat as a grouping folder and look one level down.
-            collect(&path, levels_left - 1, out)?;
+            collect(root, &path, levels_left - 1, out, visited)?;
             continue;
         }
         let tech = detect_tech(&path, profile.type_id);
         out.push(DetectedProject {
             name,
-            abs_path: path.to_string_lossy().to_string(),
+            abs_path: paths::display(&path),
             type_id: profile.type_id.to_string(),
             tech,
             readable: true,
@@ -267,35 +310,53 @@ pub fn artifact_present(dir: &Path, artifact_id: &str) -> bool {
     }
 }
 
+/// Descends at most `depth` levels below `dir`, never leaving it: `base` is the
+/// canonical project root and every entry is resolved against it, so a symlink
+/// inside the project cannot make an outside file count as a marker.
 fn has_file_matching(dir: &Path, depth: u32, pred: &dyn Fn(&str) -> bool) -> bool {
-    if depth == 0 {
+    let Ok(base) = std::fs::canonicalize(dir) else {
         return false;
-    }
-    if let Ok(rd) = std::fs::read_dir(dir) {
-        for entry in rd.flatten() {
-            let path = entry.path();
-            let name = entry.file_name().to_string_lossy().to_lowercase();
-            if path.is_file() && pred(&name) {
-                return true;
-            }
-            if path.is_dir()
-                && !name.starts_with('.')
-                && name != "node_modules"
-                && name != "target"
-                && name != "__pycache__"
-                && has_file_matching(&path, depth - 1, pred)
-            {
-                return true;
+    };
+    fn walk(base: &Path, dir: &Path, depth: u32, pred: &dyn Fn(&str) -> bool) -> bool {
+        if depth == 0 {
+            return false;
+        }
+        if let Ok(rd) = std::fs::read_dir(dir) {
+            for entry in rd.flatten() {
+                let name = entry.file_name().to_string_lossy().to_lowercase();
+                let Some(path) = paths::resolve_child(base, &entry.path()) else {
+                    continue;
+                };
+                if path.is_file() && pred(&name) {
+                    return true;
+                }
+                if path.is_dir()
+                    && !name.starts_with('.')
+                    && name != "node_modules"
+                    && name != "target"
+                    && name != "__pycache__"
+                    && walk(base, &path, depth - 1, pred)
+                {
+                    return true;
+                }
             }
         }
+        false
     }
-    false
+    walk(&base, &base, depth, pred)
 }
 
 /// Compact 2-level file tree used as model context.
+///
+/// This text goes straight into a model prompt, so an entry that resolves
+/// outside the project is marked and not descended into — the listing must not
+/// become a way to read the surrounding filesystem.
 pub fn file_tree_sample(dir: &Path, max_entries: usize) -> String {
+    let Ok(base) = std::fs::canonicalize(dir) else {
+        return String::new();
+    };
     let mut lines = Vec::new();
-    if let Ok(rd) = std::fs::read_dir(dir) {
+    if let Ok(rd) = std::fs::read_dir(&base) {
         let mut entries: Vec<_> = rd.flatten().collect();
         entries.sort_by_key(|e| e.file_name());
         for entry in entries {
@@ -309,7 +370,10 @@ pub fn file_tree_sample(dir: &Path, max_entries: usize) -> String {
                 lines.push(format!("{name}/ (skipped)"));
                 continue;
             }
-            let path = entry.path();
+            let Some(path) = paths::resolve_child(&base, &entry.path()) else {
+                lines.push(format!("{name} (skipped — outside the project)"));
+                continue;
+            };
             if path.is_dir() {
                 lines.push(format!("{name}/"));
                 if let Ok(sub) = std::fs::read_dir(&path) {
@@ -320,7 +384,10 @@ pub fn file_tree_sample(dir: &Path, max_entries: usize) -> String {
                             break;
                         }
                         let sname = s.file_name().to_string_lossy().to_string();
-                        let suffix = if s.path().is_dir() { "/" } else { "" };
+                        let Some(sp) = paths::resolve_child(&base, &s.path()) else {
+                            continue;
+                        };
+                        let suffix = if sp.is_dir() { "/" } else { "" };
                         lines.push(format!("  {sname}{suffix}"));
                     }
                 }
@@ -330,4 +397,154 @@ pub fn file_tree_sample(dir: &Path, max_entries: usize) -> String {
         }
     }
     lines.join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::paths::testing::{symlink_dir, TmpDir};
+
+    fn names(projects: &[DetectedProject]) -> Vec<String> {
+        projects.iter().map(|p| p.name.clone()).collect()
+    }
+
+    /// The core escape: a symlink inside the chosen root that points at a folder
+    /// outside it. `Path::is_dir` follows the link, so an unguarded walker would
+    /// enrol the target as a project and feed its files to the model.
+    #[test]
+    fn symlink_out_of_root_is_not_enrolled_as_a_project() {
+        let tmp = TmpDir::new("detect-escape");
+        let root = tmp.dir("root");
+        tmp.dir("root/real-project");
+        let outside = tmp.dir("outside-secrets");
+        tmp.file("outside-secrets/id_rsa", "PRIVATE KEY");
+
+        let link = root.join("stolen");
+        if symlink_dir(&outside, &link).is_none() {
+            eprintln!("skipping: platform refused to create a directory symlink");
+            return;
+        }
+        assert!(link.is_dir(), "the link must look like a directory for this test to mean anything");
+
+        let found = detect_projects(&root, 1).expect("detect");
+        let found = names(&found);
+        assert!(found.contains(&"real-project".to_string()), "genuine project missing: {found:?}");
+        assert!(!found.contains(&"stolen".to_string()), "followed a symlink out of the root: {found:?}");
+    }
+
+    /// Same escape one level down, where depth-2 detection descends through a
+    /// grouping folder.
+    #[test]
+    fn symlink_out_of_root_is_not_enrolled_at_depth_two() {
+        let tmp = TmpDir::new("detect-escape2");
+        let root = tmp.dir("root");
+        tmp.dir("root/group/inner-project");
+        tmp.file("root/group/inner-project/package.json", "{}");
+        let outside = tmp.dir("outside");
+        tmp.file("outside/package.json", "{}");
+
+        let link = root.join("group").join("stolen");
+        if symlink_dir(&outside, &link).is_none() {
+            eprintln!("skipping: platform refused to create a directory symlink");
+            return;
+        }
+
+        let found = names(&detect_projects(&root, 2).expect("detect"));
+        assert!(found.contains(&"inner-project".to_string()), "genuine project missing: {found:?}");
+        assert!(!found.contains(&"stolen".to_string()), "followed a symlink out of the root: {found:?}");
+    }
+
+    /// A link that stays inside the root is legitimate, but must not enrol the
+    /// same folder twice under two names.
+    #[test]
+    fn symlink_inside_root_does_not_duplicate_a_project() {
+        let tmp = TmpDir::new("detect-dup");
+        let root = tmp.dir("root");
+        let real = tmp.dir("root/real-project");
+        tmp.file("root/real-project/package.json", "{}");
+
+        if symlink_dir(&real, &root.join("alias")).is_none() {
+            eprintln!("skipping: platform refused to create a directory symlink");
+            return;
+        }
+
+        let found = detect_projects(&root, 1).expect("detect");
+        assert_eq!(found.len(), 1, "the same folder was enrolled twice: {:?}", names(&found));
+    }
+
+    /// A link pointing back at an ancestor must not send the walk round in a
+    /// circle or re-enrol the root's own children.
+    #[test]
+    fn symlink_cycle_terminates() {
+        let tmp = TmpDir::new("detect-cycle");
+        let root = tmp.dir("root");
+        tmp.dir("root/group/project");
+
+        if symlink_dir(&root, &root.join("group").join("loop")).is_none() {
+            eprintln!("skipping: platform refused to create a directory symlink");
+            return;
+        }
+
+        // The assertion is that this returns at all, with a sane result.
+        let found = detect_projects(&root, 2).expect("detect");
+        assert!(found.len() < 10, "cycle produced runaway results: {:?}", names(&found));
+    }
+
+    /// The root is canonicalized, so a path spelled with `..` finds the same
+    /// projects as the direct spelling rather than being treated as new.
+    #[test]
+    fn root_is_canonicalized_before_walking() {
+        let tmp = TmpDir::new("detect-canon");
+        let root = tmp.dir("root");
+        tmp.dir("root/project-a");
+        tmp.dir("sibling");
+
+        let indirect = root.join("..").join("root");
+        let direct = names(&detect_projects(&root, 1).expect("detect direct"));
+        let via_dotdot = names(&detect_projects(&indirect, 1).expect("detect via .."));
+        assert_eq!(direct, via_dotdot);
+        assert!(direct.contains(&"project-a".to_string()), "{direct:?}");
+    }
+
+    /// Detected paths are stored canonically and absolutely — `scan.rs` re-checks
+    /// them against the root, which only works if they are comparable.
+    #[test]
+    fn detected_paths_are_absolute_and_inside_the_root() {
+        let tmp = TmpDir::new("detect-abs");
+        let root = tmp.dir("root");
+        tmp.dir("root/project-a");
+        let root_c = std::fs::canonicalize(&root).expect("canonicalize root");
+
+        for p in detect_projects(&root, 1).expect("detect") {
+            let path = Path::new(&p.abs_path);
+            assert!(path.is_absolute(), "{:?} is not absolute", p.abs_path);
+            assert!(!p.abs_path.contains(".."), "{:?} kept a .. component", p.abs_path);
+            let resolved = std::fs::canonicalize(path).expect("stored path should resolve");
+            assert!(
+                crate::paths::is_within(&root_c, &resolved),
+                "{:?} resolved outside the root",
+                p.abs_path
+            );
+        }
+    }
+
+    /// The tree sample is model-prompt input, so an escaping entry is flagged
+    /// rather than listed with the outside folder's contents.
+    #[test]
+    fn file_tree_sample_does_not_list_through_an_escaping_link() {
+        let tmp = TmpDir::new("tree-escape");
+        let project = tmp.dir("project");
+        tmp.file("project/main.rs", "fn main() {}");
+        tmp.dir("outside");
+        tmp.file("outside/secret.txt", "sensitive");
+
+        if symlink_dir(&tmp.path().join("outside"), &project.join("linked")).is_none() {
+            eprintln!("skipping: platform refused to create a directory symlink");
+            return;
+        }
+
+        let tree = file_tree_sample(&project, 120);
+        assert!(tree.contains("main.rs"), "real file missing from tree: {tree}");
+        assert!(!tree.contains("secret.txt"), "listed through an escaping link: {tree}");
+    }
 }

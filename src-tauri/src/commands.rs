@@ -1,13 +1,14 @@
 //! Tauri command surface — mirrors the conceptual operation surface (spec §8).
 
 use crate::model::Engine;
+use crate::paths;
 use crate::scan::{ScanState, CANCEL_HARD, CANCEL_NONE, CANCEL_SOFT};
 use crate::store;
 use crate::types::*;
 use crate::{detect, export, ideas, scan};
 use rusqlite::Connection;
 use serde::Serialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
@@ -28,7 +29,14 @@ fn db_err(e: rusqlite::Error) -> String {
 fn file_path_to_string(fp: FilePath) -> String {
     match fp {
         FilePath::Path(p) => p.to_string_lossy().to_string(),
-        FilePath::Url(u) => u.path().to_string(),
+        // `Url::path()` is still percent-encoded and keeps the leading slash
+        // before a Windows drive letter, so a folder with a space in its name
+        // would come back as `/C:/My%20Code` and fail to open. `to_file_path`
+        // decodes it properly; fall back only if this is not a `file:` URL.
+        FilePath::Url(u) => match u.to_file_path() {
+            Ok(p) => p.to_string_lossy().to_string(),
+            Err(_) => u.path().to_string(),
+        },
     }
 }
 
@@ -94,12 +102,24 @@ pub struct DetectionResult {
 
 #[tauri::command]
 pub async fn set_root(state: State<'_, AppState>, path: String, depth: i64) -> Cmd<DetectionResult> {
-    let dir = PathBuf::from(&path);
+    // The path arrives over IPC as a plain string. Reject the obviously bad
+    // shapes first for a clear message, then resolve it: everything downstream
+    // treats the stored root as the boundary for reads, so it has to be a real,
+    // canonical, absolute directory rather than whatever was passed in.
+    if paths::is_suspicious(&path) {
+        return Err("that is not a valid folder path — choose a folder".into());
+    }
+    let dir = paths::canonical(Path::new(&path))
+        .map_err(|_| "folder is not readable — choose another folder".to_string())?;
     if !dir.is_dir() {
         return Err("folder is not readable — choose another folder".into());
     }
     let detected = detect::detect_projects(&dir, depth)
         .map_err(|e| format!("couldn't read that folder: {e}"))?;
+    // Store the canonical form so re-pointing the root compares like with like
+    // (store::set_root matches on the string, and a differently-spelled path to
+    // the same folder would otherwise wipe the portfolio).
+    let path = paths::display(&dir);
     let conn = state.db.lock().expect("db lock");
     let root_id = store::set_root(&conn, &path, depth).map_err(db_err)?;
     store::sync_detected(&conn, root_id, &detected).map_err(db_err)?;
@@ -277,6 +297,7 @@ pub async fn start_run(
         app,
         state.db.clone(),
         state.scan.clone(),
+        state.data_dir.clone(),
         scan::RunRequest { project_ids, axes },
     )
     .await
@@ -328,6 +349,24 @@ pub async fn get_run_status(state: State<'_, AppState>) -> Cmd<RunStatus> {
 
 // ---------- screenshots (UI axis) ----------
 
+/// Is `src` (already canonical) somewhere this command may read from without a
+/// file-picker confirmation? Only the projects root and the results store.
+fn screenshot_source_allowed(state: &State<'_, AppState>, src: &Path) -> bool {
+    if let Ok(results) = paths::canonical(&state.data_dir) {
+        if paths::is_within(&results, src) {
+            return true;
+        }
+    }
+    let root = {
+        let conn = state.db.lock().expect("db lock");
+        store::get_root(&conn)
+    };
+    match root.and_then(|r| paths::canonical(Path::new(&r.abs_path)).ok()) {
+        Some(root) => paths::is_within(&root, src),
+        None => false,
+    }
+}
+
 #[tauri::command]
 pub async fn attach_screenshot(
     app: AppHandle,
@@ -335,8 +374,12 @@ pub async fn attach_screenshot(
     project_id: i64,
     path: Option<String>,
 ) -> Cmd<Option<String>> {
-    let source = match path {
-        Some(p) => p,
+    // A file the user picked in the native dialog is theirs to pick, wherever it
+    // lives. A path handed straight to the command is not consented to, so it is
+    // held to the same boundary as everything else the app reads: inside the
+    // projects root, or already inside the results store.
+    let (source, picked_by_user) = match path {
+        Some(p) => (p, false),
         None => {
             let picked = tauri::async_runtime::spawn_blocking(move || {
                 app.dialog()
@@ -347,12 +390,19 @@ pub async fn attach_screenshot(
             .await
             .map_err(|e| e.to_string())?;
             match picked {
-                Some(fp) => file_path_to_string(fp),
+                Some(fp) => (file_path_to_string(fp), true),
                 None => return Ok(None),
             }
         }
     };
-    let src = PathBuf::from(&source);
+    let src = paths::canonical(Path::new(&source))
+        .map_err(|_| "couldn't read that image — try PNG/JPG".to_string())?;
+    if !src.is_file() {
+        return Err("couldn't read that image — try PNG/JPG".into());
+    }
+    if !picked_by_user && !screenshot_source_allowed(&state, &src) {
+        return Err("that image is outside your projects folder — attach it with the file picker".into());
+    }
     let ext = src
         .extension()
         .and_then(|e| e.to_str())
@@ -364,9 +414,16 @@ pub async fn attach_screenshot(
     // Copy into the local results store — self-contained results (Decision 5).
     let shots = state.data_dir.join("screenshots");
     std::fs::create_dir_all(&shots).map_err(|e| e.to_string())?;
+    let shots = paths::canonical(&shots).map_err(|e| e.to_string())?;
+    // `project_id` is an i64 and `ext` comes off a fixed allowlist, so the name
+    // cannot carry separators — assert the boundary anyway, since this is the
+    // one place the app writes outside the database.
     let dest = shots.join(format!("{project_id}-{}.{ext}", now_epoch()));
+    if dest.parent() != Some(shots.as_path()) {
+        return Err("couldn't save the image into the results folder".into());
+    }
     std::fs::copy(&src, &dest).map_err(|e| format!("couldn't copy the image: {e}"))?;
-    let dest_str = dest.to_string_lossy().to_string();
+    let dest_str = paths::canonical_display(&dest).unwrap_or_else(|_| paths::display(&dest));
     let conn = state.db.lock().expect("db lock");
     store::save_screenshot(&conn, project_id, &dest_str, None).map_err(db_err)?;
     Ok(Some(dest_str))
@@ -465,7 +522,14 @@ pub async fn get_favorites(state: State<'_, AppState>) -> Cmd<Vec<Idea>> {
 
 // ---------- export & data ----------
 
+/// Write `contents` wherever the user points the save dialog.
+///
+/// The destination is the user's explicit choice and is deliberately not
+/// confined to any directory — that is what "export" means here. What *is*
+/// constrained is `suggested`, which is built from a project name read off disk
+/// and must stay a single filename rather than becoming a path.
 async fn save_text(app: AppHandle, suggested: String, contents: String) -> Cmd<Option<String>> {
+    let suggested = paths::safe_file_name(&suggested, "codescry-export.md");
     let ext = suggested.rsplit('.').next().unwrap_or("md").to_string();
     let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()

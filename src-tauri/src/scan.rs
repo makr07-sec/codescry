@@ -4,10 +4,12 @@
 
 use crate::axes::{self, AxisCtx};
 use crate::model::Engine;
+use crate::paths;
 use crate::store;
 use crate::types::*;
 use rusqlite::Connection;
 use std::collections::HashSet;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicI64, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter};
@@ -74,12 +76,35 @@ pub struct RunRequest {
     pub axes: Vec<String>,     // empty = all enabled axes
 }
 
+/// Resolve a project's stored folder, requiring it to still live under the
+/// configured root.
+///
+/// The scan is the point where the app reads a large amount of the user's code
+/// and hands it to a model, so the root boundary is re-established here rather
+/// than assumed from detection time (TOCTOU: a folder validated at detection can
+/// be replaced by a symlink before the run starts).
+fn resolve_project_dir(db: &Arc<Mutex<Connection>>, project: &Project) -> Result<PathBuf, String> {
+    let root = {
+        let conn = db.lock().expect("db lock");
+        store::get_root(&conn).ok_or("no projects folder is configured")?
+    };
+    let root = paths::canonical(Path::new(&root.abs_path))
+        .map_err(|_| "the projects folder is not reachable".to_string())?;
+    paths::resolve_within(&root, Path::new(&project.abs_path)).map_err(|_| {
+        format!(
+            "{} is no longer inside your projects folder — re-detect to refresh the list",
+            project.abs_path
+        )
+    })
+}
+
 /// Launch a run. Returns an error if one is already active or the model gate
 /// is closed (spec F2: scanning blocked until model ready).
 pub async fn start_run(
     app: AppHandle,
     db: Arc<Mutex<Connection>>,
     scan: Arc<ScanState>,
+    data_dir: PathBuf,
     req: RunRequest,
 ) -> Result<(), String> {
     if scan.active.swap(true, Ordering::SeqCst) {
@@ -179,7 +204,9 @@ pub async fn start_run(
     }
     emit_status(&app, &scan);
 
-    tauri::async_runtime::spawn(run_loop(app, db, scan, projects, axes, settings, run_label));
+    tauri::async_runtime::spawn(run_loop(
+        app, db, scan, data_dir, projects, axes, settings, run_label,
+    ));
     Ok(())
 }
 
@@ -188,6 +215,7 @@ async fn run_loop(
     app: AppHandle,
     db: Arc<Mutex<Connection>>,
     scan: Arc<ScanState>,
+    data_dir: PathBuf,
     projects: Vec<Project>,
     axes: Vec<String>,
     settings: AppSettings,
@@ -239,7 +267,34 @@ async fn run_loop(
             }
         };
 
-        let dir = std::path::PathBuf::from(&project.abs_path);
+        // Re-resolve the stored path against the *current* root instead of
+        // trusting the DB row. Detection validated it, but the folder can be
+        // swapped for a symlink afterwards, and a row can outlive the root it
+        // was found under — neither may turn into a read outside the root.
+        let dir = match resolve_project_dir(&db, project) {
+            Ok(dir) => dir,
+            Err(reason) => {
+                push_log(&app, &scan, format!("✕ {}: {reason}", project.name));
+                finalize_scan(&db, scan_id, "failed");
+                {
+                    // Otherwise the row stays on 'analyzing' forever; 'unreadable'
+                    // is the existing state for "this folder isn't there", and
+                    // start_run already skips those on a full run.
+                    let conn = db.lock().expect("db lock");
+                    let _ = conn.execute(
+                        "UPDATE project SET status = 'unreadable' WHERE id = ?1",
+                        rusqlite::params![project.id],
+                    );
+                }
+                set_queue_state(&scan, project.id, "failed", None, prev_health);
+                {
+                    let mut st = scan.status.lock().expect("status lock");
+                    st.failed_projects += 1;
+                }
+                emit_status(&app, &scan);
+                continue;
+            }
+        };
         let mut any_failed = false;
         let mut skipped_axes = false;
 
@@ -274,6 +329,7 @@ async fn run_loop(
                 model: settings.model.clone(),
                 offline: settings.offline_mode,
                 http: &http,
+                results_dir: &data_dir,
             };
             let app_log = app.clone();
             let scan_log = scan.clone();

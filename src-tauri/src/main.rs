@@ -8,6 +8,7 @@ mod detect;
 mod export;
 mod ideas;
 mod model;
+mod paths;
 mod registry;
 mod scan;
 mod store;
