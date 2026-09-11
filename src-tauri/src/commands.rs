@@ -5,7 +5,7 @@ use crate::paths;
 use crate::scan::{ScanState, CANCEL_HARD, CANCEL_NONE, CANCEL_SOFT};
 use crate::store;
 use crate::types::*;
-use crate::{detect, export, ideas, scan};
+use crate::{detect, export, ideas, scan, update};
 use rusqlite::Connection;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
@@ -13,6 +13,7 @@ use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::{DialogExt, FilePath};
+use tauri_plugin_opener::OpenerExt;
 
 pub struct AppState {
     pub db: Arc<Mutex<Connection>>,
@@ -628,4 +629,41 @@ pub async fn clear_results(state: State<'_, AppState>) -> Cmd<()> {
 #[tauri::command]
 pub async fn get_data_dir(state: State<'_, AppState>) -> Cmd<String> {
     Ok(state.data_dir.to_string_lossy().to_string())
+}
+
+// ---------- updates ----------
+
+/// Check-only (features.md §13): reports the latest published release, never
+/// downloads it. Returns `skipped_offline` instead of touching the network when
+/// offline mode is on.
+#[tauri::command]
+pub async fn check_for_update(app: AppHandle, state: State<'_, AppState>) -> Cmd<update::UpdateCheck> {
+    let offline = {
+        let conn = state.db.lock().expect("db lock");
+        store::get_settings(&conn).offline_mode
+    };
+    Ok(update::check(&app, offline).await)
+}
+
+/// Opens the release page in the system browser after the user clicks
+/// "Download" — the only URL this command will open.
+#[tauri::command]
+pub async fn open_release_page(app: AppHandle, url: String) -> Cmd<()> {
+    if !update::is_release_url(&url) {
+        return Err("refusing to open a non-release URL".into());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| format!("couldn't open the browser: {e}"))
+}
+
+/// Opens a blank GitHub issue in the system browser. The URL is built here, not
+/// passed in, and carries no query string: no logs, settings, findings or paths
+/// are attached — the user writes the whole report themselves.
+#[tauri::command]
+pub async fn open_feedback_page(app: AppHandle) -> Cmd<()> {
+    let url = format!("https://github.com/{}/issues/new", update::REPO);
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| format!("couldn't open the browser: {e}"))
 }

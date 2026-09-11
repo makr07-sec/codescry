@@ -13,13 +13,22 @@ mod registry;
 mod scan;
 mod store;
 mod types;
+mod update;
 
 use std::sync::{Arc, Mutex};
 use tauri::Manager;
 
 fn main() {
-    tauri::Builder::default()
+    #[allow(unused_mut)]
+    let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init());
+    // Updater is desktop-only and check-only — see update.rs / commands::check_for_update.
+    #[cfg(desktop)]
+    {
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
+    }
+    builder
         .setup(|app| {
             let data_dir = app
                 .path()
@@ -81,6 +90,9 @@ fn main() {
             commands::export_all_data,
             commands::clear_results,
             commands::get_data_dir,
+            commands::check_for_update,
+            commands::open_release_page,
+            commands::open_feedback_page,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

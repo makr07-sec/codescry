@@ -11,8 +11,16 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { en } from "../i18n/en";
 import { ipc, isTauri, listen } from "../lib/ipc";
-import type { AppSettings, ModelStatus, RunStatus } from "../lib/types";
+import {
+  DEFAULT_FLAGS,
+  withFlagDefaults,
+  type AppSettings,
+  type FeatureFlags,
+  type ModelStatus,
+  type RunStatus,
+} from "../lib/types";
 
 export interface Toast {
   id: number;
@@ -32,6 +40,8 @@ interface AppCtx {
   ready: boolean;
   webPreview: boolean;
   settings: AppSettings;
+  /** Post-MVP gates read from persisted settings at startup (local only). */
+  flags: FeatureFlags;
   setSettings: (s: AppSettings) => Promise<void>;
   refreshSettings: () => Promise<void>;
   model: ModelStatus | null;
@@ -58,7 +68,10 @@ const defaultSettings: AppSettings = {
   model: "gemma3:4b",
   engine_url: "http://127.0.0.1:11434",
   results_path: "",
+  last_seen_version: "",
+  flags: DEFAULT_FLAGS,
 };
+
 
 const Ctx = createContext<AppCtx | null>(null);
 
@@ -116,7 +129,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const refreshSettings = useCallback(async () => {
     try {
-      const s = await ipc.getSettings();
+      const s = withFlagDefaults(await ipc.getSettings());
       setSettingsState(s);
       applyAppearance(s);
     } catch {
@@ -124,7 +137,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const setSettings = useCallback(async (s: AppSettings) => {
+  const setSettings = useCallback(async (next: AppSettings) => {
+    const s = withFlagDefaults(next);
     setSettingsState(s);
     applyAppearance(s);
     try {
@@ -156,6 +170,34 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [refreshSettings, refreshModel, refreshRun]);
 
+  // Update check (features.md §13): once per launch, desktop only, skipped while
+  // offline mode is on. Check-only — the toast links to the release page; nothing
+  // is ever downloaded or installed without the user going to get it.
+  const updateChecked = useRef(false);
+  useEffect(() => {
+    if (!ready || !isTauri || updateChecked.current) return;
+    if (settings.offline_mode) return;
+    updateChecked.current = true;
+    ipc
+      .checkForUpdate()
+      .then((u) => {
+        if (!u.available || !u.latest_version || !u.release_url) return;
+        const url = u.release_url;
+        toast({
+          kind: "info",
+          sticky: true,
+          text: en.toasts.updateAvailable(u.latest_version),
+          actionLabel: en.updates.download,
+          onAction: () => {
+            ipc.openReleasePage(url).catch(() => {});
+          },
+        });
+      })
+      .catch(() => {
+        // offline / rate-limited / no releases yet — stay silent at launch.
+      });
+  }, [ready, settings.offline_mode, toast]);
+
   // System theme follows OS changes.
   useEffect(() => {
     if (settings.theme !== "system") return;
@@ -170,6 +212,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       ready,
       webPreview: !isTauri,
       settings,
+      flags: settings.flags,
       setSettings,
       refreshSettings,
       model,

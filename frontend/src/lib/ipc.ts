@@ -32,6 +32,15 @@ export async function listen<P>(
   return listen<P>(event, (e) => handler(e.payload));
 }
 
+// Shell version via the core `app` plugin (app::getVersion — i.e. the version in
+// src-tauri/tauri.conf.json). Outside the shell there is no such value, so the
+// About panel falls back to package.json baked in at build time.
+export async function appVersion(): Promise<string> {
+  if (!isTauri) return __APP_VERSION__;
+  const { getVersion } = await import("@tauri-apps/api/app");
+  return getVersion();
+}
+
 export async function assetUrl(path: string): Promise<string> {
   if (!isTauri) return path;
   const { convertFileSrc } = await import("@tauri-apps/api/core");
@@ -101,6 +110,13 @@ export const ipc = {
   favoriteIdea: (idea: T.Idea, favorite: boolean) =>
     call<void>("favorite_idea", { idea, favorite }),
   getFavorites: () => call<T.Idea[]>("get_favorites"),
+
+  // updates (check-only — never downloads; see src-tauri/src/update.rs)
+  checkForUpdate: () => call<T.UpdateCheck>("check_for_update"),
+  openReleasePage: (url: string) => call<void>("open_release_page", { url }),
+
+  // feedback — opens a blank GitHub issue; nothing is attached to it.
+  openFeedbackPage: () => call<void>("open_feedback_page"),
 
   // export & data
   exportReport: (projectId: number, format: "md" | "json") =>

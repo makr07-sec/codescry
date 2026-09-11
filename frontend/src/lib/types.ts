@@ -155,6 +155,17 @@ export interface AppSettings {
   results_path: string;
 }
 
+
+export interface UpdateCheck {
+  available: boolean;
+  current_version: string;
+  latest_version: string | null;
+  release_url: string | null;
+  notes: string | null;
+  skipped_offline: boolean;
+  error: string | null;
+}
+
 export interface ModelStatus {
   engine_reachable: boolean;
   engine_version: string | null;
