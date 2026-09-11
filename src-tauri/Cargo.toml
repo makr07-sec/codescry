@@ -9,7 +9,11 @@ rust-version = "1.77.2"
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+# `protocol-asset` backs `app.security.assetProtocol` in tauri.conf.json
+# (screenshots are shown through asset:). The tauri CLI injects this feature
+# itself, so `tauri dev`/`tauri build` work without it — a plain `cargo test`,
+# which is what CI runs, does not, and tauri-build refuses the mismatch.
+tauri = { version = "2", features = ["protocol-asset"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
