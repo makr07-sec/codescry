@@ -1,24 +1,105 @@
 // Shared component kit (design doc §03).
+//
+// Accessibility contract for everything severity-shaped in here: a level is
+// never carried by color alone (WCAG 1.4.1). Each one gets three channels —
+// a badge/chip shape, a glyph that differs per level, and the level's word as
+// text (visible where there is room, screen-reader-only in dense cells).
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { healthColor } from "../lib/format";
 import type { Severity } from "../lib/types";
 
-export function SeverityBadge({ severity, label }: { severity: Severity | "good" | "neutral"; label?: string }) {
-  const cls =
-    severity === "critical" ? "sv-crit" :
-    severity === "suggested" ? "sv-sugg" :
-    severity === "optional" ? "sv-opt" :
-    severity === "good" ? "sv-good" : "sv-neutral";
-  return <span className={`badge-sev ${cls}`}>{label ?? severity}</span>;
+type SevKey = Severity | "good" | "neutral" | "clean";
+
+/** Per-level glyph — the non-color half of the encoding. Distinct shapes, not
+ *  three identical dots in three colors. */
+export const SEV_GLYPH: Record<SevKey, string> = {
+  critical: "▲",
+  suggested: "◆",
+  optional: "▪",
+  good: "✓",
+  clean: "✓",
+  neutral: "–",
+};
+
+const SEV_CLASS: Record<SevKey, string> = {
+  critical: "sv-crit",
+  suggested: "sv-sugg",
+  optional: "sv-opt",
+  good: "sv-good",
+  clean: "sv-good",
+  neutral: "sv-neutral",
+};
+
+export function SeverityBadge({ severity, label }: { severity: SevKey; label?: string }) {
+  return (
+    <span className={`badge-sev ${SEV_CLASS[severity]}`}>
+      <span aria-hidden>{SEV_GLYPH[severity]}</span>
+      {label ?? severity}
+    </span>
+  );
 }
 
-export function SevDot({ severity }: { severity: Severity | "clean" }) {
+/**
+ * Standalone level marker. `label` is required: the glyph is decoration and
+ * the word is what actually carries the meaning, visibly or to a reader only.
+ */
+export function SevDot({
+  severity,
+  label,
+  labels = "sr",
+}: {
+  severity: SevKey;
+  label: string;
+  labels?: "visible" | "sr";
+}) {
   const color =
     severity === "critical" ? "var(--crit)" :
     severity === "suggested" ? "var(--sugg)" :
-    severity === "optional" ? "var(--opt)" : "var(--good)";
-  return <span aria-hidden style={{ color }}>●</span>;
+    severity === "optional" ? "var(--opt)" :
+    severity === "neutral" ? "var(--tx3)" : "var(--good)";
+  return (
+    <span className="sevdot">
+      <span aria-hidden style={{ color }}>{SEV_GLYPH[severity]}</span>
+      <span className={labels === "sr" ? "sr-only" : undefined}>{label}</span>
+    </span>
+  );
+}
+
+/**
+ * The critical · suggested · optional triple used in tables, cards and report
+ * headers. `labels="visible"` spells the words out; `"sr"` keeps the glyph and
+ * count visible and the word for readers only, for cells with no room.
+ */
+export function SevCounts({
+  critical,
+  suggested,
+  optional,
+  labels = "sr",
+  style,
+}: {
+  critical: number;
+  suggested: number;
+  optional: number;
+  labels?: "visible" | "sr";
+  style?: React.CSSProperties;
+}) {
+  const levels: Array<[Severity, number]> = [
+    ["critical", critical],
+    ["suggested", suggested],
+    ["optional", optional],
+  ];
+  return (
+    <span className="sevcounts" style={style}>
+      {levels.map(([sev, n]) => (
+        <span key={sev} className={`sevcount ${n > 0 ? SEV_CLASS[sev] : "zero"}`}>
+          <span aria-hidden>{SEV_GLYPH[sev]}</span>
+          <span className="mono">{n}</span>
+          <span className={labels === "sr" ? "sr-only" : "sevword"}>{sev}</span>
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /** Radial health gauge — score centered in mono, track = border color. */
@@ -50,15 +131,17 @@ export function HealthRing({ score, size = 64 }: { score: number | null; size?: 
   );
 }
 
-export function HealthBar({ score }: { score: number | null }) {
+export function HealthBar({ score, band }: { score: number | null; band?: string }) {
   if (score == null) {
     return <span className="mono" style={{ color: "var(--tx3)", fontSize: 12 }}>—</span>;
   }
   const color = healthColor(score);
   return (
     <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-      <span className="bar"><div style={{ width: `${score}%`, background: color }} /></span>
+      {/* The fill length duplicates the number beside it, so it is decoration. */}
+      <span className="bar" aria-hidden><div style={{ width: `${score}%`, background: color }} /></span>
       <span className="mono" style={{ color, fontSize: 12.5 }}>{score}</span>
+      {band && <span className="sr-only">{band}</span>}
     </span>
   );
 }
@@ -68,21 +151,35 @@ export function EmptyState({
   title,
   note,
   action,
+  /** Use "h1" when the empty state *is* the screen, so the page keeps a top
+   *  heading instead of starting at h3. */
+  heading = "h3",
 }: {
   icon: string;
   title: string;
   note?: string;
   action?: ReactNode;
+  heading?: "h1" | "h3";
 }) {
+  const Heading = heading;
   return (
     <div className="empty-block">
       <div className="eicon" aria-hidden>{icon}</div>
-      <h3>{title}</h3>
+      <Heading className="etitle">{title}</Heading>
       {note && <p>{note}</p>}
       {action}
     </div>
   );
 }
+
+const FOCUSABLE = [
+  "a[href]",
+  "button:not([disabled])",
+  "input:not([disabled])",
+  "select:not([disabled])",
+  "textarea:not([disabled])",
+  '[tabindex]:not([tabindex="-1"])',
+].join(",");
 
 export function Modal({
   title,
@@ -95,18 +192,62 @@ export function Modal({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+
+  // Focus enters the dialog on open and returns to the trigger on close —
+  // without this, keyboard focus stays on the page behind the scrim.
+  useEffect(() => {
+    const restoreTo = document.activeElement as HTMLElement | null;
+    const dialog = dialogRef.current;
+    (dialog?.querySelector<HTMLElement>(FOCUSABLE) ?? dialog)?.focus();
+    return () => restoreTo?.focus?.();
+  }, []);
+
+  // Escape closes; Tab cycles inside the dialog instead of escaping behind it.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE));
+      if (items.length === 0) {
+        e.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || active === dialog)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
   return (
     <div className="scrim" onClick={onClose} role="presentation">
-      <div className="modal" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div
+        ref={dialogRef}
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        tabIndex={-1}
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="mhead">
-          {title}
+          <h2 id={titleId} className="mtitle">{title}</h2>
           <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
         </div>
         <div className="mbody">{children}</div>
@@ -126,6 +267,91 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
       className={`toggle ${on ? "on" : ""}`}
       onClick={() => onChange(!on)}
     />
+  );
+}
+
+export interface SegOption<T extends string> {
+  value: T;
+  /** Accessible name. Also the visible text unless `content` replaces it. */
+  label: string;
+  content?: ReactNode;
+  /** Content is a glyph only — keep `label` as the accessible name. */
+  iconOnly?: boolean;
+  className?: string;
+}
+
+/**
+ * Single-select control with real radio semantics: one tab stop for the whole
+ * group, arrows/Home/End to move between options, `aria-checked` for state.
+ * A `role="radiogroup"` full of plain buttons announces "button" with no
+ * selected state and needs a Tab per option, which is what this replaces.
+ */
+export function SegRadio<T extends string>({
+  label,
+  value,
+  options,
+  onChange,
+  className = "seg",
+  orientation = "horizontal",
+  style,
+}: {
+  label: string;
+  value: T;
+  options: Array<SegOption<T>>;
+  onChange: (value: T) => void;
+  className?: string;
+  orientation?: "horizontal" | "vertical";
+  style?: React.CSSProperties;
+}) {
+  const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const found = options.findIndex((o) => o.value === value);
+  const index = found === -1 ? 0 : found;
+
+  const select = (next: number) => {
+    const i = (next + options.length) % options.length;
+    onChange(options[i].value);
+    refs.current[i]?.focus();
+  };
+
+  return (
+    <div
+      className={className}
+      role="radiogroup"
+      aria-label={label}
+      aria-orientation={orientation}
+      style={style}
+      onKeyDown={(e) => {
+        const forward = orientation === "vertical" ? "ArrowDown" : "ArrowRight";
+        const back = orientation === "vertical" ? "ArrowUp" : "ArrowLeft";
+        if (e.key === forward) select(index + 1);
+        else if (e.key === back) select(index - 1);
+        else if (e.key === "Home") select(0);
+        else if (e.key === "End") select(options.length - 1);
+        else return;
+        e.preventDefault();
+      }}
+    >
+      {options.map((o, i) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-label={o.iconOnly ? o.label : undefined}
+            tabIndex={i === index ? 0 : -1}
+            className={`${o.className ?? ""} ${on ? "on" : ""}`.trim()}
+            onClick={() => onChange(o.value)}
+          >
+            {o.content ?? o.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }
 
@@ -149,18 +375,19 @@ export function Stepper({
               type="button"
               className={`step ${i === current ? "cur" : done[i] ? "done" : ""}`}
               onClick={() => onJump?.(i)}
-              aria-label={`Step ${i + 1}: ${steps[i]}`}
+              aria-label={`Step ${i + 1}: ${steps[i]}${done[i] ? " (done)" : ""}`}
               aria-current={i === current ? "step" : undefined}
             >
               {done[i] && i !== current ? "✓" : i + 1}
             </button>
-            {i < steps.length - 1 && <span className={`stepline ${done[i] ? "done" : ""}`} />}
+            {i < steps.length - 1 && <span className={`stepline ${done[i] ? "done" : ""}`} aria-hidden />}
           </span>
         ))}
       </div>
       <div
         className="mono"
         style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--tx3)", margin: "6px 2px 0" }}
+        aria-hidden
       >
         {steps.map((s, i) => (
           <span key={s} style={{ color: i === current ? "var(--accent)" : undefined }}>{s}</span>
@@ -175,11 +402,13 @@ export function TagInput({
   onChange,
   placeholder,
   suggestions,
+  label,
 }: {
   tags: string[];
   onChange: (tags: string[]) => void;
   placeholder?: string;
   suggestions?: string[];
+  label?: string;
 }) {
   const [draft, setDraft] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -191,7 +420,9 @@ export function TagInput({
   const remaining = (suggestions ?? []).filter((s) => !tags.includes(s));
   return (
     <div>
-      <div className="taginput" onClick={() => inputRef.current?.focus()}>
+      {/* Clicking the padding focuses the field; the field itself is the only
+          focusable thing here, so the wrapper is presentational. */}
+      <div className="taginput" onClick={() => inputRef.current?.focus()} role="presentation">
         {tags.map((t) => (
           <span key={t} className="tag">
             {t}
@@ -201,6 +432,7 @@ export function TagInput({
         <input
           ref={inputRef}
           value={draft}
+          aria-label={label ?? placeholder ?? "Add"}
           placeholder={placeholder ?? "+ add"}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {

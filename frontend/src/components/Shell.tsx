@@ -6,6 +6,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { en } from "../i18n/en";
 import { useApp } from "../state/AppContext";
 import { RunPicker } from "./RunPicker";
+import { WhatsNew } from "./WhatsNew";
 
 const TITLES: Array<[RegExp, string]> = [
   [/^\/projects\/\d+\/history/, en.history.title],
@@ -17,6 +18,8 @@ const TITLES: Array<[RegExp, string]> = [
   [/^\/ideas/, en.nav.ideas],
   [/^\/settings/, en.nav.settings],
   [/^\/$/, en.nav.dashboard],
+  // Catch-all: every real route is matched above, so anything left is NotFound.
+  [/.*/, en.notFound.title],
 ];
 
 export function Shell() {
@@ -52,12 +55,24 @@ export function Shell() {
       <aside className="rail">
         <div className="brand"><span className="glyph" aria-hidden />{en.brand}</div>
         <div style={{ position: "relative" }}>
-          <button className="offbadge" onClick={() => setPrivacyOpen((v) => !v)} aria-expanded={privacyOpen}>
+          <button
+            className="offbadge"
+            onClick={() => setPrivacyOpen((v) => !v)}
+            aria-expanded={privacyOpen}
+            aria-controls="privacy-popover"
+          >
             <span className="dot" aria-hidden />
-            ⦿ {settings.offline_mode ? "Fully offline" : "Local"} · <span className="mono" style={{ color: "var(--tx)" }}>on-device</span>
+            <span aria-hidden>⦿</span> {settings.offline_mode ? "Fully offline" : "Local"} · <span className="mono" style={{ color: "var(--tx)" }}>on-device</span>
           </button>
           {privacyOpen && (
-            <div className="popover" style={{ left: 4, top: "100%" }} onMouseLeave={() => setPrivacyOpen(false)}>
+            // Pointer users leave by moving away; keyboard users need Escape.
+            <div
+              id="privacy-popover"
+              className="popover"
+              style={{ left: 4, top: "100%" }}
+              onMouseLeave={() => setPrivacyOpen(false)}
+              onKeyDown={(e) => e.key === "Escape" && setPrivacyOpen(false)}
+            >
               {en.privacyPopover}
             </div>
           )}
@@ -85,7 +100,7 @@ export function Shell() {
         </nav>
         <div className="railbtm">
           <button className="runbtn" onClick={() => openPicker()} disabled={runActive}>
-            ▶ {en.nav.run}
+            <span aria-hidden>▶</span> {en.nav.run}
           </button>
           <NavLink to="/settings" className={({ isActive }) => `navitem ${isActive ? "on" : ""}`}>
             <span className="ic" aria-hidden>⚙</span>{en.nav.settings}
@@ -123,6 +138,11 @@ export function Shell() {
           <button
             className={`statuspill ${runActive ? "live" : ""}`}
             onClick={() => navigate("/run")}
+            aria-label={
+              runActive
+                ? `Scan in progress: ${run?.done_projects ?? 0} of ${run?.total_projects ?? 0} projects done. Open live scan.`
+                : "No scan running. Open live scan."
+            }
           >
             <span
               style={{
@@ -142,6 +162,7 @@ export function Shell() {
         </div>
       </main>
       <RunPicker />
+      <WhatsNew />
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind === "err" ? "err" : t.kind === "good" ? "good" : ""}`}>

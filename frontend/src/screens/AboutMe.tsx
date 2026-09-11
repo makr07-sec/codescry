@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Shimmer, Stepper, TagInput } from "../components/ui";
+import { SegRadio, Shimmer, Stepper, TagInput } from "../components/ui";
 import { en } from "../i18n/en";
 import { ipc } from "../lib/ipc";
 import type { Profile, SkillEntry } from "../lib/types";
@@ -123,7 +123,8 @@ export function AboutMe() {
 
       <div className="card" style={{ padding: 24, marginTop: 20 }}>
         <div className="lab" style={{ color: "var(--accent)" }}>Part {step + 1} of 6</div>
-        <h3 style={{ fontSize: 19, margin: "8px 0 6px" }}>{t.stepTitles[step]}</h3>
+        {/* h2 under the screen's h1 — h3 here skipped a level. */}
+        <h2 style={{ fontSize: 19, margin: "8px 0 6px", fontWeight: 600 }}>{t.stepTitles[step]}</h2>
         <p style={{ color: "var(--tx2)", fontSize: 13, marginTop: 0 }}>{t.stepNotes[step]}</p>
 
         {step === 0 && (
@@ -146,23 +147,21 @@ export function AboutMe() {
                 {profile.skills.map((s) => (
                   <div key={s.name} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12.5 }}>
                     <span className="mono" style={{ width: 140, overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</span>
-                    <div className="seg">
-                      {t.proficiency.map((lvl) => (
-                        <button
-                          key={lvl}
-                          className={s.proficiency === lvl ? "on" : ""}
-                          onClick={() =>
-                            update({
-                              skills: profile.skills.map((x) =>
-                                x.name === s.name ? { ...x, proficiency: lvl as SkillEntry["proficiency"] } : x,
-                              ),
-                            })
-                          }
-                        >
-                          {lvl}
-                        </button>
-                      ))}
-                    </div>
+                    {/* One group per skill, so each needs the skill in its
+                        name — three groups all called "Proficiency" would be
+                        indistinguishable out of context. */}
+                    <SegRadio
+                      label={`${s.name} proficiency`}
+                      value={s.proficiency}
+                      onChange={(proficiency) =>
+                        update({
+                          skills: profile.skills.map((x) =>
+                            x.name === s.name ? { ...x, proficiency: proficiency as SkillEntry["proficiency"] } : x,
+                          ),
+                        })
+                      }
+                      options={t.proficiency.map((lvl) => ({ value: lvl, label: lvl }))}
+                    />
                   </div>
                 ))}
               </div>

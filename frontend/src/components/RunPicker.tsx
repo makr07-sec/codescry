@@ -1,12 +1,19 @@
 // The signature control (design doc §03): scope × axis picker. Every cell of
 // the 2×2 run matrix is equally launchable — pick scope, pick axis, Run.
+//
+// Both pickers are single-select, so both are real radiogroups (SegRadio):
+// one tab stop each, arrows to move, aria-checked for state. Focus enters and
+// leaves the dialog through Modal.
 
 import { useEffect, useState } from "react";
 import { en } from "../i18n/en";
 import { ipc } from "../lib/ipc";
 import { AXES, AXIS_LABELS, type Project } from "../lib/types";
 import { useApp } from "../state/AppContext";
-import { Modal, SevDot } from "./ui";
+import { Modal, SegRadio, SevDot, type SegOption } from "./ui";
+
+/** Sentinel for "all axes" — a radiogroup value has to be a string. */
+const ALL_AXES = "__all__";
 
 export function RunPicker() {
   const { picker, closePicker, model, toast, refreshRun } = useApp();
@@ -50,6 +57,30 @@ export function RunPicker() {
     (p) => p.status !== "unreadable" && p.name.toLowerCase().includes(search.toLowerCase()),
   );
 
+  const axisOptions: Array<SegOption<string>> = [
+    {
+      value: ALL_AXES,
+      label: en.picker.allAxes,
+      className: "axnav",
+      content: <><span aria-hidden>◎</span> {en.picker.allAxes}</>,
+    },
+    ...AXES.map((a) => ({
+      value: a as string,
+      label: AXIS_LABELS[a],
+      className: "axnav",
+      content: (
+        <>
+          <SevDot
+            severity={a === "outdated" ? "suggested" : "clean"}
+            label={a === "outdated" ? "uses the network" : "fully offline"}
+          />
+          {AXIS_LABELS[a]}
+          {a === "outdated" && <span className="axn">network · opt-in</span>}
+        </>
+      ),
+    })),
+  ];
+
   return (
     <Modal
       title={en.picker.title}
@@ -58,7 +89,7 @@ export function RunPicker() {
         <>
           <button className="btn ghost" onClick={closePicker}>Cancel</button>
           <button className="btn pri" disabled={!canRun} onClick={launch}>
-            ▶ {en.picker.start}
+            <span aria-hidden>▶</span> {en.picker.start}
           </button>
         </>
       }
@@ -69,23 +100,29 @@ export function RunPicker() {
         </div>
       )}
       <div className="lab" style={{ marginBottom: 8 }}>{en.picker.scope}</div>
-      <div className="seg" role="radiogroup" aria-label={en.picker.scope}>
-        <button className={scope === "all" ? "on" : ""} onClick={() => setScope("all")}>
-          {en.picker.allProjects}
-        </button>
-        <button className={scope === "one" ? "on" : ""} onClick={() => setScope("one")}>
-          {en.picker.oneProject}
-        </button>
-      </div>
+      <SegRadio
+        label={en.picker.scope}
+        value={scope}
+        onChange={setScope}
+        options={[
+          { value: "all", label: en.picker.allProjects },
+          { value: "one", label: en.picker.oneProject },
+        ]}
+      />
       {scope === "one" && (
         <div style={{ marginTop: 12 }}>
           <input
             className="tinput"
+            aria-label={en.picker.searchProject}
             placeholder={en.picker.searchProject}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <div style={{ maxHeight: 180, overflowY: "auto", marginTop: 8, border: "1px solid var(--line)", borderRadius: 8 }}>
+          <div
+            role="group"
+            aria-label={en.picker.oneProject}
+            style={{ maxHeight: 180, overflowY: "auto", marginTop: 8, border: "1px solid var(--line)", borderRadius: 8 }}
+          >
             {filtered.map((p) => {
               const on = selected.includes(p.id);
               return (
@@ -116,18 +153,15 @@ export function RunPicker() {
         </div>
       )}
       <div className="lab" style={{ margin: "16px 0 8px" }}>{en.picker.axis}</div>
-      <div style={{ display: "grid", gap: 4 }}>
-        <button className={`axnav ${axis === null ? "on" : ""}`} onClick={() => setAxis(null)}>
-          ◎ {en.picker.allAxes}
-        </button>
-        {AXES.map((a) => (
-          <button key={a} className={`axnav ${axis === a ? "on" : ""}`} onClick={() => setAxis(a)}>
-            <SevDot severity={a === "outdated" ? "suggested" : "clean"} />
-            {AXIS_LABELS[a]}
-            {a === "outdated" && <span className="axn">network · opt-in</span>}
-          </button>
-        ))}
-      </div>
+      <SegRadio
+        label={en.picker.axis}
+        orientation="vertical"
+        className="axlist"
+        style={{ display: "grid", gap: 4 }}
+        value={axis ?? ALL_AXES}
+        onChange={(v) => setAxis(v === ALL_AXES ? null : v)}
+        options={axisOptions}
+      />
     </Modal>
   );
 }

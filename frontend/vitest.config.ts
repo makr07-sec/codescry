@@ -16,6 +16,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
+    // jsdom gaps (matchMedia, scrollIntoView) + the jest-axe matcher.
+    setupFiles: ["./src/test/setup.ts"],
     css: false,
     // Playwright specs live in e2e/ and import @playwright/test — keep vitest out.
     exclude: [...configDefaults.exclude, "e2e/**"],
