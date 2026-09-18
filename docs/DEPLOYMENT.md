@@ -20,15 +20,42 @@ Push-to-main cuts the tag; the tag fans out to the three platform builds. Publis
 draft Release by hand is the last gate: that is what puts the bundles on the public
 download host (see [Public site + download host](#public-site--download-host)).
 
-**`.releaserc.json` sets `@semantic-release/github` to `draft: true`, and that is load-bearing
-— do not drop it.** semantic-release runs on push to main and creates the Release; the platform
+**`.releaserc.json` sets `@semantic-release/github` to `draftRelease: true`, and that is
+load-bearing — do not drop it.** The option is spelled `draftRelease`; a plain `draft` key is
+silently ignored, which is exactly how `v1.1.0` escaped as a published, asset-less Release.
+semantic-release runs on push to main and creates the Release; the platform
 builds are triggered separately by the tag it pushes and take ~12 minutes to upload anything. If
 the Release were created already-published, `dl-publish.yml` (`on: release: [published]`) would
 fire against a Release with no assets, fail on the missing `SHA256SUMS`, and never run again —
 the bundles would land afterwards and nothing would ever reach R2. As a draft, the Release
 collects the bundles, SBOMs and checksums first, and the `published` event happens once, by
-hand, when there is something to mirror. The git tag is pushed by semantic-release itself, so a
-draft Release still triggers `desktop-release.yml`.
+hand, when there is something to mirror.
+
+### ⚠️ Known blocker: the tag does not currently trigger anything
+
+**The chain above does not run end to end yet, and this is why `v1.0.0` and `v1.1.0` both have
+zero assets.** `release.yml` runs semantic-release with `secrets.GITHUB_TOKEN`, and GitHub does
+not start workflow runs from events created by that token — a deliberate recursion guard. So the
+tag semantic-release pushes never fires `desktop-release.yml`, and the Release it creates never
+fires `dl-publish.yml`. Neither workflow is broken; nothing invites them. The only
+`desktop-release.yml` run that has ever succeeded was on `v0.0.0-test`, a tag pushed by hand,
+which is exactly the case the guard allows.
+
+Two ways out, both untried:
+
+1. **A token that is not `GITHUB_TOKEN`.** Give `release.yml` a fine-grained PAT (contents:
+   write) or a GitHub App installation token as, say, `RELEASE_TOKEN`, and use it for both the
+   `actions/checkout` credentials and semantic-release's `GITHUB_TOKEN` env. Events it creates do
+   trigger workflows. Costs one secret and ties releases to whoever owns the PAT.
+2. **Stop relying on the tag event.** Add a `workflow_run` trigger on `release.yml` completing to
+   `desktop-release.yml`, and have it resolve the tag itself rather than reading
+   `github.ref_name`. `workflow_run` fires regardless of which token started the upstream run.
+   Costs no secret, but `tagName`, `releaseName` and the checkout ref all have to stop assuming
+   the ref is the tag.
+
+Until one is done, cut a release by pushing the tag by hand after semantic-release has run
+(`git push origin vX.Y.Z` from a personal account), or trigger `desktop-release.yml` with
+`workflow_dispatch`.
 
 ## SBOM (CycloneDX)
 
