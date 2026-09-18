@@ -1,19 +1,22 @@
 name: Site (codescry.app)
 
 # Builds the landing entry (frontend/landing.html) as a standalone static site
-# and publishes it to GitHub Pages on the codescry.app custom domain.
+# and publishes it to Cloudflare Pages on the codescry.app custom domain.
 #
 # Pull requests build + verify only; nothing deploys off main.
 #
-# One-time repo setup: Settings -> Pages -> Source = "GitHub Actions", then add
-# the DNS records for codescry.app (four A records to 185.199.108-111.153, plus
-# AAAA 2606:50c0:8000-8003::153; www as a CNAME to makr07-sec.github.io). The
-# CNAME file is emitted by the site build, so the domain survives every deploy.
+# Cloudflare rather than GitHub Pages because this repo is private and stays
+# private (docs/DEPLOYMENT.md -> "Public site + download host"): Pages on a
+# private repo needs a paid GitHub plan, and Cloudflare Pages does not care
+# about repo visibility — wrangler uploads the built directory, so Cloudflare
+# never needs access to the source at all.
 #
-# To move to Cloudflare Pages instead: drop the deploy job and the three Pages
-# actions, and run cloudflare/wrangler-action with
-# `pages deploy frontend/dist-site --project-name codescry`. The build job and
-# the asset verification stay exactly as they are.
+# One-time setup:
+#   secrets  CLOUDFLARE_API_TOKEN  (scope: Account -> Cloudflare Pages -> Edit)
+#            CLOUDFLARE_ACCOUNT_ID
+#   project  "codescry" created once (Workers & Pages -> Create -> Pages ->
+#            Direct Upload), then Custom domains -> add codescry.app + www.
+# The emitted CNAME file is a GitHub Pages artifact; Cloudflare ignores it.
 
 on:
   push:
@@ -26,6 +29,9 @@ on:
       - "frontend/vite.site.config.ts"
       - "frontend/package.json"
       - "frontend/package-lock.json"
+      - "CHANGELOG.md"
+      - "docs/REQUIREMENTS.md"
+      - "docs/USER_GUIDE.md"
       - "LICENSE"
       - ".github/workflows/pages.yml"
   pull_request:
@@ -37,6 +43,9 @@ on:
       - "frontend/vite.site.config.ts"
       - "frontend/package.json"
       - "frontend/package-lock.json"
+      - "CHANGELOG.md"
+      - "docs/REQUIREMENTS.md"
+      - "docs/USER_GUIDE.md"
       - "LICENSE"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
@@ -51,8 +60,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
-    name: Build landing site
+  deploy:
+    name: Build + deploy landing site
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -64,33 +73,22 @@ jobs:
       - run: npm ci
         working-directory: frontend
       # build:site runs vite.site.config.ts (base "/", landing entry only,
-      # landing.html -> index.html, CNAME + LICENSE.txt emitted) and then
-      # check-site-assets.mjs, which fails the build if any referenced
-      # root-absolute path is missing from dist-site/.
+      # landing.html -> index.html, CNAME + LICENSE.txt + the repo-served docs
+      # emitted) and then check-site-assets.mjs, which fails the build if any
+      # referenced root-absolute path is missing from dist-site/.
       - run: npm run build:site
         working-directory: frontend
         env:
           VITE_DOWNLOAD_URL_WINDOWS: ${{ vars.DOWNLOAD_URL_WINDOWS }}
           VITE_DOWNLOAD_URL_LINUX: ${{ vars.DOWNLOAD_URL_LINUX }}
           VITE_DOWNLOAD_URL_MACOS: ${{ vars.DOWNLOAD_URL_MACOS }}
-      # No configure-pages step: base is pinned to "/" in vite.site.config.ts
-      # because the site is served from a custom-domain apex, not /<repo>/.
-      - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
-        with:
-          path: frontend/dist-site
 
-  deploy:
-    name: Deploy to Pages
-    needs: build
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      # --branch=main is what makes this the *production* deployment; any other
+      # value publishes a preview URL instead and leaves codescry.app untouched.
+      - name: Deploy to Cloudflare Pages
+        if: github.event_name != 'pull_request'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy frontend/dist-site --project-name=codescry --branch=main
