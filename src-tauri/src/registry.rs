@@ -220,3 +220,29 @@ pub async fn latest_version(
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn version_gap_reports_the_axis_of_the_jump() {
+        assert_eq!(version_gap("1.2.3", "2.0.0").0, "major");
+        assert_eq!(version_gap("1.2.3", "1.3.0").0, "minor");
+        assert_eq!(version_gap("1.2.3", "1.2.4").0, "patch");
+    }
+
+    #[test]
+    fn version_gap_treats_same_or_older_as_current() {
+        assert_eq!(version_gap("0.2.0", "v0.2.0").0, "current");
+        assert_eq!(version_gap("0.3.0", "v0.2.0").0, "current");
+        assert_eq!(version_gap("1.0.0", "1.0.0").0, "current");
+    }
+
+    #[test]
+    fn version_gap_tolerates_a_v_prefix_and_missing_parts() {
+        assert_ne!(version_gap("0.1.0", "v0.2.0").0, "current");
+        assert_eq!(version_gap("1", "1.0.0").0, "current");
+        assert_eq!(version_gap("1.0", "1.1").0, "minor");
+    }
+}

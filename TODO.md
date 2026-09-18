@@ -58,10 +58,11 @@ proven. Three things still block a real public release.
       `github.com/makr07-sec/codescry/*` link on the site 404s for visitors. Revisit by
       flipping visibility (the repo is MIT-licensed and carries no secrets — audited
       2026-09-18: only `.env.example` tracked, no key material, 833 KiB of history) or by
-      taking GitHub Pro for protection alone. Once releases have a public host, set repo
-      **variables** `DOWNLOAD_URL_WINDOWS/LINUX/MACOS` (Settings -> Secrets and variables ->
-      Actions -> Variables); `pages.yml` maps them to `VITE_DOWNLOAD_URL_*`, and unset keeps
-      the `releases/latest` fallback, which 404s while private.
+      taking GitHub Pro for protection alone. Downloads have a public host as of
+      2026-09-18 (R2, §3), so the repo **variables** `DOWNLOAD_URL_WINDOWS/LINUX/MACOS`
+      (Settings -> Secrets and variables -> Actions -> Variables) are optional overrides
+      only: `pages.yml` maps them to `VITE_DOWNLOAD_URL_*`, and unset falls back to the
+      `dl.codescry.app/latest/...` aliases in `landing.html`.
 
 ## 3. Landing page deploy (codescry.app)
 
@@ -72,7 +73,7 @@ instead. Moving to GitHub Pages later is documented in the workflow header.
 Build + deploy are wired: `frontend/vite.site.config.ts` builds the website entries alone
 with `base: "/"` into `frontend/dist-site/` (renames `landing.html` -> `index.html`, each
 subpage -> `<page>/index.html`, emits `CNAME`, copies `LICENSE` -> `LICENSE.txt` plus
-`PRIVACY.md`/`TERMS.md`); `frontend/scripts/check-site-assets.mjs` fails the build if any
+`PRIVACY.md`/`TERMS.md`/`CHANGELOG.md`/`USER_GUIDE.md`/`REQUIREMENTS.md`); `frontend/scripts/check-site-assets.mjs` fails the build if any
 root-absolute reference is missing; `.github/workflows/pages.yml` builds on PRs and deploys
 on push to `main`. Run it locally with `cd frontend && npm run build:site`.
 
@@ -105,15 +106,36 @@ on push to `main`. Run it locally with `cd frontend && npm run build:site`.
 
 **What Cloudflare does *not* fix (consequences of staying private):**
 
-- [ ] **Downloads have no public host.** Release assets on a private repo are not publicly
-      downloadable, so the `v1.0.0` .msi/.dmg/.AppImage + SHA256SUMS need a public
-      destination (R2 bucket, or a separate public `codescry-releases` repo) before the
-      download buttons work. Then set repo variables `DOWNLOAD_URL_WINDOWS/LINUX/MACOS`
-      (§2) to point at it.
-- [ ] **15 landing/footer links 404 for visitors** — 5x `releases/latest`, plus `releases`,
-      `issues`, `issues/new`, `#readme`, `blob/main/docs/REQUIREMENTS.md` (x2),
-      `blob/main/docs/USER_GUIDE.md`, `blob/main/LICENSE`. `/LICENSE.txt` and `/PRIVACY.md`
-      are already served from the site itself; the rest need a public host or local copies.
+- [x] **Downloads now have a public host — Cloudflare R2 at `dl.codescry.app`**
+      (decided 2026-09-18). `.github/workflows/dl-publish.yml` fires when a Release is
+      *published*, verifies the assets against `SHA256SUMS`, rewrites `latest.json` to
+      point at R2, and uploads `/<tag>/<asset>` (immutable), `/latest.json`, `/SHA256SUMS`
+      and `/latest/codescry-<platform>.<ext>`. The updater endpoint in `tauri.conf.json`
+      and the landing buttons point there. Remaining manual steps:
+      - [ ] R2 -> Create bucket `codescry-dl`; Settings -> Public access -> custom domain
+            `dl.codescry.app`.
+      - [ ] R2 -> Manage API tokens -> Object Read & Write; store `R2_ACCESS_KEY_ID`,
+            `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID` as repo secrets.
+      - [ ] Re-publish `v1.0.0` with `workflow_dispatch` (input `tag: v1.0.0`) to backfill
+            the bucket, then click each download button on the live site.
+      The `DOWNLOAD_URL_WINDOWS/LINUX/MACOS` variables (§2) are now optional: unset, the
+      buttons use the `dl.codescry.app/latest/...` aliases baked into `landing.html`.
+- [x] **The download/docs links are off GitHub** (2026-09-18). Downloads + "verify
+      checksums" -> `dl.codescry.app`; changelog, user guide and system requirements ->
+      `/CHANGELOG.md`, `/USER_GUIDE.md`, `/REQUIREMENTS.md`, copied into `dist-site/` by
+      `vite.site.config.ts` and required by `check-site-assets.mjs` (same trick as
+      `/LICENSE.txt` and `/PRIVACY.md`). The app's About panel license link now points at
+      `codescry.app/LICENSE.txt`, and the updater toast at `codescry.app/#get`.
+- [ ] **The support-model links still 404 — needs a decision (§4).** `contact.html` is built
+      around a *public issue tracker*: "Open an issue", "OPEN A GITHUB ISSUE", "existing
+      issues", plus the meta/OG copy and the footer's "No form to a server... and a public
+      issue tracker". The landing footer's "Community" and "Report an issue" and the app's
+      `feedback`/`repoUrl` in `src/i18n/en.ts` (+ `commands.rs:723`, which builds
+      `issues/new`) point the same way. Private repo = no public tracker, so pick one:
+      **(a)** email-only — rewrite the contact copy around `support@codescry.app`, drop the
+      issue buttons, and drop the About panel's "Source code" row; **(b)** open a small
+      public `codescry-issues` repo that holds nothing but the tracker, and repoint
+      everything at it. Until then these are the only known dead links on the site.
 - [ ] **Branch protection stays unavailable** — rulesets 403 on a private free-plan repo, so
       the CI gates report but cannot be *required*. Accept it, or take GitHub Pro.
 - [ ] `/admin` renders nothing until the FastAPI backend has a public origin — Cloudflare
@@ -130,6 +152,14 @@ on push to `main`. Run it locally with `cd frontend && npm run build:site`.
       desktop-only). Keep (harmless, CI-green) or delete in a `chore:` commit.
 - [ ] `MASTERPROMPT.md` is deleted in the working tree (pre-existing) — commit the
       deletion or restore it.
+- [ ] **Support model, now that the repo is private for good** (blocks the last dead links,
+      §3). The contact page, the landing footer and the app's About panel all promise a
+      *public GitHub issue tracker* that no longer exists for visitors. Either **(a)**
+      email-only — rewrite `contact.html` around `support@codescry.app`, drop the issue
+      buttons and the About panel's "Source code" row; or **(b)** a small public
+      `codescry-issues` repo that holds only the tracker, with `en.ts`, `contact.html`,
+      `landing.html` and `commands.rs:723` repointed at it. Nothing else on the site is
+      broken, so this is the whole remaining surface.
 
 ## 5. Post-MVP backlog (spec §3, deliberately not built)
 

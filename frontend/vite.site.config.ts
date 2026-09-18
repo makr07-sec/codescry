@@ -12,7 +12,9 @@ import { defineConfig, type Plugin } from "vite";
 //
 //   npm run build:site   ->  frontend/dist-site/  (index.html + privacy/index.html +
 //                              terms/index.html + contact/index.html +
-//                              assets/ + public/ + LICENSE.txt + PRIVACY.md)
+//                              assets/ + public/ + LICENSE.txt + PRIVACY.md +
+//                              TERMS.md + CHANGELOG.md + USER_GUIDE.md +
+//                              REQUIREMENTS.md)
 //
 // The app SPA (index.html) is never part of this output — the desktop shell
 // ships as a Tauri bundle, not over HTTP.
@@ -75,6 +77,19 @@ function siteRoot(): Plugin {
       // link works while the repo is private and can never drift from the root file.
       copyFileSync(resolve(__dirname, "..", "PRIVACY.md"), resolve(out, "PRIVACY.md"));
       copyFileSync(resolve(__dirname, "..", "TERMS.md"), resolve(out, "TERMS.md"));
+
+      // The repo is private permanently, so every github.com/<repo>/blob/... link
+      // 404s for a visitor. The docs a visitor is actually sent to are served from
+      // the site instead, copied from the one canonical copy in the repo so they
+      // cannot drift. check-site-assets.mjs fails the build if a page links one
+      // of these and the copy is missing.
+      for (const doc of ["CHANGELOG.md", "docs/USER_GUIDE.md", "docs/REQUIREMENTS.md"]) {
+        const from = resolve(__dirname, "..", doc);
+        if (!existsSync(from)) {
+          throw new Error(`site build: ${doc} is linked from the site but missing from the repo`);
+        }
+        copyFileSync(from, resolve(out, doc.split("/").pop() as string));
+      }
     },
   };
 }

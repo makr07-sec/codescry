@@ -47,6 +47,11 @@ for (const required of [
   "/sitemap.xml",
   "/favicon.ico",
   "/LICENSE.txt",
+  // Served from the site because the repo is private: the landing page links
+  // these instead of github.com/<repo>/blob/main/...
+  "/CHANGELOG.md",
+  "/USER_GUIDE.md",
+  "/REQUIREMENTS.md",
 ]) {
   if (!files.has(required)) fail(`missing from dist-site: ${required}`);
 }

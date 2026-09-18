@@ -342,7 +342,7 @@ export const en = {
     engineOff: "not running",
     license: "License",
     licenseLine: "MIT — © 2026 Marvin Krieg (Helveticlabs). Free to use, modify and redistribute.",
-    licenseUrl: "https://github.com/makr07-sec/codescry/blob/main/LICENSE",
+    licenseUrl: "https://codescry.app/LICENSE.txt",
     terms: "Terms of use",
     termsLine:
       "Findings are advisory, not an audit of record. You supply the model and are responsible for its output.",

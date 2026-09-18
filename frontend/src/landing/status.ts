@@ -62,15 +62,18 @@ const AGO_TICK_MS = 10_000;
 const GROUPS: MonitorGroup[] = [
   {
     title: "Getting Codescry",
-    note: "What has to answer for a first install to work. None of it is ours.",
+    note: "What has to answer for a first install to work. Only the download host is ours.",
     monitors: [
       {
         id: "releases",
         name: "Download host",
-        host: "api.github.com",
-        url: "https://api.github.com/",
-        mode: "cors",
-        why: "Builds are served from GitHub Releases.",
+        host: "dl.codescry.app",
+        // no-cors: the R2 bucket behind this domain serves the installers and
+        // SHA256SUMS without CORS headers, so a cors-mode probe would fail on a
+        // host that is perfectly healthy. An opaque response still proves reach.
+        url: "https://dl.codescry.app/SHA256SUMS",
+        mode: "no-cors",
+        why: "Installers, SHA256SUMS and the updater manifest are served from here.",
       },
       {
         id: "ollama",

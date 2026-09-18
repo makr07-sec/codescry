@@ -3,10 +3,10 @@
 //! Check-only by design: Codescry never downloads or installs a new version on
 //! its own. The check reports what the latest published release is; the user
 //! follows the "Download" link and installs it themselves. Together with the
-//! registry lookups in `registry.rs` this is the app's only outbound traffic,
-//! and — like those — it is skipped entirely in offline mode (spec §9).
+//! registry lookups in `registry.rs` this is the app's only outbound traffic —
+//! one request, to `dl.codescry.app` — and, like those, it is skipped entirely
+//! in offline mode (spec §9).
 
-use crate::registry::version_gap;
 use serde::Serialize;
 use tauri::AppHandle;
 
@@ -23,59 +23,51 @@ pub struct UpdateCheck {
     pub notes: Option<String>,
     /// Offline mode short-circuited the check; no network was touched.
     pub skipped_offline: bool,
-    /// Non-fatal reason the check could not complete (engine offline, rate limit).
+    /// Non-fatal reason the check could not complete (host unreachable, manifest
+    /// missing or failing signature verification).
     pub error: Option<String>,
 }
 
-fn release_page(version: &str) -> String {
-    let tag = if version.starts_with('v') { version.to_string() } else { format!("v{version}") };
-    format!("https://github.com/{REPO}/releases/tag/{tag}")
-}
+/// Where a user is sent to get the new version. The repo is private and stays
+/// private (docs/DEPLOYMENT.md -> "Public site + download host"), so a GitHub
+/// release page would 404 for everyone but the maintainer — the public site's
+/// download section is the only page that resolves for a real user, and the
+/// installers behind it come from dl.codescry.app.
+pub const DOWNLOAD_PAGE: &str = "https://codescry.app/#get";
 
-/// A release page URL is the only thing `open_release_page` is allowed to open.
+/// The download page is the only thing `open_release_page` is allowed to open.
 pub fn is_release_url(url: &str) -> bool {
-    url.starts_with(&format!("https://github.com/{REPO}/releases"))
+    url == DOWNLOAD_PAGE
 }
 
 pub async fn check(app: &AppHandle, offline: bool) -> UpdateCheck {
     let current = app.package_info().version.to_string();
-    let mut out = UpdateCheck { current_version: current.clone(), ..Default::default() };
+    let mut out = UpdateCheck { current_version: current, ..Default::default() };
     if offline {
         out.skipped_offline = true;
         return out;
     }
 
-    // 1. Signed updater manifest (tauri-plugin-updater → latest.json on the
-    //    release), verified against `plugins.updater.pubkey`. Authoritative
-    //    whenever it is reachable; a release that predates updater signing —
-    //    or a draft, which `releases/latest/download/` does not resolve — 404s
-    //    and we fall through.
+    // The signed updater manifest is the only source. tauri-plugin-updater
+    // fetches `dl.codescry.app/latest.json` and verifies it against
+    // `plugins.updater.pubkey`, so a manifest that was tampered with in transit
+    // is rejected instead of being shown to the user. A release whose draft was
+    // never published is simply absent — nothing reaches the download host until
+    // it is — and the check reports "no update" rather than an error.
+    //
+    // There is deliberately no GitHub Releases fallback. The repo is private and
+    // stays private (docs/DEPLOYMENT.md -> "Public site + download host"), so an
+    // unauthenticated read of /repos/<repo>/releases/latest returns 404 for every
+    // real user: it could only ever spend a request, and the user's IP, on a call
+    // that cannot succeed.
     match signed_manifest(app).await {
         Ok(Some((version, notes))) => {
             out.available = true;
-            out.release_url = Some(release_page(&version));
+            out.release_url = Some(DOWNLOAD_PAGE.to_string());
             out.latest_version = Some(version);
             out.notes = notes;
-            return out;
         }
-        Ok(None) => return out, // manifest reachable and we are current
-        Err(_) => {}
-    }
-
-    // 2. Fallback: the plain GitHub Releases endpoint. Unsigned, so it is only
-    //    ever used to *tell the user* a version exists — the payload behind the
-    //    link is verified by the OS installer, not by us.
-    match github_latest().await {
-        Ok(Some((tag, url, notes))) => {
-            let (gap, _) = version_gap(&current, &tag);
-            if gap != "current" {
-                out.available = true;
-                out.latest_version = Some(tag.trim_start_matches('v').to_string());
-                out.release_url = Some(url);
-                out.notes = notes;
-            }
-        }
-        Ok(None) => {}
+        Ok(None) => {} // manifest reachable and we are current
         Err(e) => out.error = Some(e),
     }
     out
@@ -103,55 +95,19 @@ async fn signed_manifest(_app: &AppHandle) -> Result<Option<(String, Option<Stri
     Err("updater is desktop-only".into())
 }
 
-/// Returns (tag, release page url, notes) for the latest non-draft,
-/// non-prerelease GitHub release.
-async fn github_latest() -> Result<Option<(String, String, Option<String>)>, String> {
-    let url = format!("https://api.github.com/repos/{REPO}/releases/latest");
-    let res = reqwest::Client::new()
-        .get(&url)
-        .header("Accept", "application/vnd.github+json")
-        .header("User-Agent", "codescry-update-check")
-        .timeout(std::time::Duration::from_secs(8))
-        .send()
-        .await
-        .map_err(|e| format!("update check failed: {e}"))?;
-    if !res.status().is_success() {
-        return Err(format!("update check failed: HTTP {}", res.status().as_u16()));
-    }
-    let v: serde_json::Value = res.json().await.map_err(|e| format!("update check failed: {e}"))?;
-    let tag = match v.get("tag_name").and_then(|t| t.as_str()) {
-        Some(t) => t.to_string(),
-        None => return Ok(None),
-    };
-    let page = v
-        .get("html_url")
-        .and_then(|u| u.as_str())
-        .filter(|u| is_release_url(u))
-        .map(|u| u.to_string())
-        .unwrap_or_else(|| release_page(&tag));
-    let notes = v
-        .get("body")
-        .and_then(|b| b.as_str())
-        .map(|b| b.trim().chars().take(400).collect::<String>())
-        .filter(|b| !b.is_empty());
-    Ok(Some((tag, page, notes)))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
+    // "Is this version newer" is no longer decided here — the signed manifest
+    // says so — and `version_gap` is covered in `registry`, where it lives.
     #[test]
     fn only_release_urls_are_openable() {
-        assert!(is_release_url("https://github.com/makr07-sec/codescry/releases/tag/v0.2.0"));
+        assert!(is_release_url(DOWNLOAD_PAGE));
         assert!(!is_release_url("https://evil.example/releases"));
-        assert!(!is_release_url("https://github.com/other/repo/releases/tag/v1"));
-    }
-
-    #[test]
-    fn newer_tag_counts_as_available() {
-        assert_ne!(version_gap("0.1.0", "v0.2.0").0, "current");
-        assert_eq!(version_gap("0.2.0", "v0.2.0").0, "current");
-        assert_eq!(version_gap("0.3.0", "v0.2.0").0, "current");
+        assert!(!is_release_url("https://github.com/makr07-sec/codescry/releases/tag/v1"));
+        // A prefix match would let an attacker register a lookalike path; the
+        // check is deliberately an exact comparison.
+        assert!(!is_release_url("https://codescry.app/#getsomething-else"));
     }
 }

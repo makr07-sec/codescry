@@ -25,7 +25,7 @@ async function stubProbes(page: Page, plan: Plan): Promise<void> {
 }
 
 const ALL_OK: Plan = {
-  "api.github.com": {},
+  "dl.codescry.app": {},
   "ollama.com": {},
   "registry.npmjs.org": {},
   "pypi.org": {},
