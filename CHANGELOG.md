@@ -1,3 +1,28 @@
+# [1.1.0](https://github.com/makr07-sec/codescry/compare/v1.0.0...v1.1.0) (2026-09-18)
+
+
+### Bug Fixes
+
+* **ci:** run the tauri CLI from the repo root ([6573dca](https://github.com/makr07-sec/codescry/commit/6573dca3b7ed1946a26c5ceba2040d811939fd9c))
+* **ci:** stop npm reading "run" as the tauri script name ([6206c50](https://github.com/makr07-sec/codescry/commit/6206c50496248837ba80e15c67a176bc9f12d46c))
+* **deps:** clear the high and critical advisory backlog ([2a69ffb](https://github.com/makr07-sec/codescry/commit/2a69ffbf4fa5641dab7b92e5371589453766556f))
+* **desktop:** enable the protocol-asset feature cargo test requires ([2cc9d6a](https://github.com/makr07-sec/codescry/commit/2cc9d6a5f1759f5dad9657cade0fd11e2afe6c63))
+* **model:** treat an unverified download as a failed pull ([e6586ad](https://github.com/makr07-sec/codescry/commit/e6586ad24cacb168a4c50c3606039c0234ae932b))
+* **release:** cut the GitHub Release as a draft ([b9af8a5](https://github.com/makr07-sec/codescry/commit/b9af8a58002ac6befe735583ca94364ee87aa512))
+* **store:** collect query results before the statement is dropped ([d506072](https://github.com/makr07-sec/codescry/commit/d506072d43945074ba2fbd183aadab3dfee675fe))
+
+
+### Features
+
+* **a11y:** make every screen keyboard- and screen-reader-usable ([0b92c7b](https://github.com/makr07-sec/codescry/commit/0b92c7b97658dd5526bda87776376431e3355934)), closes [hi#contrast](https://github.com/hi/issues/contrast)
+* **admin:** add the website's admin console ([d7ae47e](https://github.com/makr07-sec/codescry/commit/d7ae47e74327ad048aafc7373e15570c92ea5493))
+* **app:** confine filesystem access to the chosen projects folder ([f928895](https://github.com/makr07-sec/codescry/commit/f928895d8f28c5d1df98e6122efd4dbed03f12c9))
+* **app:** write uncaught frontend errors to a local log ([7bd09e6](https://github.com/makr07-sec/codescry/commit/7bd09e67a5f0a1fc4dfc168847da25c3fd1034fa))
+* **desktop:** check for a newer release and show what changed ([c129c17](https://github.com/makr07-sec/codescry/commit/c129c178cab7ccee534502f84083e8cf6f1f7ace))
+* **release:** serve downloads and docs off the private repo ([095920c](https://github.com/makr07-sec/codescry/commit/095920cc4ea5d79ec2a08db13d2e7c78fc6a1e1e)), closes [codescry.app/#get](https://github.com/makr07-sec/codescry/issues/get)
+* **settings:** add local data reset, preview flags and download detail ([dcb2ace](https://github.com/makr07-sec/codescry/commit/dcb2ace939f3e1c240efcc294e26f6960581e993))
+* **site:** add status, contact and legal pages to codescry.app ([35fbb91](https://github.com/makr07-sec/codescry/commit/35fbb91c18ff847132a7ed99a9a4b186d391d096))
+
 # 1.0.0 (2026-07-06)
 
 
