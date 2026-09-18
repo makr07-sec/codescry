@@ -68,12 +68,17 @@ When either is set, the axis reports "offline" and no request is made.
 
 ### 2. Update check
 
-Once per launch, Codescry asks GitHub whether a newer release of Codescry
-exists. It sends no data about you or your projects — it is an ordinary,
-unauthenticated read of the public releases endpoint for
-`github.com/makr07-sec/codescry`, which exposes your IP address to GitHub.
-Codescry never downloads or installs an update on its own; the notification
-links to the release page and you go get it yourself.
+Once per launch, Codescry fetches one file — `https://dl.codescry.app/latest.json`
+— to see whether a newer version exists. It sends no data about you or your
+projects: it is an ordinary, unauthenticated GET of a static file, and what it
+reveals is what any web request reveals, namely your IP address and the fact
+that a Codescry install checked for updates, to Cloudflare (the download host —
+see [the website's processors](#the-websites-processors)).
+
+The manifest is signed, and Codescry verifies that signature before believing a
+word of it. Codescry never downloads or installs an update on its own; the
+notification links to the download page on codescry.app and you go get it
+yourself. There is no second request and no fallback to any other host.
 
 Disabled by: **"Go fully offline"**.
 
@@ -271,12 +276,17 @@ no backend of ours. It cannot, because it holds no data outside your own disk
 and never sends any to us: there is no data of yours for anyone to process on
 our behalf, and no contract by which they could.
 
-The public package registries and GitHub releases endpoint described in
+The public package registries described in
 [What leaves your machine](#what-leaves-your-machine) are **not** processors.
 Your machine contacts them directly, we are not a party to the request, and
 nothing of ours transits them — each is an independent controller of its own
 server logs. The local model engine (Ollama) is not a processor either: it runs
 on your computer over loopback.
+
+The update check is the one exception worth naming: it goes to a host we do
+operate, `dl.codescry.app`, so Cloudflare appears in the table below. Even
+there, nothing of yours is processed — the app reads a static file and sends
+nothing but the request itself.
 
 Everything below therefore concerns **codescry.app, the website, only**.
 
@@ -286,7 +296,7 @@ Everything below therefore concerns **codescry.app, the website, only**.
 | --- | --- | --- | --- | --- |
 | Plausible Insights OÜ | Visitor analytics, home page only | Page-view and outbound-click events: URL, referrer, browser/OS/device class, country, and the visitor's IP — discarded after being hashed | EU: company in Estonia, servers in Germany | [plausible.io/dpa](https://plausible.io/dpa) |
 | HelveticLabs | SSO identity provider for `/admin` | The operator's HelveticLabs account id, email address and display name, returned to us at sign-in — plus the fact that a sign-in for Codescry occurred | HelveticLabs infrastructure (`helveticlabs.org`, `api.helveticlabs.org`) | First-party — see below |
-| GitHub, Inc. (GitHub Pages) | Static hosting + CDN for the site | Every HTTP request for a page or asset: visitor IP, user agent, requested path, timestamp — as host request logs | United States and GitHub's global CDN edge, under SCCs for EU/UK transfers | [GitHub Data Protection Agreement](https://docs.github.com/en/site-policy/privacy-policies/github-data-protection-agreement) |
+| Cloudflare, Inc. (Pages + R2) | Static hosting + CDN for `codescry.app`, and the download host `dl.codescry.app` | Every HTTP request for a page, asset or installer: visitor IP, user agent, requested path, timestamp — as host request logs | United States and Cloudflare's global edge, under SCCs for EU/UK transfers | [Cloudflare Data Processing Addendum](https://www.cloudflare.com/cloudflare-customer-dpa/) |
 
 **Plausible.** Loaded only on the site's home page, only when the site is built
 with `VITE_ANALYTICS_DOMAIN` set, and never when the visitor has Do Not Track or
@@ -306,13 +316,22 @@ consequences worth stating plainly: a visitor who never signs in never touches
 it, and if HelveticLabs SSO is ever operated by a separate legal entity, a DPA
 must be executed and linked in this table before that happens.
 
-**GitHub Pages.** The site is a folder of static files; GitHub serves them. It
-sees the same request metadata any web host sees, keeps it as operational logs,
-and gets nothing else — the site sends it no events and stores no user data
-there. The GitHub DPA applies through the GitHub Terms of Service; EU/UK
-transfers rely on its Standard Contractual Clauses. GitHub is also where release
-binaries are downloaded from, but that is your browser or the app talking to
-GitHub directly, not us processing anything.
+**Cloudflare.** Two roles, one provider. The site is a folder of static files
+served by Cloudflare Pages, and the installers live in a Cloudflare R2 bucket
+behind `dl.codescry.app`. Cloudflare sees the same request metadata any web host
+or CDN sees, keeps it as operational logs, and gets nothing else — neither the
+site nor the download host sends it events, and no user data is stored there.
+The Cloudflare DPA applies through its customer terms; EU/UK transfers rely on
+its Standard Contractual Clauses.
+
+Downloading an installer, and the app's own once-per-launch update check, both
+reach `dl.codescry.app`. That request carries no data about you or your projects
+beyond what any HTTP request carries — see
+[Update check](#2-update-check) for exactly what the app sends.
+
+The project's source repository is private and hosted on GitHub, but visitors
+never touch it: nothing on the website is served from GitHub, and the app
+contacts it not at all.
 
 ### The admin backend is not a processor
 

@@ -134,11 +134,18 @@
 
             <h3 class="legal-h3">2 · Update check</h3>
             <p class="legal-p">
-              Once per launch, Codescry asks GitHub whether a newer release of Codescry exists. It
-              sends no data about you or your projects — it is an ordinary, unauthenticated read of
-              the public releases endpoint for <span class="mono">github.com/makr07-sec/codescry</span>,
-              which exposes your IP address to GitHub. Codescry never downloads or installs an update
-              on its own; the notification links to the release page and you go get it yourself.
+              Once per launch, Codescry fetches one file —
+              <span class="mono">https://dl.codescry.app/latest.json</span> — to see whether a newer
+              version exists. It sends no data about you or your projects: it is an ordinary,
+              unauthenticated GET of a static file, and what it reveals is what any web request
+              reveals, namely your IP address and the fact that a Codescry install checked for
+              updates, to Cloudflare (the download host).
+            </p>
+            <p class="legal-p">
+              The manifest is signed, and Codescry verifies that signature before believing a word of
+              it. Codescry never downloads or installs an update on its own; the notification links to
+              the download page on codescry.app and you go get it yourself. There is no second request
+              and no fallback to any other host.
             </p>
             <p class="legal-note mono">▸ Disabled by “Go fully offline”.</p>
 
@@ -386,10 +393,16 @@
               The Codescry application engages no processor of any kind — no analytics vendor, no
               crash reporter, no hosting provider, no identity provider, no backend of ours. It
               cannot: it holds no data outside your own disk and never sends any to us, so there is
-              nothing for anyone to process on our behalf. The package registries and the GitHub
-              releases endpoint above are <b>not</b> processors either — your machine contacts them
-              directly, we are not a party to the request, and each is an independent controller of
-              its own logs. Nor is the local model engine, which runs on your computer.
+              nothing for anyone to process on our behalf. The package registries above are
+              <b>not</b> processors either — your machine contacts them directly, we are not a party
+              to the request, and each is an independent controller of its own logs. Nor is the local
+              model engine, which runs on your computer.
+            </p>
+            <p class="legal-p">
+              The update check is the one exception worth naming: it goes to a host we do operate,
+              <span class="mono">dl.codescry.app</span>, so Cloudflare appears in the table below.
+              Even there, nothing of yours is processed — the app reads a static file and sends
+              nothing but the request itself.
             </p>
             <p class="legal-p">
               Everything below therefore concerns <b class="teal-t">codescry.app</b>, the website,
@@ -416,11 +429,11 @@
                     <td>First-party — none needed, see below</td>
                   </tr>
                   <tr>
-                    <td>GitHub, Inc. (GitHub Pages)</td>
-                    <td>Static hosting + CDN for this site</td>
-                    <td>Every request for a page or asset: visitor IP, user agent, path, timestamp — as host request logs</td>
-                    <td>United States and GitHub’s global CDN edge, under SCCs for EU/UK transfers</td>
-                    <td><a href="https://docs.github.com/en/site-policy/privacy-policies/github-data-protection-agreement" class="legal-link">GitHub DPA</a></td>
+                    <td>Cloudflare, Inc. (Pages + R2)</td>
+                    <td>Static hosting + CDN for this site, and the download host dl.codescry.app</td>
+                    <td>Every request for a page, asset or installer: visitor IP, user agent, path, timestamp — as host request logs</td>
+                    <td>United States and Cloudflare’s global edge, under SCCs for EU/UK transfers</td>
+                    <td><a href="https://www.cloudflare.com/cloudflare-customer-dpa/" class="legal-link">Cloudflare DPA</a></td>
                   </tr>
                 </tbody>
               </table>
@@ -442,11 +455,14 @@
                 be in place, and listed here, first.
               </li>
               <li>
-                <b>GitHub Pages.</b> This site is a folder of static files and GitHub serves them. It
-                sees the request metadata any web host sees, keeps it as operational logs, and gets
-                nothing else — the site sends it no events and stores no user data there. Release
-                binaries also come from GitHub, but that is your browser or the app talking to GitHub
-                directly, not us processing anything.
+                <b>Cloudflare.</b> Two roles, one provider. This site is a folder of static files
+                served by Cloudflare Pages, and the installers live in a Cloudflare R2 bucket behind
+                dl.codescry.app. Cloudflare sees the request metadata any web host or CDN sees, keeps
+                it as operational logs, and gets nothing else — neither the site nor the download host
+                sends it events, and no user data is stored there. Downloading an installer and the
+                app’s once-per-launch update check both reach dl.codescry.app. The source repository
+                is private and hosted on GitHub, but visitors never touch it: nothing here is served
+                from GitHub, and the app contacts it not at all.
               </li>
               <li>
                 <b>The admin backend is not a processor.</b> The API behind /admin is our own software
