@@ -28,6 +28,9 @@
   --opt-wash: rgba(124, 139, 166, 0.12);
   --good-wash: rgba(43, 182, 115, 0.12);
   --shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.65);
+  /* Focus ring sits in the page gutter (outline-offset), so it needs contrast
+     against the surface behind a control, not against the control itself. */
+  --focus: #5eead4;
   --ctl-h: 32px;
   --font-ui: "Space Grotesk", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
@@ -57,6 +60,7 @@
   --opt-wash: rgba(91, 107, 134, 0.12);
   --good-wash: rgba(31, 157, 107, 0.12);
   --shadow: 0 18px 50px -18px rgba(16, 18, 24, 0.2);
+  --focus: #0b6d78;
 }
 
 :root[data-density="compact"] { --ctl-h: 28px; }
@@ -85,10 +89,34 @@ body {
 button { font-family: inherit; }
 input, textarea, select { font-family: inherit; color: var(--tx); }
 
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+
+/* Text that only a screen reader reads. Carries the severity words in cells
+   with no room for them (see components/ui.tsx). */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    /* without this, infinite loops keep re-running thousands of times a second */
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ---------- shell ---------- */
@@ -144,7 +172,10 @@ input, textarea, select { font-family: inherit; color: var(--tx); }
   border: 1px solid var(--line); border-radius: 8px; padding: 0 11px; color: var(--tx3);
   font-size: 12px; width: 220px; height: var(--ctl-h); position: relative;
 }
-.topsearch input { background: none; border: none; outline: none; width: 100%; font-size: 12px; }
+.topsearch input { background: none; border: none; width: 100%; font-size: 12px; }
+/* The input sits flush inside its shell, so the ring goes on the shell. */
+.topsearch:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-wash); }
+.topsearch input:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
 .statuspill { display: flex; align-items: center; gap: 8px; background: var(--s2); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; font-size: 12px; color: var(--tx2); cursor: pointer; white-space: nowrap; }
 .statuspill.live { border-color: var(--accent); color: var(--accent); }
 
@@ -159,7 +190,7 @@ input, textarea, select { font-family: inherit; color: var(--tx); }
 .btn {
   font-size: 13px; font-weight: 600; border-radius: 8px; padding: 0 15px; height: var(--ctl-h);
   cursor: pointer; border: 1px solid transparent; display: inline-flex; align-items: center;
-  gap: 8px; transition: 0.14s; white-space: nowrap;
+  gap: 8px; transition: 0.14s; white-space: nowrap; text-decoration: none;
 }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .btn.pri { background: var(--accent); color: var(--on-accent); }
@@ -220,6 +251,15 @@ table.dt th {
   text-transform: uppercase; color: var(--tx3); font-weight: 600; padding: 10px 12px;
   border-bottom: 1px solid var(--line); cursor: pointer; user-select: none; position: sticky; top: 0; background: var(--s1); z-index: 1;
 }
+table.dt th.sortable { padding: 0; }
+table.dt th.sortable > button {
+  display: flex; align-items: center; gap: 5px; width: 100%; padding: 10px 12px;
+  background: none; border: none; font: inherit; color: inherit; letter-spacing: inherit;
+  text-transform: inherit; cursor: pointer; text-align: left;
+}
+table.dt th.sortable > button:hover { color: var(--tx2); }
+table.dt th[aria-sort="ascending"] > button::after { content: "▲"; font-size: 7px; }
+table.dt th[aria-sort="descending"] > button::after { content: "▼"; font-size: 7px; }
 table.dt td { padding: 11px 12px; border-bottom: 1px solid var(--line2); color: var(--tx2); vertical-align: middle; }
 table.dt tbody tr { cursor: pointer; }
 table.dt tbody tr:hover { background: var(--s2); }
@@ -247,22 +287,32 @@ table.dt tbody tr:last-child td { border-bottom: none; }
   color: var(--tx2); cursor: pointer; font-size: 13px; transition: 0.12s; border: none;
   background: none; width: 100%; text-align: left;
 }
-.axnav:hover, .axnav.on { background: var(--s2); color: var(--tx); }
+.axnav:hover, .axnav.on, .axnav[aria-checked="true"] { background: var(--s2); color: var(--tx); }
+.axnav[aria-checked="true"] { box-shadow: inset 2px 0 0 var(--accent); }
 .axnav .axn { margin-left: auto; font-family: var(--font-mono); font-size: 10px; color: var(--tx3); }
 
 /* ---------- heatmap ---------- */
 
 .hcol { color: var(--tx3); text-align: center; padding-bottom: 4px; font-family: var(--font-mono); font-size: 10px; }
-.hrow { color: var(--tx2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.hrow {
+  color: var(--tx2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  cursor: pointer; background: none; border: none; padding: 0; text-align: left; font-family: inherit; width: 100%;
+}
 .hrow:hover { color: var(--tx); }
+.hrow[disabled] { cursor: default; }
 .hc { height: 30px; border-radius: 6px; display: grid; place-items: center; color: var(--on-accent); font-weight: 600; font-size: 11px; cursor: pointer; border: none; font-family: var(--font-mono); }
-.hc.clean { background: transparent; border: 1px solid var(--line); }
+.hc { gap: 3px; }
+.hc .hglyph { font-size: 9px; }
+.hc.clean { background: transparent; border: 1px solid var(--line); color: var(--tx3); }
 .hc.not-run { background: repeating-linear-gradient(45deg, var(--s2) 0 6px, transparent 6px 12px); border: 1px solid var(--line2); }
 .hc.error { background: repeating-linear-gradient(45deg, var(--crit-wash) 0 6px, transparent 6px 12px); border: 1px solid var(--line); }
 
 /* ---------- rows (priority, queue, attention) ---------- */
 
 .prow { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line2); font-size: 13px; }
+/* Timeline rows are <button> so Enter *and* Space work; strip the UA chrome. */
+button.prow { width: 100%; background: none; border: none; border-top: 1px solid var(--line2); color: var(--tx); font-family: inherit; text-align: left; }
+button.prow:first-of-type { border-top: none; }
 .prow:first-child { border-top: none; }
 .prow:hover { background: var(--s2); }
 .rank { font-family: var(--font-mono); font-size: 13px; color: var(--tx3); width: 18px; flex: none; }
@@ -281,13 +331,28 @@ table.dt tbody tr:last-child td { border-bottom: none; }
 .qrow { display: flex; align-items: center; gap: 12px; padding: 11px 16px; border-top: 1px solid var(--line2); font-size: 13px; }
 .qrow:first-child { border-top: none; }
 
-.pcard { background: var(--s1); border: 1px solid var(--line); border-radius: 11px; padding: 14px; cursor: pointer; transition: 0.14s; }
+.pcard {
+  background: var(--s1); border: 1px solid var(--line); border-radius: 11px; padding: 14px;
+  cursor: pointer; transition: 0.14s;
+  display: block; width: 100%; text-align: left; color: var(--tx); font-family: inherit; font-size: inherit;
+}
 .pcard:hover { border-color: var(--tx3); transform: translateY(-2px); }
 .pctop { display: flex; justify-content: space-between; align-items: center; }
 .ptype { font-family: var(--font-mono); font-size: 10.5px; color: var(--tx2); }
 .hs { font-family: var(--font-mono); font-size: 18px; font-weight: 600; }
 .pcname { font-weight: 600; margin-top: 10px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pcsev { display: flex; gap: 12px; margin-top: 8px; font-family: var(--font-mono); font-size: 11px; }
+
+/* critical · suggested · optional, each with its own glyph so the level does
+   not depend on the color (WCAG 1.4.1). */
+.sevcounts { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 12px; }
+.sevcount { display: inline-flex; align-items: baseline; gap: 3px; }
+.sevcount .sevword { font-family: var(--font-ui); font-size: 12px; margin-left: 2px; }
+.sevcount.sv-crit { color: var(--crit); }
+.sevcount.sv-sugg { color: var(--sugg-text); }
+.sevcount.sv-opt { color: var(--opt); }
+.sevcount.zero { color: var(--tx3); }
+.sevdot { display: inline-flex; align-items: center; gap: 6px; }
 
 /* ---------- progress ---------- */
 
@@ -316,12 +381,18 @@ table.dt tbody tr:last-child td { border-bottom: none; }
 .flab { display: block; font-size: 12px; font-weight: 500; color: var(--tx2); margin-bottom: 7px; }
 .tinput {
   background: var(--s2); border: 1px solid var(--line); border-radius: 8px; height: var(--ctl-h);
-  padding: 0 11px; font-size: 13px; width: 100%; outline: none;
+  padding: 0 11px; font-size: 13px; width: 100%;
 }
+/* `outline: none` used to live here and silently beat the :focus-visible rule
+   at the top of the file (same specificity, later in the file) — every text
+   input and select in the app had no focus ring. The border tint is the
+   pointer-focus affordance; the outline is the keyboard one. */
 .tinput:focus { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-wash); }
+.tinput:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .taginput { display: flex; flex-wrap: wrap; gap: 7px; background: var(--s2); border: 1px solid var(--line); border-radius: 8px; padding: 9px; }
-.taginput input { background: none; border: none; outline: none; font-size: 12px; min-width: 90px; flex: 1; }
+.taginput input { background: none; border: none; font-size: 12px; min-width: 90px; flex: 1; }
+.taginput:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-wash); }
 .tag { background: var(--accent-wash); border: 1px solid var(--accent); color: var(--accent); border-radius: 6px; padding: 3px 9px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
 .tag button { background: none; border: none; color: inherit; cursor: pointer; padding: 0; font-size: 12px; }
 .sugchip { background: var(--s2); border: 1px solid var(--line); color: var(--tx2); border-radius: 6px; padding: 5px 11px; font-size: 12px; cursor: pointer; }
@@ -349,12 +420,14 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 
 .empty-block { text-align: center; padding: 48px 24px; }
 .empty-block .eicon { width: 46px; height: 46px; border-radius: 12px; background: var(--s2); border: 1px solid var(--line); display: grid; place-items: center; margin: 0 auto 12px; font-size: 20px; color: var(--tx2); }
-.empty-block h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+.empty-block .etitle { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
 .empty-block p { color: var(--tx2); font-size: 13px; margin: 0 auto 14px; max-width: 400px; }
 
 .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.6); display: grid; place-items: center; z-index: 90; }
 .modal { background: var(--s1); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); width: min(560px, calc(100vw - 48px)); max-height: 84vh; overflow-y: auto; }
 .modal .mhead { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--line2); font-weight: 600; font-size: 15px; }
+.modal .mtitle { margin: 0; font-size: 15px; font-weight: 600; }
+.modal:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .modal .mbody { padding: 20px; }
 .modal .mfoot { display: flex; justify-content: flex-end; gap: 10px; padding: 14px 20px; border-top: 1px solid var(--line2); }
 
@@ -377,7 +450,7 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 
 .seg { display: inline-flex; background: var(--s2); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .seg button { background: none; border: none; padding: 7px 13px; font-size: 12px; color: var(--tx2); cursor: pointer; }
-.seg button.on { background: var(--accent-wash); color: var(--accent); }
+.seg button.on, .seg button[aria-checked="true"] { background: var(--accent-wash); color: var(--accent); }
 .seg button + button { border-left: 1px solid var(--line); }
 
 .statgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
@@ -388,3 +461,32 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 @media (max-width: 1100px) {
   .statgrid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ---------- reduced motion: instant states ---------- */
+/* Looping decoration is switched off and replaced by the static state it
+   animates around, so nothing is left ticking at 0.01ms. */
+
+@media (prefers-reduced-motion: reduce) {
+  /* skeleton / model-load shimmer -> flat placeholder block */
+  .shimmer {
+    animation: none !important;
+    background: var(--line);
+    background-size: auto;
+  }
+  /* live-run pulse dot -> steady, fully opaque dot */
+  .pulse { animation: none !important; opacity: 1; }
+  /* determinate bars jump straight to the new width */
+  .progress-track > div { transition: none !important; }
+  /* hover feedback stays, the lift does not */
+  .pcard:hover { transform: none; }
+}
+
+/* ---------- accessibility helpers ---------- */
+
+/* Primary cell control in a click-through table row. The row keeps its pointer
+   shortcut; this is the tab stop, so it must not look like a button. */
+.rowlink {
+  background: none; border: none; padding: 0; font: inherit; color: inherit;
+  cursor: pointer; text-align: left;
+}
+.rowlink:hover { color: var(--accent); }

@@ -1,0 +1,94 @@
+name: Site (codescry.app)
+
+# Builds the landing entry (frontend/landing.html) as a standalone static site
+# and publishes it to Cloudflare Pages on the codescry.app custom domain.
+#
+# Pull requests build + verify only; nothing deploys off main.
+#
+# Cloudflare rather than GitHub Pages because this repo is private and stays
+# private (docs/DEPLOYMENT.md -> "Public site + download host"): Pages on a
+# private repo needs a paid GitHub plan, and Cloudflare Pages does not care
+# about repo visibility — wrangler uploads the built directory, so Cloudflare
+# never needs access to the source at all.
+#
+# One-time setup:
+#   secrets  CLOUDFLARE_API_TOKEN  (scope: Account -> Cloudflare Pages -> Edit)
+#            CLOUDFLARE_ACCOUNT_ID
+#   project  "codescry" created once (Workers & Pages -> Create -> Pages ->
+#            Direct Upload), then Custom domains -> add codescry.app + www.
+# The emitted CNAME file is a GitHub Pages artifact; Cloudflare ignores it.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/landing.html"
+      - "frontend/src/landing/**"
+      - "frontend/public/**"
+      - "frontend/scripts/check-site-assets.mjs"
+      - "frontend/vite.site.config.ts"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "CHANGELOG.md"
+      - "docs/REQUIREMENTS.md"
+      - "docs/USER_GUIDE.md"
+      - "LICENSE"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "frontend/landing.html"
+      - "frontend/src/landing/**"
+      - "frontend/public/**"
+      - "frontend/scripts/check-site-assets.mjs"
+      - "frontend/vite.site.config.ts"
+      - "frontend/package.json"
+      - "frontend/package-lock.json"
+      - "CHANGELOG.md"
+      - "docs/REQUIREMENTS.md"
+      - "docs/USER_GUIDE.md"
+      - "LICENSE"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Never let two deploys race; let an in-flight one finish rather than
+# cancelling it mid-publish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Build + deploy landing site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      # build:site runs vite.site.config.ts (base "/", landing entry only,
+      # landing.html -> index.html, CNAME + LICENSE.txt + the repo-served docs
+      # emitted) and then check-site-assets.mjs, which fails the build if any
+      # referenced root-absolute path is missing from dist-site/.
+      - run: npm run build:site
+        working-directory: frontend
+        env:
+          VITE_DOWNLOAD_URL_WINDOWS: ${{ vars.DOWNLOAD_URL_WINDOWS }}
+          VITE_DOWNLOAD_URL_LINUX: ${{ vars.DOWNLOAD_URL_LINUX }}
+          VITE_DOWNLOAD_URL_MACOS: ${{ vars.DOWNLOAD_URL_MACOS }}
+
+      # --branch=main is what makes this the *production* deployment; any other
+      # value publishes a preview URL instead and leaves codescry.app untouched.
+      - name: Deploy to Cloudflare Pages
+        if: github.event_name != 'pull_request'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy frontend/dist-site --project-name=codescry --branch=main

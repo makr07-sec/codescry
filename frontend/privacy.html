@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy — Codescry</title>
+    <meta
+      name="description"
+      content="The Codescry app collects nothing: no accounts, no telemetry, no code upload. The only outbound requests are opt-in registry version checks and a launch update check, both disabled by Go fully offline."
+    />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/appicon-192.png" />
+    <meta property="og:title" content="Privacy — Codescry" />
+    <meta property="og:description" content="The app collects no data: no telemetry, no accounts. Everything stays on your machine." />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content="https://codescry.app/privacy" />
+    <meta property="og:image" content="https://codescry.app/appicon-512.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Privacy — Codescry" />
+    <meta name="twitter:description" content="The app collects no data: no telemetry, no accounts. Everything stays on your machine." />
+    <meta name="twitter:image" content="https://codescry.app/appicon-512.png" />
+    <link rel="canonical" href="https://codescry.app/privacy" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="content">
+      <nav class="top solid" id="topnav">
+        <div class="wrap navrow">
+          <a href="/" class="wm"><span class="mk" aria-hidden="true"></span>CODESCRY</a>
+          <div class="navlinks">
+            <a href="/#modules">Modules</a>
+            <a href="/#axes">Analysis</a>
+            <a href="/#how">Method</a>
+            <a href="/#privacy">Privacy</a>
+            <a href="/#get">Download</a>
+            <a href="/#faq">FAQ</a>
+            <a href="/status">Status</a>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <a href="/#get" class="btn-dl">↓ Get it</a>
+            <button class="navtoggle" data-menu-toggle aria-label="Menu">≡</button>
+          </div>
+        </div>
+      </nav>
+
+      <main class="legal">
+        <div class="wrap">
+          <span class="eyebrow">Legal</span>
+          <h1 class="disp legal-h">PRIVACY<br />POLICY.</h1>
+          <p class="legal-meta mono">
+            LAST UPDATED 2026-09-11 · APPLIES TO ALL DESKTOP BUILDS (WINDOWS · MACOS · LINUX) AND TO
+            CODESCRY.APP
+          </p>
+
+          <p class="legal-lede">
+            The Codescry app collects nothing. There is no account, no sign-in, no analytics, no crash
+            reporting, no phone-home, and no server we operate that your data reaches. Every project
+            we scan, every finding we produce, every screenshot you attach and every word of your
+            “About Me” profile stays in a folder on your own disk.
+          </p>
+          <p class="legal-lede legal-lede-2">
+            We are not in a position to see your data even if we wanted to. There is nowhere for it
+            to arrive.
+          </p>
+
+          <section class="legal-sec">
+            <span class="idx">(01)</span>
+            <h2 class="disp legal-h2">WHAT WE COLLECT</h2>
+            <p class="legal-answer disp">Nothing.</p>
+            <ul class="legal-list">
+              <li><b>No accounts.</b> Nothing to sign up for, no email required, no license key.</li>
+              <li>
+                <b>No telemetry.</b> No usage analytics, no event tracking, no crash or error
+                reporting, no “anonymous statistics”, no A/B experiments — in the app. The website
+                counts visits; see <b>(05)</b>.
+              </li>
+              <li><b>No advertising, no profiling, no cookies</b>, in the app or on this site.</li>
+              <li>
+                <b>No code upload.</b> Your source code is read from disk, analysed on your machine,
+                and never transmitted anywhere.
+              </li>
+            </ul>
+            <p class="legal-p">
+              Because we collect no personal data, there is nothing to sell, share, breach, or hand
+              over in response to a request — and no data-subject request to answer, since we hold no
+              record that you exist.
+            </p>
+          </section>
+
+          <section class="legal-sec">
+            <span class="idx">(02)</span>
+            <h2 class="disp legal-h2">WHAT LEAVES YOUR MACHINE</h2>
+            <p class="legal-p">
+              Codescry makes exactly two kinds of outbound request, both optional, both clearly
+              labelled in the app, and both switched off completely by the
+              <b class="teal-t">“Go fully offline”</b> setting (Settings → Data &amp; privacy).
+            </p>
+
+            <h3 class="legal-h3">1 · Registry version checks (Outdated-tech axis)</h3>
+            <p class="legal-p">
+              To tell you a dependency is behind, Codescry asks the public package registry what the
+              latest published version is:
+            </p>
+            <div class="legal-tablewrap">
+              <table class="legal-table mono">
+                <thead>
+                  <tr><th>Ecosystem</th><th>Endpoint contacted</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>npm</td><td>https://registry.npmjs.org/&lt;package&gt;/latest</td></tr>
+                  <tr><td>PyPI</td><td>https://pypi.org/pypi/&lt;package&gt;/json</td></tr>
+                  <tr><td>NuGet</td><td>https://api.nuget.org/v3-flatcontainer/&lt;package&gt;/index.json</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="legal-p">
+              <b>What is sent:</b> the package name only, as part of the URL. Nothing else — no
+              project name, no file path, no machine identifier, no account, no version of yours.
+              Your <i>installed</i> version never leaves the machine: Codescry downloads the
+              registry’s latest version and does the comparison locally.
+            </p>
+            <p class="legal-p">
+              <b>What this still reveals:</b> these are third-party services we do not operate, and
+              like any web request the call exposes your IP address and the fact that someone looked
+              up that package, to npm, the Python Software Foundation, or Microsoft respectively.
+              Their privacy policies govern what they do with it. The set of package names you look
+              up is itself a weak signal about what you build — if that matters to you, turn the axis
+              off or go fully offline. Codescry requests at most 60 packages per project.
+            </p>
+            <p class="legal-note mono">
+              ▸ Disabled by “Go fully offline”, or by turning the Outdated-tech axis off. When either
+              is set, the axis reports “offline” and no request is made.
+            </p>
+
+            <h3 class="legal-h3">2 · Update check</h3>
+            <p class="legal-p">
+              Once per launch, Codescry fetches one file —
+              <span class="mono">https://dl.codescry.app/latest.json</span> — to see whether a newer
+              version exists. It sends no data about you or your projects: it is an ordinary,
+              unauthenticated GET of a static file, and what it reveals is what any web request
+              reveals, namely your IP address and the fact that a Codescry install checked for
+              updates, to Cloudflare (the download host).
+            </p>
+            <p class="legal-p">
+              The manifest is signed, and Codescry verifies that signature before believing a word of
+              it. Codescry never downloads or installs an update on its own; the notification links to
+              the download page on codescry.app and you go get it yourself. There is no second request
+              and no fallback to any other host.
+            </p>
+            <p class="legal-note mono">▸ Disabled by “Go fully offline”.</p>
+
+            <h3 class="legal-h3">Not a network request: the local model</h3>
+            <p class="legal-p">
+              Analysis runs against a language model on your own machine, through a local engine
+              (Ollama) that Codescry talks to at <span class="mono">http://127.0.0.1:11434</span>.
+              That is loopback traffic to your own computer — it does not touch the network and does
+              not leave the device. No prompt, no snippet of your code, and no result is ever sent to
+              a hosted model.
+            </p>
+            <p class="legal-p">
+              One exception worth knowing: <b>downloading a model</b> is a real download. When you
+              pull a model from the Models screen, your local Ollama engine fetches it from its own
+              registry (ollama.com). That transfer is between your machine and Ollama, initiated by
+              you, and carries none of your data — it only sends what is needed to fetch the model
+              you asked for.
+            </p>
+          </section>
+
+          <section class="legal-sec">
+            <span class="idx">(03)</span>
+            <h2 class="disp legal-h2">WHERE YOUR DATA IS STORED</h2>
+            <p class="legal-p">
+              Everything Codescry produces is written to a single local folder — the results path,
+              shown to you in <b>Settings → Data &amp; privacy</b> and openable from there.
+            </p>
+            <p class="legal-p">
+              By default it is the app-data directory for the bundle id
+              <span class="mono">org.helveticlabs.codescry</span>:
+            </p>
+            <div class="legal-tablewrap">
+              <table class="legal-table mono">
+                <thead>
+                  <tr><th>OS</th><th>Exact path</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Windows</td><td>%APPDATA%\org.helveticlabs.codescry<br />C:\Users\&lt;you&gt;\AppData\Roaming\org.helveticlabs.codescry</td></tr>
+                  <tr><td>macOS</td><td>~/Library/Application Support/org.helveticlabs.codescry</td></tr>
+                  <tr><td>Linux</td><td>$XDG_DATA_HOME/org.helveticlabs.codescry<br />default: ~/.local/share/org.helveticlabs.codescry</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="legal-p">
+              Read the resolved path for your machine off the Settings screen rather than
+              transcribing the table. A development build
+              (<span class="mono">npm run tauri:dev</span>) uses the same bundle id, and therefore
+              the same folder, as an installed one.
+            </p>
+            <p class="legal-p">That folder holds:</p>
+            <ul class="legal-list">
+              <li>
+                <b class="mono">codescry.db</b> — a SQLite database with your detected projects, scan
+                history, findings, health scores, dependency-check results, resolve/snooze state,
+                your “About Me” profile, your favourited ideas, and your settings.
+              </li>
+              <li>
+                <b class="mono">codescry.db-wal</b>, <b class="mono">codescry.db-shm</b> — SQLite
+                write-ahead-log sidecars. Part of the database, not scratch files.
+              </li>
+              <li>
+                <b class="mono">screenshots/</b> — copies of any images you attach for the UI axis.
+                Codescry copies them in so a result stays self-contained; the original stays where it
+                was.
+              </li>
+              <li>
+                <b class="mono">logs/</b> — the local crash log
+                (<span class="mono">codescry.log</span>, plus up to three rotated archives). An app
+                with no telemetry has nowhere to report an uncaught error, so it writes one JSON line
+                here instead: the error message, its stack, the screen you were on and the app
+                version. It is written for you to read and never sent anywhere; stack traces can
+                contain file paths.
+              </li>
+            </ul>
+            <p class="legal-p">
+              Codescry stores findings <i>about</i> your code, never the code itself. File paths and
+              file names do appear inside findings and project rows.
+            </p>
+            <p class="legal-p">
+              Nothing is encrypted at rest beyond whatever full-disk encryption your operating system
+              provides — the store is a plain file in your user profile, protected by your OS account
+              like any other document. Nothing is synced, backed up, or uploaded by Codescry.
+            </p>
+
+            <h3 class="legal-h3">Folders the system creates around it</h3>
+            <p class="legal-p">
+              Codescry itself writes only the directory above. The operating system's webview, which
+              renders the app's UI, keeps a cache of its own under the same bundle id, and an
+              uninstaller may leave it behind:
+            </p>
+            <div class="legal-tablewrap">
+              <table class="legal-table mono">
+                <thead>
+                  <tr><th>OS</th><th>Webview data (may exist)</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Windows</td><td>%LOCALAPPDATA%\org.helveticlabs.codescry\EBWebView</td></tr>
+                  <tr><td>macOS</td><td>~/Library/WebKit/org.helveticlabs.codescry<br />~/Library/Caches/org.helveticlabs.codescry<br />~/Library/Saved Application State/org.helveticlabs.codescry.savedState</td></tr>
+                  <tr><td>Linux</td><td>~/.cache/org.helveticlabs.codescry</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="legal-p">
+              Codescry keeps nothing of substance there — it writes no
+              <span class="mono">localStorage</span>, and the one
+              <span class="mono">sessionStorage</span> key it uses
+              (<span class="mono">codescry.ideas</span>, the unsaved idea list) dies with the window.
+              Delete these folders freely; the app rebuilds them.
+            </p>
+            <p class="legal-p">
+              Two further things are <b>not</b> Codescry's to delete, and survive any reset:
+            </p>
+            <ul class="legal-list">
+              <li>
+                <b>The model weights</b>, which belong to Ollama —
+                <span class="mono">%USERPROFILE%\.ollama</span> on Windows,
+                <span class="mono">~/.ollama</span> on macOS and Linux (a Linux service install may
+                use <span class="mono">/usr/share/ollama/.ollama</span>). That is where the gigabytes
+                are.
+              </li>
+              <li>
+                <b>Anything you exported yourself</b> —
+                <span class="mono">codescry-export.json</span>, report Markdown, priority lists —
+                which sit wherever you saved them.
+              </li>
+            </ul>
+          </section>
+
+          <section class="legal-sec">
+            <span class="idx">(04)</span>
+            <h2 class="disp legal-h2">YOUR CONTROL OVER IT</h2>
+            <ul class="legal-list">
+              <li>
+                <b>Go fully offline</b> (Settings → Data &amp; privacy) — stops both outbound
+                requests above. The app remains fully functional; the Outdated-tech axis reports that
+                latest-version data is unavailable.
+              </li>
+              <li>
+                <b>Export all data</b> — writes a single JSON file with your settings, scan root,
+                every report, your profile and your favourited ideas. It is yours; it goes wherever
+                you save it.
+              </li>
+              <li>
+                <b>Clear results &amp; history</b> — deletes every scan, finding, axis result,
+                dependency check and screenshot record from the database, and resets health scores.
+                Your detected projects, profile and settings survive. Note that the image
+                <i>files</i> previously copied into <span class="mono">screenshots/</span> are left
+                on disk; use the full reset below, or delete that folder yourself, if you want them
+                gone.
+              </li>
+              <li>
+                <b>Delete all local data &amp; reset</b> — empties every table in the database
+                <i>and</i> deletes the <span class="mono">screenshots/</span> and
+                <span class="mono">logs/</span> folders, then
+                <span class="mono">VACUUM</span>s the database and truncates its write-ahead log, so
+                the pages those rows occupied stop holding readable content. The app returns to
+                onboarding with default settings, as on a first install. It refuses to run while a
+                scan is in progress — cancel the run first. There is no undo and no server copy, so
+                use <b>Export all data</b> first if you want a record. Your project folders
+                themselves are never touched; Codescry only ever reads them.
+              </li>
+              <li>
+                <b>Delete everything</b> — quit Codescry and delete the results folder above. That is
+                the whole of it. Uninstalling the app leaves that folder behind by design, so your
+                results outlive a reinstall unless you remove it.
+              </li>
+            </ul>
+
+            <h3 class="legal-h3">Removing every trace, per OS</h3>
+            <p class="legal-p">
+              After quitting the app, delete the data directory — and the webview cache from (03), if
+              your uninstaller left one:
+            </p>
+            <div class="legal-tablewrap">
+              <table class="legal-table mono">
+                <thead>
+                  <tr><th>OS</th><th>Command</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>Windows</td><td>Remove-Item -Recurse -Force "$env:APPDATA\org.helveticlabs.codescry"<br />Remove-Item -Recurse -Force "$env:LOCALAPPDATA\org.helveticlabs.codescry"</td></tr>
+                  <tr><td>macOS</td><td>rm -rf ~/Library/Application\ Support/org.helveticlabs.codescry<br />rm -rf ~/Library/WebKit/org.helveticlabs.codescry<br />rm -rf ~/Library/Caches/org.helveticlabs.codescry<br />rm -rf ~/Library/Saved\ Application\ State/org.helveticlabs.codescry.savedState</td></tr>
+                  <tr><td>Linux</td><td>rm -rf ~/.local/share/org.helveticlabs.codescry<br />rm -rf ~/.cache/org.helveticlabs.codescry</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <p class="legal-p">
+              Then uninstall the app the usual way — Windows: Settings → Apps → Installed apps →
+              Codescry; macOS: drag <span class="mono">Codescry.app</span> to the Trash; Linux:
+              <span class="mono">sudo apt remove codescry</span>, or delete the
+              <span class="mono">.AppImage</span> — and, if you want the model weights gone too,
+              <span class="mono">ollama rm &lt;model&gt;</span> followed by uninstalling Ollama.
+              Searching your home directory for
+              <span class="mono">org.helveticlabs.codescry</span> afterwards should turn up nothing
+              but exports you saved yourself.
+            </p>
+          </section>
+
+          <section class="legal-sec">
+            <span class="idx">(05)</span>
+            <h2 class="disp legal-h2">THE WEBSITE</h2>
+            <p class="legal-p">
+              Everything above describes the <b>desktop application</b>, which collects nothing. This
+              website — <b class="teal-t">codescry.app</b> — is a separate thing, and its home page
+              counts visitors.
+            </p>
+            <ul class="legal-list">
+              <li>
+                <b>What it is.</b> Plausible Analytics, loaded on the home page only. It records a
+                page view and clicks on outbound links — the download buttons — so we can tell
+                whether anyone is actually downloading Codescry.
+              </li>
+              <li>
+                <b>No cookies, no identifier.</b> Nothing is written to your browser: no cookie, no
+                localStorage entry, no cross-site ID. Counts are aggregate. We cannot single you out,
+                follow you between sites, or connect a visit to anything you later do in the app.
+              </li>
+              <li>
+                <b>Opt-out is honoured before the request.</b> With Do Not Track or Global Privacy
+                Control set in your browser, the analytics script is never requested at all — that
+                check runs in this site’s own code, not on someone else’s server.
+              </li>
+              <li>
+                <b>The app is untouched.</b> Codescry the application loads no analytics on any
+                screen, ever. This code lives in the website bundle and is not part of the desktop
+                build.
+              </li>
+            </ul>
+            <p class="legal-p">
+              Plausible is a third party operating under its own privacy policy. Like any web request
+              it sees your IP address; it uses that only to derive a daily-rotating hash for counting
+              unique visits and does not store it. It is listed, with what reaches it and its
+              data-processing agreement, under <a href="#processors" class="legal-link">Processors</a>.
+            </p>
+          </section>
+
+          <section class="legal-sec" id="processors">
+            <span class="idx">(06)</span>
+            <h2 class="disp legal-h2">PROCESSORS</h2>
+            <p class="legal-p">
+              A <i>processor</i> is a third party that handles data <b>on our behalf</b>. This is the
+              complete register.
+            </p>
+            <p class="legal-answer disp">The app has none.</p>
+            <p class="legal-p">
+              The Codescry application engages no processor of any kind — no analytics vendor, no
+              crash reporter, no hosting provider, no identity provider, no backend of ours. It
+              cannot: it holds no data outside your own disk and never sends any to us, so there is
+              nothing for anyone to process on our behalf. The package registries above are
+              <b>not</b> processors either — your machine contacts them directly, we are not a party
+              to the request, and each is an independent controller of its own logs. Nor is the local
+              model engine, which runs on your computer.
+            </p>
+            <p class="legal-p">
+              The update check is the one exception worth naming: it goes to a host we do operate,
+              <span class="mono">dl.codescry.app</span>, so Cloudflare appears in the table below.
+              Even there, nothing of yours is processed — the app reads a static file and sends
+              nothing but the request itself.
+            </p>
+            <p class="legal-p">
+              Everything below therefore concerns <b class="teal-t">codescry.app</b>, the website,
+              only.
+            </p>
+            <div class="legal-tablewrap">
+              <table class="legal-table mono">
+                <thead>
+                  <tr><th>Processor</th><th>Role</th><th>What reaches it</th><th>Where processed</th><th>DPA</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>Plausible Insights OÜ</td>
+                    <td>Visitor analytics, home page only</td>
+                    <td>Page-view and outbound-click events: URL, referrer, browser/OS/device class, country, and the visitor IP — discarded after hashing</td>
+                    <td>EU — company in Estonia, servers in Germany</td>
+                    <td><a href="https://plausible.io/dpa" class="legal-link">plausible.io/dpa</a></td>
+                  </tr>
+                  <tr>
+                    <td>HelveticLabs</td>
+                    <td>SSO identity provider for /admin</td>
+                    <td>The operator’s account id, email and display name, returned to us at sign-in — plus the fact a Codescry sign-in happened</td>
+                    <td>HelveticLabs infrastructure (helveticlabs.org, api.helveticlabs.org)</td>
+                    <td>First-party — none needed, see below</td>
+                  </tr>
+                  <tr>
+                    <td>Cloudflare, Inc. (Pages + R2)</td>
+                    <td>Static hosting + CDN for this site, and the download host dl.codescry.app</td>
+                    <td>Every request for a page, asset or installer: visitor IP, user agent, path, timestamp — as host request logs</td>
+                    <td>United States and Cloudflare’s global edge, under SCCs for EU/UK transfers</td>
+                    <td><a href="https://www.cloudflare.com/cloudflare-customer-dpa/" class="legal-link">Cloudflare DPA</a></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <ul class="legal-list">
+              <li>
+                <b>Plausible.</b> Home page only, only on a build configured for analytics, and never
+                for a visitor with Do Not Track or Global Privacy Control set — in that case the
+                script is not even requested, so Plausible receives nothing at all. No cookie, no
+                stored identifier; the IP becomes a daily-rotating hash for unique-visit counting and
+                is not retained. Stored in the EU, so no transfer mechanism applies to this one.
+              </li>
+              <li>
+                <b>HelveticLabs.</b> The sign-in provider for the private admin console, and the only
+                account system anywhere in this project. It is first-party — HelveticLabs publishes
+                Codescry, so the same organisation sits on both sides and there is no third-party
+                transfer and no external DPA to link. A visitor who never signs in never touches it.
+                Were HelveticLabs SSO ever operated by a separate legal entity, a DPA would have to
+                be in place, and listed here, first.
+              </li>
+              <li>
+                <b>Cloudflare.</b> Two roles, one provider. This site is a folder of static files
+                served by Cloudflare Pages, and the installers live in a Cloudflare R2 bucket behind
+                dl.codescry.app. Cloudflare sees the request metadata any web host or CDN sees, keeps
+                it as operational logs, and gets nothing else — neither the site nor the download host
+                sends it events, and no user data is stored there. Downloading an installer and the
+                app’s once-per-launch update check both reach dl.codescry.app. The source repository
+                is private and hosted on GitHub, but visitors never touch it: nothing here is served
+                from GitHub, and the app contacts it not at all.
+              </li>
+              <li>
+                <b>The admin backend is not a processor.</b> The API behind /admin is our own software
+                on our own infrastructure — the controller’s system, not a vendor. Whoever hosts it
+                is a processor for it, and gets added above the moment it runs anywhere but the
+                operator’s own hardware. Payments are not wired up; when a provider is chosen it
+                becomes a processor and joins this table in the same change that enables it.
+              </li>
+            </ul>
+          </section>
+
+          <section class="legal-sec">
+            <span class="idx">(07)</span>
+            <h2 class="disp legal-h2">CHILDREN</h2>
+            <p class="legal-p">
+              Codescry is a developer tool with no accounts. The app collects no personal data at all,
+              and the website’s visitor count identifies nobody, of any age.
+            </p>
+          </section>
+
+          <section class="legal-sec">
+            <span class="idx">(08)</span>
+            <h2 class="disp legal-h2">CHANGES TO THIS POLICY</h2>
+            <p class="legal-p">
+              If this ever changes, it changes here and in the copy shipped with the app, and the
+              “Last updated” date moves. Since we hold no contact details, there is no mailing list
+              to notify — the version in the repository is always the current one.
+            </p>
+          </section>
+
+          <section class="legal-sec">
+            <span class="idx">(09)</span>
+            <h2 class="disp legal-h2">CONTACT</h2>
+            <p class="legal-p">
+              Questions:
+              <a href="mailto:support@codescry.app" class="legal-link mono">support@codescry.app</a>
+              or open an issue at
+              <a href="https://github.com/makr07-sec/codescry/issues" class="legal-link mono">github.com/makr07-sec/codescry/issues</a>.
+            </p>
+            <p class="legal-src mono">
+              ▸ This page mirrors
+              <a href="/PRIVACY.md">PRIVACY.md</a>
+              in the repository, which is the canonical, version-controlled copy.
+            </p>
+          </section>
+        </div>
+      </main>
+
+      <footer class="foot">
+        <div class="wrap">
+          <div class="foot-top">
+            <a href="/" class="wm wm-big"><span class="mk mk-big" aria-hidden="true"></span>CODESCRY</a>
+            <p class="foot-tag">Audit everything you've built. Spark what's next. Entirely on your machine.</p>
+          </div>
+          <div class="foot-cols">
+            <div class="foot-badge mono"><span class="fb-dot" aria-hidden="true"></span>LOCAL · OFFLINE · ON-DEVICE</div>
+            <div class="foot-col"><span class="foot-h mono">PRODUCT</span><a href="/#axes">Analysis</a><a href="/#get">Download</a><a href="https://github.com/makr07-sec/codescry/releases">Changelog</a></div>
+            <div class="foot-col"><span class="foot-h mono">RESOURCES</span><a href="https://github.com/makr07-sec/codescry#readme">Docs</a><a href="https://ollama.com/library">Model info</a><a href="https://github.com/makr07-sec/codescry/releases/latest">Verify builds</a><a href="/status">Status</a></div>
+            <div class="foot-col"><span class="foot-h mono">LEGAL</span><a href="/privacy">Privacy policy</a><a href="/PRIVACY.md">Privacy (PRIVACY.md)</a><a href="/imprint">Imprint / Impressum</a><a href="/LICENSE.txt">License (MIT)</a><a href="/terms">Terms of use</a><a href="https://github.com/makr07-sec/codescry">Community</a></div>
+            <div class="foot-col">
+              <span class="foot-h mono">CONTACT</span>
+              <a href="/contact">Contact</a>
+              <a href="mailto:support@codescry.app" class="foot-mail mono">support@codescry.app</a>
+              <a href="https://github.com/makr07-sec/codescry/issues">Report an issue</a>
+              <span class="foot-fine">No form to a server, no ticket queue — plain email and a public issue tracker.</span>
+            </div>
+          </div>
+          <div class="foot-imprint mono">
+            <span class="fi-h">IMPRINT</span>
+            <span><b>Marvin Krieg</b> — Helveticlabs (sole proprietorship)</span>
+            <span>c/o SwissMailBox 170, 12 Rue Le Corbusier, 1208 Genève, Switzerland</span>
+            <span><a href="mailto:support@codescry.app">support@codescry.app</a></span>
+            <span>Swiss law · courts of Genève</span>
+            <span><a href="/imprint">Full imprint / Impressum</a></span>
+          </div>
+          <div class="foot-bottom mono">
+            <span>codescry.app</span>
+            <span>© 2026 Codescry — a <a href="https://www.helveticlabs.org/" target="_blank" rel="noopener noreferrer">Helveticlabs</a> project · MIT-licensed core</span>
+          </div>
+        </div>
+      </footer>
+
+      <div class="mobmenu" data-mobmenu hidden>
+        <button class="mm-x" data-menu-toggle aria-label="Close menu">✕</button>
+        <a href="/#modules" class="disp">Modules</a>
+        <a href="/#axes" class="disp">Analysis</a>
+        <a href="/#how" class="disp">Method</a>
+        <a href="/#privacy" class="disp">Privacy</a>
+        <a href="/#get" class="disp">Download</a>
+        <a href="/#faq" class="disp">FAQ</a>
+      </div>
+    </div>
+    <script type="module" src="/src/landing/privacy.ts"></script>
+  </body>
+</html>

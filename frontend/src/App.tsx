@@ -1,9 +1,11 @@
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Shell } from "./components/Shell";
 import { AppProvider, useApp } from "./state/AppContext";
 import { AboutMe } from "./screens/AboutMe";
 import { Dashboard } from "./screens/Dashboard";
 import { History } from "./screens/History";
+import { NotFound } from "./screens/NotFound";
 import { Ideas } from "./screens/Ideas";
 import { Onboarding } from "./screens/Onboarding";
 import { Portfolio } from "./screens/Portfolio";
@@ -33,17 +35,25 @@ function Gate() {
         <Route path="/about-me" element={<AboutMe />} />
         <Route path="/ideas" element={<Ideas />} />
         <Route path="/settings" element={<Settings />} />
+        {/* Unknown route keeps the shell so the user can see where they are. */}
+        <Route path="*" element={<NotFound />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }
 
 export default function App() {
+  // Inside AppProvider so the crash screen still gets the theme and density the
+  // provider stamps on <html>, and so app state survives the "back to
+  // dashboard" recovery; inside the router so that recovery can change route.
+  // The trade-off: a throw from AppProvider or HashRouter itself is above the
+  // boundary and still white-screens (it is logged by the window handlers).
   return (
     <AppProvider>
       <HashRouter>
-        <Gate />
+        <ErrorBoundary>
+          <Gate />
+        </ErrorBoundary>
       </HashRouter>
     </AppProvider>
   );

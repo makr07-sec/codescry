@@ -1,12 +1,17 @@
 # Node / frontend
 node_modules/
 frontend/dist/
+frontend/dist-site/
 *.tsbuildinfo
 
 # Tauri / Rust
 src-tauri/target/
 src-tauri/gen/
-Cargo.lock
+# src-tauri/Cargo.lock is committed on purpose: the crate is a shipped binary, and
+# CI reads the resolved dependency set from it (`npm run licenses:check`).
+# Written by desktop-release.yml when the Windows signing secrets are set;
+# carries that run's certificate thumbprint. Never checked in.
+src-tauri/tauri.windows.conf.json
 
 # Capacitor native projects (generated via `npx cap add`)
 android/
@@ -20,6 +25,12 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 *.egg-info/
+
+# SBOMs (generated in CI by .github/actions/sbom). Anchored to the repo root on
+# purpose: a bare `sbom/` would also swallow `.github/actions/sbom/`, which is a
+# composite action the workflows check out and must stay tracked.
+/sbom/
+*.cdx.json
 
 # Test artifacts
 playwright-report/
@@ -37,6 +48,9 @@ fastlane/test_output/
 .env
 .env.*
 !.env.example
+# Tauri updater signing key (lives in ~/.tauri/ + CI secrets, never in the repo).
+# The .pub half is safe to publish and is checked in via tauri.conf.json.
+*.key
 
 # OS
 .DS_Store

@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Codescry — admin</title>
+    <!-- Not a public page: keep it out of search results and out of sitemap.xml. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      name="description"
+      content="Private admin console for codescry.app. Sign in with HelveticLabs."
+    />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/appicon-192.png" />
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="content">
+      <nav class="top solid" id="topnav">
+        <div class="wrap navrow">
+          <a href="/" class="wm"><span class="mk" aria-hidden="true"></span>CODESCRY</a>
+          <div class="navlinks">
+            <a href="/">Site</a>
+            <a href="/status">Status</a>
+            <a href="/admin" aria-current="page">Admin</a>
+          </div>
+          <div style="display: flex; align-items: center; gap: 12px">
+            <span class="ad-who mono" data-who hidden></span>
+            <button class="ad-signout mono" type="button" data-signout hidden>Sign out</button>
+          </div>
+        </div>
+      </nav>
+
+      <!-- ── Signed out ─────────────────────────────────────────────────── -->
+      <main class="ad-login wrap" data-view="login" hidden>
+        <span class="eyebrow">ADMIN ACCESS</span>
+        <h1 class="ad-h1 disp">One door.<br />One <span class="teal-t">key</span>.</h1>
+        <p class="ad-lede">
+          This console is for the person who runs Codescry — traffic, accounts and payments for
+          <b>codescry.app</b>. It has nothing to do with the app: the desktop build has no account,
+          no sign-in and no server in the path, and nothing you audit on your machine is visible
+          here or anywhere else.
+        </p>
+
+        <div class="ad-err" data-login-error hidden></div>
+
+        <a class="ad-oauth" data-login-link href="#">
+          <span class="ad-oauth-mk" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24">
+              <rect
+                x="2.75"
+                y="2.75"
+                width="18.5"
+                height="18.5"
+                rx="4"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.5"
+              />
+              <path d="M10.75 7h2.5v3.75H17v2.5h-3.75V17h-2.5v-3.75H7v-2.5h3.75V7z" fill="currentColor" />
+            </svg>
+          </span>
+          <span>Continue with HelveticLabs</span>
+        </a>
+
+        <p class="ad-fine mono" data-login-note>
+          HelveticLabs SSO is the only way in — there is no password to phish and no signup form.
+        </p>
+      </main>
+
+      <!-- ── Signed in, but not an admin ────────────────────────────────── -->
+      <main class="ad-login wrap" data-view="denied" hidden>
+        <span class="eyebrow">NOT AUTHORISED</span>
+        <h1 class="ad-h1 disp">Signed in.<br />Not an <span class="crit-t">admin</span>.</h1>
+        <p class="ad-lede">
+          Your HelveticLabs account is recognised, but it is not marked as an administrator of this
+          site. Nothing further is available on this page.
+        </p>
+        <button class="ad-oauth" type="button" data-signout-2>
+          <span>Sign out</span>
+        </button>
+      </main>
+
+      <!-- ── Console ────────────────────────────────────────────────────── -->
+      <main class="ad-console" data-view="console" hidden>
+        <header class="wrap ad-chead">
+          <div>
+            <span class="eyebrow">ADMIN CONSOLE</span>
+            <h1 class="ad-h1 ad-h1-sm disp">codescry.app</h1>
+          </div>
+          <div class="ad-range" role="group" aria-label="Reporting window">
+            <button type="button" class="ad-rbtn mono" data-days="7">7d</button>
+            <button type="button" class="ad-rbtn mono" data-days="30" data-on="1">30d</button>
+            <button type="button" class="ad-rbtn mono" data-days="365">12mo</button>
+            <button type="button" class="ad-rbtn ad-rbtn-go mono" data-refresh>↻</button>
+          </div>
+        </header>
+
+        <div class="wrap ad-err" data-console-error hidden></div>
+
+        <section class="wrap ad-sec">
+          <div class="ad-sec-head">
+            <h2 class="ad-sec-t disp">Traffic</h2>
+            <span class="ad-sec-src mono" data-traffic-src>—</span>
+          </div>
+          <div data-traffic><p class="ad-empty mono">Loading…</p></div>
+        </section>
+
+        <section class="wrap ad-sec">
+          <div class="ad-sec-head">
+            <h2 class="ad-sec-t disp">Accounts</h2>
+            <span class="ad-sec-src mono">this server</span>
+          </div>
+          <div data-accounts><p class="ad-empty mono">Loading…</p></div>
+        </section>
+
+        <section class="wrap ad-sec">
+          <div class="ad-sec-head">
+            <h2 class="ad-sec-t disp">Payments</h2>
+            <span class="ad-sec-src mono" data-pay-src>—</span>
+          </div>
+          <div data-payments><p class="ad-empty mono">Loading…</p></div>
+        </section>
+
+        <section class="wrap ad-sec">
+          <div class="ad-sec-head">
+            <h2 class="ad-sec-t disp">Who has signed in</h2>
+            <span class="ad-sec-src mono" data-users-src>—</span>
+          </div>
+          <div data-users><p class="ad-empty mono">Loading…</p></div>
+        </section>
+
+        <p class="wrap ad-fine mono" data-generated></p>
+      </main>
+
+      <footer class="foot">
+        <div class="wrap">
+          <div class="foot-bottom mono">
+            <span>codescry.app/admin</span>
+            <span
+              >© 2026 Codescry — a
+              <a href="https://www.helveticlabs.org/" target="_blank" rel="noopener noreferrer"
+                >Helveticlabs</a
+              >
+              project · MIT-licensed core</span
+            >
+          </div>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="/src/landing/admin.ts"></script>
+  </body>
+</html>

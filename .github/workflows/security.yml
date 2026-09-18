@@ -4,10 +4,12 @@ on:
   schedule:
     - cron: "0 5 * * 1"
   workflow_dispatch:
+  # Deliberately unfiltered. "npm audit (frontend)" below is a required check on
+  # main, and a required check that never reports leaves the pull request stuck
+  # on "Expected - waiting for status to be reported" instead of failing. A path
+  # filter here would do exactly that on every pull request that happens not to
+  # touch a manifest, so the whole workflow runs on all of them.
   pull_request:
-    paths:
-      - "frontend/package-lock.json"
-      - "backend/pyproject.toml"
 
 jobs:
   frontend-audit:
@@ -24,7 +26,12 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
-      - run: npm audit --audit-level=high || true
+      # Fails on any advisory at high or critical that is not listed in
+      # .npm-audit-allow.json with a reason and an unexpired date. `npm audit`
+      # has no ignore file of its own, which is why this goes through a script
+      # instead of `--audit-level=high` alone.
+      - name: npm advisories (high+, allowlist-aware)
+        run: npm run audit
 
   backend-audit:
     name: pip-audit (backend, optional)
@@ -37,5 +44,28 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade pip pip-audit
-      - run: pip-audit --desc || true
+      # The project itself has to be installed: auditing an environment that
+      # holds nothing but pip-audit audits pip-audit, which is how this job
+      # used to pass while checking none of the app's dependencies.
+      - run: |
+          python -m pip install --upgrade pip pip-audit
+          pip install -e ".[dev]"
+      # pip-audit reports no severity, so the gate is "anything unaccepted
+      # blocks" — accepted findings live in .pip-audit-allow.json with an expiry.
+      - name: Python advisories (allowlist-aware)
+        run: python scripts/check_audit.py
+
+  # The same SBOMs that get attached to a desktop release (see
+  # desktop-release.yml, which calls the identical composite action) — produced
+  # here on every PR so drift shows up in review, not at tag time.
+  sbom:
+    name: CycloneDX SBOM (frontend + src-tauri)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ./.github/actions/sbom
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: sbom/*.cdx.json
+          if-no-files-found: error

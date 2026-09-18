@@ -3,7 +3,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Stepper, Toggle } from "../components/ui";
+import { SegRadio, Stepper, Toggle } from "../components/ui";
 import { en } from "../i18n/en";
 import { bytes } from "../lib/format";
 import { ipc, listen } from "../lib/ipc";
@@ -73,7 +73,7 @@ export function Onboarding() {
       await ipc.pullModel(settings.model);
     } catch (e) {
       setPulling(false);
-      setPull({ status: "error", total: null, completed: null, done: true, error: String(e) });
+      setPull({ status: "error", total: null, completed: null, done: true, error: String(e), digest: null, verified: false });
     }
   };
 
@@ -137,11 +137,12 @@ export function Onboarding() {
               )}
               <div style={{ marginTop: 16, display: "flex", alignItems: "center", gap: 12 }}>
                 <span className="flab" style={{ margin: 0 }}>{t.depthLabel}</span>
-                <div className="seg" role="radiogroup" aria-label={t.depthLabel}>
-                  {t.depthOptions.map((o, i) => (
-                    <button key={o} className={depth === i + 1 ? "on" : ""} onClick={() => changeDepth(i + 1)}>{o}</button>
-                  ))}
-                </div>
+                <SegRadio
+                  label={t.depthLabel}
+                  value={String(depth)}
+                  onChange={(v) => changeDepth(Number(v))}
+                  options={t.depthOptions.map((o, i) => ({ value: String(i + 1), label: o }))}
+                />
               </div>
               {detection && detection.projects.length > 0 && (
                 <div style={{ marginTop: 14, display: "flex", gap: 6, flexWrap: "wrap" }}>

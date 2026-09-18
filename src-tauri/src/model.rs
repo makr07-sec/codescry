@@ -62,6 +62,10 @@ struct TagModel {
     size: i64,
 }
 
+/// One frame of a model download. `digest` carries the blob digest the engine
+/// reports for the layer in flight (sha256:…) so the UI can show what it is
+/// actually fetching; `verified` is set only on the final frame of a pull that
+/// both reported success and turned up in /api/tags afterwards.
 #[derive(Debug, Clone, Serialize)]
 pub struct PullProgress {
     pub status: String,
@@ -69,6 +73,24 @@ pub struct PullProgress {
     pub completed: Option<i64>,
     pub done: bool,
     pub error: Option<String>,
+    pub digest: Option<String>,
+    pub verified: bool,
+}
+
+impl PullProgress {
+    /// Terminal failure frame. Keeps the last digest so the UI can name the
+    /// layer that failed; `verified` stays false, which is what gates activation.
+    fn failed(message: &str, digest: Option<String>) -> Self {
+        Self {
+            status: "error".into(),
+            total: None,
+            completed: None,
+            done: true,
+            error: Some(message.to_string()),
+            digest,
+            verified: false,
+        }
+    }
 }
 
 impl Engine {
@@ -137,57 +159,113 @@ impl Engine {
 
     /// Streaming pull with determinate progress + digest-verify sub-state —
     /// drives the onboarding download bar (design doc §04).
+    ///
+    /// A pull counts as complete only when the engine reports `success` *and*
+    /// the model then shows up in /api/tags. An interrupted stream, a digest
+    /// mismatch, or a model that never registers all end as terminal error
+    /// frames with `verified: false`, and the model stays not-ready. Every
+    /// failure path emits its own frame, so callers only forward frames.
     pub async fn pull<F: FnMut(PullProgress)>(
         &self,
         model: &str,
         mut on_progress: F,
     ) -> Result<(), String> {
         use futures_util::StreamExt;
-        let resp = self
+        let resp = match self
             .client
             .post(format!("{}/api/pull", self.base_url))
             .json(&json!({ "model": model, "stream": true }))
             .send()
             .await
-            .map_err(|e| format!("engine unreachable: {e}"))?;
+        {
+            Ok(r) => r,
+            Err(e) => {
+                let msg = format!("engine unreachable: {e}");
+                on_progress(PullProgress::failed(&msg, None));
+                return Err(msg);
+            }
+        };
         if !resp.status().is_success() {
-            return Err(format!("pull failed: HTTP {}", resp.status()));
+            let msg = format!("pull failed: HTTP {}", resp.status());
+            on_progress(PullProgress::failed(&msg, None));
+            return Err(msg);
         }
         let mut stream = resp.bytes_stream();
         let mut buf = Vec::new();
+        let mut digest: Option<String> = None;
+        let mut reported_success = false;
         while let Some(chunk) = stream.next().await {
-            let chunk = chunk.map_err(|e| format!("download interrupted: {e}"))?;
+            let chunk = match chunk {
+                Ok(c) => c,
+                Err(e) => {
+                    let msg = format!("download interrupted: {e}");
+                    on_progress(PullProgress::failed(&msg, digest));
+                    return Err(msg);
+                }
+            };
             buf.extend_from_slice(&chunk);
             while let Some(pos) = buf.iter().position(|b| *b == b'\n') {
                 let line: Vec<u8> = buf.drain(..=pos).collect();
                 if let Ok(v) = serde_json::from_slice::<Value>(&line) {
+                    // A digest mismatch arrives as a plain error line.
                     if let Some(err) = v.get("error").and_then(|e| e.as_str()) {
                         let msg = err.to_string();
-                        on_progress(PullProgress {
-                            status: "error".into(),
-                            total: None,
-                            completed: None,
-                            done: true,
-                            error: Some(msg.clone()),
-                        });
+                        on_progress(PullProgress::failed(&msg, digest));
                         return Err(msg);
+                    }
+                    if let Some(d) = v.get("digest").and_then(|d| d.as_str()) {
+                        digest = Some(d.to_string());
                     }
                     let status = v
                         .get("status")
                         .and_then(|s| s.as_str())
                         .unwrap_or("")
                         .to_string();
-                    let done = status == "success";
+                    reported_success |= status == "success";
                     on_progress(PullProgress {
                         status,
                         total: v.get("total").and_then(|t| t.as_i64()),
                         completed: v.get("completed").and_then(|t| t.as_i64()),
-                        done,
+                        // Not done until the post-pull check below clears it.
+                        done: false,
                         error: None,
+                        digest: digest.clone(),
+                        verified: false,
                     });
                 }
             }
         }
+        if !reported_success {
+            let msg = "download ended before the engine reported success — the model is incomplete"
+                .to_string();
+            on_progress(PullProgress::failed(&msg, digest));
+            return Err(msg);
+        }
+        // The engine only lists a model once its manifest is written and every
+        // blob digest checked out, so this is the honest "did it land" gate.
+        // An unreachable engine yields an empty list and so fails closed.
+        let landed = self
+            .installed_models()
+            .await
+            .unwrap_or_default()
+            .into_iter()
+            .any(|(name, _)| name == model || name == format!("{model}:latest"));
+        if !landed {
+            let msg = format!(
+                "{model} finished downloading but the engine does not list it — treating the pull as incomplete"
+            );
+            on_progress(PullProgress::failed(&msg, digest));
+            return Err(msg);
+        }
+        on_progress(PullProgress {
+            status: "verified".into(),
+            total: None,
+            completed: None,
+            done: true,
+            error: None,
+            digest,
+            verified: true,
+        });
         Ok(())
     }
 

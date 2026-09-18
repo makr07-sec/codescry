@@ -81,7 +81,6 @@ nav.top.solid { background: rgba(10, 10, 11, 0.82); backdrop-filter: blur(16px) 
 .marq-t span { display: inline-flex; align-items: center; gap: 24px; padding-right: 24px; text-transform: uppercase; }
 .marq-t .star { color: var(--teal); }
 @keyframes marq { to { transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .marq-t, .ro-spin { animation: none !important; } }
 
 .eyebrow { font-family: "JetBrains Mono", monospace; font-size: 12px; font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase; color: var(--teal); }
 .idx { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--tx3); letter-spacing: 0.1em; }
@@ -297,6 +296,15 @@ section { position: relative; }
 .dl-row[data-hl="1"] .dl-badge { opacity: 1; }
 .dl-btn { font-family: "JetBrains Mono", monospace; font-size: 12.5px; font-weight: 700; letter-spacing: 0.04em; background: transparent; border: 1px solid var(--tx3); color: var(--tx); padding: 12px 20px; border-radius: 2px; transition: 0.15s; white-space: nowrap; }
 .dl-btn:hover { background: var(--teal); color: #041210; border-color: var(--teal); }
+/* Unsigned-build notice. Amber (--sugg = the app's "suggestion" severity), not
+   red: the download is fine, the OS just has no certificate to check it
+   against. Remove together with the block in landing.html once both signing
+   legs of desktop-release.yml report signed=true. */
+.dl-warn { margin-top: 28px; display: flex; gap: 16px; align-items: flex-start; padding: 16px 18px; border: 1px solid rgba(245, 179, 60, 0.28); border-left: 2px solid var(--sugg); border-radius: 3px; background: rgba(245, 179, 60, 0.05); }
+.dl-warn-k { flex: none; font-size: 10px; letter-spacing: 0.14em; color: var(--sugg); padding-top: 3px; white-space: nowrap; }
+.dl-warn p { font-size: 13px; line-height: 1.6; color: var(--tx2); max-width: 68ch; }
+.dl-warn .mono { font-size: 12px; color: var(--tx); }
+.dl-warn em { font-style: normal; color: var(--tx); }
 .req { margin-top: 40px; background: var(--smoke); border: 1px solid var(--line); border-radius: 3px; padding: 24px 26px; }
 .req-h { font-size: 11px; letter-spacing: 0.14em; color: var(--tx2); margin-bottom: 20px; }
 .req-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
@@ -305,6 +313,45 @@ section { position: relative; }
 .req-grid p { font-size: 12.5px; color: var(--tx3); margin-top: 3px; }
 .req-verify { display: inline-block; margin-top: 20px; font-size: 12px; color: var(--tx2); border-bottom: 1px solid var(--line); padding-bottom: 2px; }
 .req-verify:hover { color: var(--teal); border-color: var(--teal); }
+/* Two links sit on that row; the second needs its own gap (inline-block, so the
+   markup whitespace alone collapses too small at mono 12px). */
+.req-verify + .req-verify { margin-left: 22px; }
+
+/* FAQ — native <details> accordion. Cell geometry, mono index key, and rule
+   grid are lifted from .priv-cell / .priv-k, recoloured for the dark band
+   (the privacy band is paper, this one is ink). No JS: open/close is the
+   browser's, so it works keyboard-only and with the page script disabled. */
+.faq { padding: 110px 0; border-top: 1px solid var(--line); }
+.faq-grid { border-top: 1.5px solid var(--line); }
+.faq-item { border-bottom: 1px solid var(--line); }
+.faq-q {
+  display: grid; grid-template-columns: 108px 1fr 24px; gap: 20px; align-items: baseline;
+  padding: 26px 12px 26px 0; cursor: pointer; list-style: none; transition: 0.18s;
+}
+.faq-q::-webkit-details-marker { display: none; }
+.faq-q::marker { content: ""; }
+.faq-q:hover .faq-t { color: var(--teal); }
+.faq-q:focus-visible { outline: 1px solid var(--teal); outline-offset: 2px; }
+.faq-k { font-size: 11px; letter-spacing: 0.12em; font-weight: 700; color: var(--tx3); transition: 0.18s; }
+.faq-t { font-family: "Bricolage Grotesque Variable", sans-serif; font-weight: 700; font-size: 20px; letter-spacing: -0.01em; transition: 0.18s; }
+.faq-x { font-size: 18px; line-height: 1; color: var(--tx3); justify-self: end; transition: transform 0.2s, color 0.18s; }
+.faq-item[open] .faq-k { color: var(--teal); }
+.faq-item[open] .faq-x { transform: rotate(45deg); color: var(--teal); }
+.faq-a { padding: 0 12px 30px 128px; }
+.faq-a p { font-size: 15px; line-height: 1.65; color: var(--tx2); max-width: 720px; }
+.faq-a b { color: var(--tx); font-weight: 600; }
+.faq-a em { color: var(--teal); font-style: normal; }
+.faq-a .mono { font-size: 13px; color: var(--tx); overflow-wrap: anywhere; }
+.faq-more { margin-top: 34px; font-size: 12.5px; line-height: 1.6; color: var(--tx3); max-width: 640px; border-left: 2px solid var(--teal-deep); padding-left: 16px; }
+.faq-more a { color: var(--tx2); border-bottom: 1px solid var(--line); }
+.faq-more a:hover { color: var(--teal); border-color: var(--teal); }
+@media (max-width: 920px) {
+  .faq { padding: 70px 0; }
+  .faq-q { grid-template-columns: 1fr 24px; gap: 6px 14px; padding: 20px 0; }
+  .faq-k { grid-column: 1 / -1; }
+  .faq-t { font-size: 17px; }
+  .faq-a { padding: 0 0 24px; }
+}
 
 /* FOOTER */
 .foot { padding: 80px 0 36px; border-top: 1px solid var(--line); }
@@ -312,13 +359,27 @@ section { position: relative; }
 .wm-big { font-size: 44px; }
 .mk-big { width: 20px !important; height: 20px !important; }
 .foot-tag { font-size: 20px; color: var(--tx2); margin-top: 20px; line-height: 1.4; }
-.foot-cols { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 32px; margin-top: 56px; padding-top: 36px; border-top: 1px solid var(--line); }
+.foot-cols { display: grid; grid-template-columns: 1.2fr repeat(4, 1fr); gap: 28px; margin-top: 56px; padding-top: 36px; border-top: 1px solid var(--line); }
 .foot-badge { display: inline-flex; align-items: center; gap: 9px; font-size: 11px; letter-spacing: 0.1em; color: var(--tx2); height: fit-content; border: 1px solid var(--line); border-radius: 2px; padding: 8px 12px; }
 .fb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 8px var(--good); }
 .foot-h { font-size: 10.5px; letter-spacing: 0.14em; color: var(--tx3); display: block; margin-bottom: 14px; }
 .foot-col a { display: block; font-size: 14px; color: var(--tx2); padding: 5px 0; transition: 0.14s; }
 .foot-col a:hover { color: var(--teal); }
+.foot-col a.foot-mail { font-size: 12.5px; color: var(--teal); letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.foot-col a.foot-mail:hover { color: var(--teal-bright); }
+.foot-fine { display: block; margin-top: 10px; font-size: 11.5px; line-height: 1.45; color: var(--tx3); }
+/* Operator disclosure. Mandatory for a CH/DE/AT operator (Art. 3 lit. s UWG,
+   § 5 DDG, § 5 ECG / § 25 MedienG) and optional for a US-only one, so it sits in
+   the footer of every static page rather than only on /imprint. Static text —
+   no form, nothing to submit. */
+.foot-imprint { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 11.5px; line-height: 1.6; color: var(--tx3); }
+.foot-imprint .fi-h { letter-spacing: 0.14em; font-size: 10.5px; color: var(--tx3); }
+.foot-imprint b { color: var(--tx2); font-weight: 600; }
+.foot-imprint a { color: var(--tx2); border-bottom: 1px solid var(--line); }
+.foot-imprint a:hover { color: var(--teal); border-color: var(--teal); }
 .foot-bottom { display: flex; justify-content: space-between; margin-top: 40px; padding-top: 22px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--tx3); flex-wrap: wrap; gap: 10px; }
+.foot-bottom a { color: var(--tx2); border-bottom: 1px solid var(--line); }
+.foot-bottom a:hover { color: var(--teal); border-color: var(--teal); }
 
 /* MOBILE MENU */
 .mobmenu { position: fixed; inset: 0; z-index: 100; background: var(--ink); display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 40px; }
@@ -335,11 +396,136 @@ section { position: relative; }
   .dl-name { font-size: 20px; }
   .dl-badge { grid-column: 2; }
   .dl-btn { grid-column: 1 / -1; text-align: center; }
+  .dl-warn { flex-direction: column; gap: 10px; padding: 14px 16px; }
   .req-grid { grid-template-columns: 1fr; gap: 16px; }
   .foot-cols { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .foot-imprint { flex-direction: column; gap: 5px; }
   .foot-tag { font-size: 16px; }
   .wm-big { font-size: 32px; }
   .wrap { padding: 0 22px; }
   .navlinks { display: none; }
   .navtoggle { display: grid; place-items: center; }
+}
+
+/* ---------- reduced motion: instant states ---------- */
+/* Marquee and spinner are pure decoration: stop them and keep the readable
+   static frame. The global reset also caps iteration count, otherwise an
+   `infinite` loop just re-runs at 0.01ms forever. */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  /* ticker -> static first copy, pinned at the start of the strip */
+  .marq-t {
+    animation: none !important;
+    transform: none !important;
+  }
+  /* scanning glyph -> static, unrotated */
+  .ro-spin {
+    animation: none !important;
+    transform: none !important;
+  }
+  /* hover lift -> color/border feedback only */
+  .btn-dl:hover,
+  .cta-main:hover,
+  .chan:hover,
+  .cbtn-main:hover { transform: none; }
+  nav.top { transition: none !important; }
+}
+
+/* LEGAL PAGES — privacy.html (and any future terms/imprint page). Long-form
+   prose on the dark band, reusing the section geometry of .faq: a mono index
+   key, a display heading, and a measure capped so lines stay readable. The
+   marketing sections above are the visual reference; nothing here is meant to
+   look like a different site. */
+.legal { padding: 90px 0 40px; }
+.legal-h { font-size: clamp(46px, 8vw, 104px); margin: 18px 0 0; }
+.legal-meta { font-size: 11px; letter-spacing: 0.14em; color: var(--tx3); margin-top: 22px; }
+.legal-lede { font-size: 20px; line-height: 1.5; color: var(--tx2); max-width: 700px; margin-top: 34px; }
+.legal-lede b, .legal-lede-2 { color: var(--tx); }
+.legal-lede-2 { font-size: 18px; margin-top: 18px; }
+.legal-sec { margin-top: 68px; padding-top: 34px; border-top: 1px solid var(--line); }
+.legal-h2 { font-size: clamp(24px, 3.4vw, 34px); margin-top: 12px; }
+.legal-h3 { font-family: "Bricolage Grotesque Variable", sans-serif; font-weight: 700; font-size: 18px; letter-spacing: -0.01em; margin: 36px 0 0; color: var(--tx); }
+.legal-answer { font-size: 44px; color: var(--teal); margin-top: 22px; }
+.legal-p { font-size: 15.5px; line-height: 1.7; color: var(--tx2); max-width: 760px; margin-top: 18px; }
+.legal-p b { color: var(--tx); font-weight: 600; }
+.legal-p i { color: var(--tx); font-style: italic; }
+.legal-p .mono { font-size: 13.5px; color: var(--tx); overflow-wrap: anywhere; }
+.legal-list { margin: 18px 0 0; padding-left: 0; list-style: none; max-width: 760px; }
+.legal-list li { position: relative; font-size: 15.5px; line-height: 1.7; color: var(--tx2); padding-left: 22px; margin-top: 14px; }
+.legal-list li::before { content: "▸"; position: absolute; left: 0; top: 0; color: var(--teal); font-size: 12px; line-height: 1.9; }
+.legal-list b { color: var(--tx); font-weight: 600; }
+.legal-list i { color: var(--tx); font-style: italic; }
+.legal-list .mono { font-size: 13.5px; overflow-wrap: anywhere; }
+.legal-note { margin-top: 22px; font-size: 12.5px; line-height: 1.6; color: var(--tx3); max-width: 700px; border-left: 2px solid var(--teal-deep); padding-left: 16px; }
+/* Endpoint/path tables: scroll on their own rather than widening the page. */
+.legal-tablewrap { margin-top: 22px; max-width: 860px; overflow-x: auto; border: 1px solid var(--line); border-radius: 2px; }
+.legal-table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.legal-table th { text-align: left; font-weight: 700; letter-spacing: 0.1em; font-size: 10.5px; text-transform: uppercase; color: var(--tx3); padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--smoke); white-space: nowrap; }
+.legal-table td { padding: 12px 16px; color: var(--tx2); border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+.legal-table tr:last-child td { border-bottom: none; }
+.legal-table td:first-child { color: var(--tx); font-weight: 500; }
+.legal-link { color: var(--teal); border-bottom: 1px solid rgba(45, 212, 191, 0.35); overflow-wrap: anywhere; }
+.legal-link:hover { color: var(--teal-bright); border-color: var(--teal-bright); }
+.legal-src { margin-top: 26px; font-size: 12px; line-height: 1.6; color: var(--tx3); }
+.legal-src a { color: var(--tx2); border-bottom: 1px solid var(--line); }
+.legal-src a:hover { color: var(--teal); border-color: var(--teal); }
+
+/* --- contact page (contact.html) ------------------------------------------
+   Channel cards + the local-only composer. The form posts nowhere: it builds a
+   GitHub issue URL or a mailto and hands it off (see landing/contactForm.ts),
+   so it is styled as a drafting surface, not a submit-and-wait form. */
+.chan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 26px; max-width: 1000px; }
+.chan { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 3px; background: var(--smoke); padding: 22px 20px 18px; transition: 0.16s; }
+.chan:hover { border-color: var(--teal-deep); background: var(--smoke2); transform: translateY(-2px); }
+.chan-k { font-size: 10.5px; letter-spacing: 0.14em; color: var(--tx3); }
+.chan-t { font-family: "Bricolage Grotesque Variable", sans-serif; font-weight: 700; font-size: 19px; letter-spacing: -0.01em; margin-top: 12px; }
+.chan-d { font-size: 14px; line-height: 1.6; color: var(--tx2); margin: 10px 0 0; flex: 1; }
+.chan-go { font-size: 11.5px; color: var(--teal); margin-top: 18px; overflow-wrap: anywhere; }
+.chan:hover .chan-go { color: var(--teal-bright); }
+
+.cform { margin-top: 26px; max-width: 760px; border: 1px solid var(--line); border-radius: 3px; background: var(--smoke); padding: 26px 24px 22px; }
+.cfield + .cfield { margin-top: 18px; }
+.clabel { display: block; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--tx3); margin-bottom: 8px; }
+.cinput {
+  width: 100%; background: var(--ink); color: var(--tx); border: 1px solid var(--line); border-radius: 2px;
+  padding: 12px 14px; font-family: "Familjen Grotesk", system-ui, sans-serif; font-size: 15px; line-height: 1.5; transition: 0.14s;
+}
+.cinput::placeholder { color: var(--tx3); }
+.cinput:focus { outline: none; border-color: var(--teal); box-shadow: 0 0 0 1px var(--teal-deep); }
+.cselect { appearance: none; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--tx2) 50%), linear-gradient(135deg, var(--tx2) 50%, transparent 50%); background-position: calc(100% - 19px) 20px, calc(100% - 14px) 20px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 40px; }
+.ctextarea { min-height: 150px; resize: vertical; }
+.cerr { margin: 16px 0 0; font-size: 12px; color: var(--crit); }
+.cerr[hidden] { display: none; }
+.croute { margin: 16px 0 0; font-size: 11.5px; line-height: 1.55; color: var(--tx2); border-left: 2px solid var(--teal-deep); padding-left: 12px; }
+.cbtns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
+.cbtn {
+  display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 2px; background: var(--ink); color: var(--tx2);
+  font-size: 12.5px; letter-spacing: 0.06em; transition: 0.15s;
+}
+.cbtn:hover { color: var(--tx); border-color: var(--tx3); }
+.cbtn-main { background: var(--teal); border-color: var(--teal); color: #041210; font-weight: 700; }
+.cbtn-main:hover { background: var(--teal-bright); border-color: var(--teal-bright); color: #041210; transform: translateY(-1px); }
+.cbtn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+.cbtn-main:disabled:hover { background: var(--teal); border-color: var(--teal); }
+.cfine { margin: 16px 0 0; font-size: 11.5px; line-height: 1.5; color: var(--tx3); }
+@media (max-width: 920px) {
+  .legal { padding: 54px 0 20px; }
+  .legal-lede { font-size: 17px; margin-top: 26px; }
+  .legal-lede-2 { font-size: 16px; }
+  .legal-sec { margin-top: 48px; padding-top: 26px; }
+  .legal-answer { font-size: 34px; }
+  .legal-p, .legal-list li { font-size: 15px; }
+  .chan-grid { grid-template-columns: 1fr; }
+  .cform { padding: 20px 16px 18px; }
+  .cbtns .cbtn { flex: 1 1 100%; justify-content: center; }
 }

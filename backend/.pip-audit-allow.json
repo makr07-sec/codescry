@@ -1,0 +1,13 @@
+{
+  "_readme": [
+    "Python vulnerabilities accepted on purpose, checked by scripts/check_audit.py.",
+    "pip-audit reports no severity, so ANY finding fails the Security audit workflow unless it is listed here.",
+    "Each entry: id (PYSEC-… or GHSA-… as pip-audit prints it), package, reason (why it is acceptable HERE —",
+    "unreachable code path, dev-only, no fix released), and expires (YYYY-MM-DD, max ~90 days out).",
+    "An expired entry fails the build on its own: an accepted risk gets re-accepted deliberately.",
+    "Review cadence: docs/RUNBOOK.md -> Dependency audits.",
+    "Example:",
+    "{ \"id\": \"PYSEC-2026-123\", \"package\": \"some-dep\", \"reason\": \"no fix released; endpoint not exposed\", \"expires\": \"2026-12-01\" }"
+  ],
+  "allow": []
+}

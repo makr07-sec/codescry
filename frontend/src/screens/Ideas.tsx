@@ -162,8 +162,13 @@ export function Ideas() {
           </div>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
-          <button className={`btn sec ${favOnly ? "on" : ""}`} style={favOnly ? { borderColor: "var(--sugg)", color: "var(--sugg-text)" } : undefined} onClick={() => setFavOnly((v) => !v)}>
-            ★ {t.favorites}
+          <button
+            className={`btn sec ${favOnly ? "on" : ""}`}
+            style={favOnly ? { borderColor: "var(--sugg)", color: "var(--sugg-text)" } : undefined}
+            onClick={() => setFavOnly((v) => !v)}
+            aria-pressed={favOnly}
+          >
+            <span aria-hidden>★</span> {t.favorites}
           </button>
           <button className="btn pri" disabled={generating || model?.state !== "ready"} onClick={() => setRegenOpen(true)}>
             ↻ {t.regenerate}
@@ -172,9 +177,9 @@ export function Ideas() {
       </div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 18, alignItems: "center" }}>
-        <button className={`fchip ${domain === null ? "on" : ""}`} onClick={() => setDomain(null)}>{t.allDomains}</button>
+        <button className={`fchip ${domain === null ? "on" : ""}`} aria-pressed={domain === null} onClick={() => setDomain(null)}>{t.allDomains}</button>
         {domains.map((d) => (
-          <button key={d} className={`fchip ${domain === d ? "on" : ""}`} onClick={() => setDomain(domain === d ? null : d)}>{d}</button>
+          <button key={d} className={`fchip ${domain === d ? "on" : ""}`} aria-pressed={domain === d} onClick={() => setDomain(domain === d ? null : d)}>{d}</button>
         ))}
         <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--tx3)" }}>
           Sort:{" "}

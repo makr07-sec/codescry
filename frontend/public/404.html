@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <title>404 — nothing at this address · Codescry</title>
+    <meta name="description" content="That page isn't on codescry.app. Head back to the landing page or grab the latest build." />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/appicon-192.png" />
+    <!--
+      Static 404 for the marketing host (Netlify / Cloudflare Pages / GitHub
+      Pages all serve /404.html for unknown paths). Copied verbatim out of
+      public/, so it is deliberately self-contained: no bundle, no hashed CSS,
+      no webfonts — tokens are inlined from src/landing/landing.css.
+      In-app unknown hash routes are handled by src/screens/NotFound.tsx.
+    -->
+    <style>
+      :root {
+        --ink: #0a0a0b;
+        --smoke: #131315;
+        --line: #2a2a2e;
+        --tx: #f3f1ec;
+        --tx2: #8b8b84;
+        --tx3: #5a5a55;
+        --teal: #2dd4bf;
+        --teal-bright: #53e6d2;
+        --disp: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --sans: "Familjen Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+        --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 48px 24px;
+        background: var(--ink);
+        color: var(--tx);
+        font-family: var(--sans);
+        font-size: 16px;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .grain {
+        position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0.045; mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      }
+      main { position: relative; z-index: 2; width: 100%; max-width: 640px; }
+      .wm {
+        display: inline-flex; align-items: center; gap: 11px; margin-bottom: 40px;
+        font-family: var(--disp); font-weight: 800; font-size: 20px; letter-spacing: -0.03em;
+        color: inherit; text-decoration: none;
+      }
+      .wm .mk {
+        width: 12px; height: 12px; background: var(--teal); border-radius: 2px;
+        box-shadow: 0 0 14px var(--teal); transform: rotate(45deg);
+      }
+      .eyebrow {
+        display: block; font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em;
+        text-transform: uppercase; color: var(--tx3);
+      }
+      h1 {
+        font-family: var(--disp); font-weight: 800; letter-spacing: -0.03em; line-height: 0.92;
+        font-size: clamp(56px, 16vw, 132px); margin: 10px 0 0;
+      }
+      h1 .outl { color: transparent; -webkit-text-stroke: 1.5px var(--teal); }
+      p.lead { margin: 20px 0 0; font-size: 17px; color: var(--tx2); text-wrap: pretty; }
+      p.lead strong { color: var(--tx); font-weight: 600; }
+      .cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+      .cta a {
+        display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px;
+        border: 1px solid var(--line); border-radius: 8px; text-decoration: none;
+        font-family: var(--mono); font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase;
+        color: var(--tx2); background: var(--smoke); transition: 0.16s;
+      }
+      .cta a:hover { color: var(--tx); border-color: var(--tx3); }
+      .cta a.main { background: var(--teal); border-color: var(--teal); color: var(--ink); font-weight: 700; }
+      .cta a.main:hover { background: var(--teal-bright); border-color: var(--teal-bright); color: var(--ink); }
+      .foot {
+        margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--line);
+        display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+        font-family: var(--mono); font-size: 11.5px; color: var(--tx3);
+      }
+      .foot .dot {
+        width: 6px; height: 6px; border-radius: 50%; background: var(--teal);
+        box-shadow: 0 0 8px var(--teal); display: inline-block; margin-right: 8px;
+      }
+      .foot a { color: var(--tx3); text-decoration: none; border-bottom: 1px solid var(--line); }
+      .foot a:hover { color: var(--tx2); }
+    </style>
+  </head>
+  <body>
+    <div class="grain" aria-hidden="true"></div>
+    <main>
+      <a href="/" class="wm"><span class="mk" aria-hidden="true"></span>CODESCRY</a>
+      <span class="eyebrow">◦ Error 404 — page not found</span>
+      <h1>NOT<br /><span class="outl">HERE</span>.</h1>
+      <p class="lead">
+        This address isn't part of codescry.app — an old link, a typo, or a page that moved.
+        <strong>The app itself is unaffected</strong>, and it never needed this site to run anyway.
+      </p>
+      <div class="cta">
+        <a class="main" href="/">← Back to the landing page</a>
+        <a href="/#get">↓ Download</a>
+        <a href="https://github.com/makr07-sec/codescry/issues">Report a broken link</a>
+      </div>
+      <div class="foot">
+        <span><span class="dot" aria-hidden="true"></span>LOCAL · OFFLINE · ON-DEVICE</span>
+        <span>© 2026 · MIT-licensed core</span>
+        <a href="/contact">Contact</a>
+        <a href="mailto:support@codescry.app">support@codescry.app</a>
+      </div>
+    </main>
+  </body>
+</html>

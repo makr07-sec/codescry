@@ -3,9 +3,9 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { EmptyState, HealthBar, SeverityBadge } from "../components/ui";
+import { EmptyState, HealthBar, SegRadio, SeverityBadge, SevCounts } from "../components/ui";
 import { en } from "../i18n/en";
-import { healthBand, healthColor, relativeTime, typeIcon } from "../lib/format";
+import { bandLabel, healthBand, healthColor, relativeTime, typeIcon } from "../lib/format";
 import { ipc } from "../lib/ipc";
 import type { Project } from "../lib/types";
 import { useApp } from "../state/AppContext";
@@ -14,8 +14,25 @@ const t = en.projects;
 
 type SortKey = "severity" | "name" | "health" | "recency";
 
+// Each key sorts one way only, so aria-sort is derived rather than stored.
+const SORT_DIR: Record<SortKey, "ascending" | "descending"> = {
+  severity: "descending",
+  name: "ascending",
+  health: "ascending",
+  recency: "descending",
+};
+
 function severityWeight(p: Project): number {
   return p.open_critical * 15 + p.open_suggested * 5 + p.open_optional;
+}
+
+/** Worst open level on a project — as a word, not only as a color. */
+function worstLevel(p: Project): { color: string; label: string } {
+  if (p.open_critical > 0) return { color: "var(--crit)", label: "worst: critical" };
+  if (p.open_suggested > 0) return { color: "var(--sugg)", label: "worst: suggested" };
+  if (p.open_optional > 0) return { color: "var(--opt)", label: "worst: optional" };
+  if (p.status === "analyzed") return { color: "var(--good)", label: "no open findings" };
+  return { color: "var(--line)", label: "not analyzed" };
 }
 
 export function Projects() {
@@ -70,6 +87,14 @@ export function Projects() {
   if (bandFilter) activeFilters.push([bandFilter, () => setBandFilter(null)]);
   if (techFilter) activeFilters.push([techFilter, () => setTechFilter(null)]);
 
+  const clearAll = () => {
+    setParams({});
+    setTypeFilter(null);
+    setBandFilter(null);
+    setCritOnly(false);
+    setTechFilter(null);
+  };
+
   const toggleSelect = (id: number) =>
     setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
@@ -77,6 +102,7 @@ export function Projects() {
     return (
       <div className="card">
         <EmptyState
+          heading="h1"
           icon="◫"
           title={t.emptyTitle}
           note={t.emptyNote}
@@ -94,10 +120,15 @@ export function Projects() {
           <div className="sub">{projects.length} detected · sorted by {sort}</div>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
-          <div className="seg" role="radiogroup" aria-label="View">
-            <button className={view === "table" ? "on" : ""} onClick={() => setView("table")} aria-label="Table view">▤</button>
-            <button className={view === "grid" ? "on" : ""} onClick={() => setView("grid")} aria-label="Grid view">▦</button>
-          </div>
+          <SegRadio
+            label="View"
+            value={view}
+            onChange={setView}
+            options={[
+              { value: "table", label: "Table view", content: "▤", iconOnly: true },
+              { value: "grid", label: "Grid view", content: "▦", iconOnly: true },
+            ]}
+          />
           <button className="btn pri" onClick={() => openPicker()}>▶ Run</button>
         </div>
       </div>
@@ -106,6 +137,7 @@ export function Projects() {
         <input
           className="tinput"
           style={{ width: 220 }}
+          aria-label={t.filterPlaceholder}
           placeholder={t.filterPlaceholder}
           value={query}
           onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {})}
@@ -120,8 +152,12 @@ export function Projects() {
           <option value="fair">Fair (50–79)</option>
           <option value="healthy">Healthy (80–100)</option>
         </select>
-        <button className={`fchip ${critOnly ? "on crit" : ""}`} onClick={() => setCritOnly((v) => !v)}>
-          ● {t.hasCritical}
+        <button
+          className={`fchip ${critOnly ? "on crit" : ""}`}
+          aria-pressed={critOnly}
+          onClick={() => setCritOnly((v) => !v)}
+        >
+          <span aria-hidden>▲</span> {t.hasCritical}
         </button>
         <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--tx3)" }}>
           Sort:{" "}
@@ -137,11 +173,9 @@ export function Projects() {
       {activeFilters.length > 0 && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
           {activeFilters.map(([label, clear]) => (
-            <button key={label} className="chip" onClick={clear}>{label} ✕</button>
+            <button key={label} className="chip" onClick={clear}>{label} <span aria-hidden>✕</span><span className="sr-only">— clear filter</span></button>
           ))}
-          <button className="flink" onClick={() => { setParams({}); setTypeFilter(null); setBandFilter(null); setCritOnly(false); setTechFilter(null); }}>
-            {t.clearFilters}
-          </button>
+          <button className="flink" onClick={clearAll}>{t.clearFilters}</button>
         </div>
       )}
 
@@ -158,39 +192,59 @@ export function Projects() {
       )}
 
       {filtered.length === 0 ? (
-        <div className="card"><EmptyState icon="⌕" title={t.filteredEmpty} action={<button className="btn sec" onClick={() => { setParams({}); setTypeFilter(null); setBandFilter(null); setCritOnly(false); setTechFilter(null); }}>{t.clearFilters}</button>} /></div>
+        <div className="card"><EmptyState icon="⌕" title={t.filteredEmpty} action={<button className="btn sec" onClick={clearAll}>{t.clearFilters}</button>} /></div>
       ) : view === "table" ? (
         <div className="card" style={{ overflow: "hidden" }}>
           <div style={{ overflowX: "auto" }}>
             <table className="dt">
+              <caption className="sr-only">
+                {filtered.length} projects, sorted by {sort}. Findings columns read critical, suggested, optional.
+              </caption>
               <thead>
                 <tr>
-                  <th style={{ width: 30 }} aria-label="Select" />
-                  <th style={{ width: 12 }} aria-label="Severity" />
-                  <th onClick={() => setSort("name")}>Project</th>
+                  {/* aria-label on an empty <th> satisfies neither axe nor
+                      every reader — the text has to be inside the cell. */}
+                  <th style={{ width: 30 }}><span className="sr-only">Select</span></th>
+                  <th style={{ width: 12 }}><span className="sr-only">Worst severity</span></th>
+                  <SortHeader column="name" sort={sort} onSort={setSort}>Project</SortHeader>
                   <th>Type</th>
                   <th>Tech</th>
-                  <th onClick={() => setSort("health")}>Health</th>
-                  <th onClick={() => setSort("severity")}>Findings</th>
-                  <th onClick={() => setSort("recency")}>Last analyzed</th>
+                  <SortHeader column="health" sort={sort} onSort={setSort}>Health</SortHeader>
+                  <SortHeader column="severity" sort={sort} onSort={setSort}>Findings</SortHeader>
+                  <SortHeader column="recency" sort={sort} onSort={setSort}>Last analyzed</SortHeader>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((p) => {
-                  const worst = p.open_critical > 0 ? "var(--crit)" : p.open_suggested > 0 ? "var(--sugg)" : p.open_optional > 0 ? "var(--opt)" : p.status === "analyzed" ? "var(--good)" : "var(--line)";
+                  const worst = worstLevel(p);
                   const unreadable = p.status === "unreadable";
                   return (
                     <tr key={p.id} onClick={() => !unreadable && navigate(`/projects/${p.id}`)}>
                       <td onClick={(e) => e.stopPropagation()}>
                         <input type="checkbox" checked={selected.includes(p.id)} onChange={() => toggleSelect(p.id)} aria-label={`Select ${p.name}`} disabled={unreadable} />
                       </td>
-                      <td><span className="edge" style={{ background: worst }} /></td>
+                      {/* The bar restates the Findings cell for fast scanning,
+                          so it is decoration; the word carries it otherwise. */}
+                      <td>
+                        <span className="edge" style={{ background: worst.color }} aria-hidden />
+                        <span className="sr-only">{worst.label}</span>
+                      </td>
                       <td style={{ color: "var(--tx)", fontWeight: 600 }}>
-                        {p.name}
+                        {/* Row click stays as a pointer shortcut; this button is
+                            what the keyboard reaches. A focusable <tr> would
+                            nest interactives around the checkbox and chips. */}
+                        {unreadable ? p.name : (
+                          <button
+                            className="rowlink"
+                            onClick={(e) => { e.stopPropagation(); navigate(`/projects/${p.id}`); }}
+                          >
+                            {p.name}
+                          </button>
+                        )}
                         {p.status === "analyzing" && <span className="chip" style={{ marginLeft: 8, color: "var(--accent)" }}>analyzing…</span>}
                         {unreadable && <SeverityBadge severity="critical" label={t.unreadable} />}
                       </td>
-                      <td><span className="chip">{typeIcon(p.detected_type_id)} {p.type_display}</span></td>
+                      <td><span className="chip"><span aria-hidden>{typeIcon(p.detected_type_id)}</span> {p.type_display}</span></td>
                       <td>
                         {p.detected_tech.slice(0, 3).map((c) => (
                           <button key={c} className="chip" style={{ marginRight: 4 }} onClick={(e) => { e.stopPropagation(); setTechFilter(c.split(" ")[0]); }}>
@@ -200,18 +254,14 @@ export function Projects() {
                         {p.detected_tech.length > 3 && <span className="chip">+{p.detected_tech.length - 3}</span>}
                       </td>
                       <td>
-                        {p.status === "analyzed" ? <HealthBar score={p.health_score} /> : (
+                        {p.status === "analyzed" ? <HealthBar score={p.health_score} band={bandLabel(p.health_score)} /> : (
                           <span className="mono" style={{ color: "var(--tx3)", fontSize: 12 }}>— {t.notAnalyzed}</span>
                         )}
                       </td>
-                      <td className="mono" style={{ fontSize: 12 }}>
+                      <td>
                         {p.status === "analyzed" ? (
-                          <>
-                            <span style={{ color: p.open_critical ? "var(--crit)" : "var(--tx3)" }}>{p.open_critical}</span>{" · "}
-                            <span style={{ color: p.open_suggested ? "var(--sugg-text)" : "var(--tx3)" }}>{p.open_suggested}</span>{" · "}
-                            <span style={{ color: p.open_optional ? "var(--opt)" : "var(--tx3)" }}>{p.open_optional}</span>
-                          </>
-                        ) : "—"}
+                          <SevCounts critical={p.open_critical} suggested={p.open_suggested} optional={p.open_optional} />
+                        ) : <span className="mono" style={{ fontSize: 12 }}>—</span>}
                       </td>
                       <td className="mono" style={{ color: "var(--tx3)", fontSize: 12 }}>{relativeTime(p.last_analyzed_at)}</td>
                     </tr>
@@ -223,23 +273,49 @@ export function Projects() {
         </div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 14 }}>
+          {/* A real <button> rather than role="button" + tabIndex: Space
+              activates it too, and nothing interactive nests inside. */}
           {filtered.map((p) => (
-            <div key={p.id} className="pcard" onClick={() => navigate(`/projects/${p.id}`)} role="button" tabIndex={0}
-              onKeyDown={(e) => e.key === "Enter" && navigate(`/projects/${p.id}`)}>
+            <button key={p.id} type="button" className="pcard" onClick={() => navigate(`/projects/${p.id}`)}>
               <div className="pctop">
-                <span className="ptype">{typeIcon(p.detected_type_id)} {p.type_display}</span>
-                <span className="hs" style={{ color: healthColor(p.health_score) }}>{p.health_score ?? "—"}</span>
+                <span className="ptype"><span aria-hidden>{typeIcon(p.detected_type_id)}</span> {p.type_display}</span>
+                <span className="hs" style={{ color: healthColor(p.health_score) }}>
+                  {p.health_score ?? "—"}
+                  <span className="sr-only"> {bandLabel(p.health_score)}</span>
+                </span>
               </div>
               <div className="pcname">{p.name}</div>
-              <div className="pcsev">
-                <span style={{ color: p.open_critical ? "var(--crit)" : "var(--tx3)" }}>● {p.open_critical}</span>
-                <span style={{ color: p.open_suggested ? "var(--sugg-text)" : "var(--tx3)" }}>● {p.open_suggested}</span>
-                <span style={{ color: p.open_optional ? "var(--opt)" : "var(--tx3)" }}>● {p.open_optional}</span>
-              </div>
-            </div>
+              <SevCounts
+                critical={p.open_critical}
+                suggested={p.open_suggested}
+                optional={p.open_optional}
+                style={{ marginTop: 8, fontSize: 11 }}
+              />
+            </button>
           ))}
         </div>
       )}
     </div>
+  );
+}
+
+/** Column header whose sort control is a real button — reachable by keyboard,
+ *  with the current sort announced through aria-sort rather than an arrow. */
+function SortHeader({
+  column,
+  sort,
+  onSort,
+  children,
+}: {
+  column: SortKey;
+  sort: SortKey;
+  onSort: (key: SortKey) => void;
+  children: React.ReactNode;
+}) {
+  const active = sort === column;
+  return (
+    <th className="sortable" aria-sort={active ? SORT_DIR[column] : "none"}>
+      <button type="button" onClick={() => onSort(column)}>{children}</button>
+    </th>
   );
 }

@@ -3,9 +3,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { EmptyState, SeverityBadge } from "../components/ui";
+import { EmptyState, SeverityBadge, SevCounts } from "../components/ui";
 import { en } from "../i18n/en";
-import { healthColor, relativeTime } from "../lib/format";
+import { bandLabel, healthColor, relativeTime } from "../lib/format";
 import { ipc } from "../lib/ipc";
 import type { ScanDiff, ScanRow } from "../lib/types";
 import { useApp } from "../state/AppContext";
@@ -42,6 +42,7 @@ export function History() {
   if (error) {
     return (
       <EmptyState
+        heading="h1"
         icon="✕"
         title="Couldn't read history for this project"
         note={error}
@@ -151,13 +152,17 @@ export function History() {
             <div className="mono" style={{ display: "flex", justifyContent: "space-between", fontSize: 10, color: "var(--tx3)", marginTop: 8 }}>
               {chart.map((s) => <span key={s.id}>{relativeTime(s.finished_at)}</span>)}
             </div>
-            {/* severity-count bands */}
+            {/* severity-count bands — glyph per level, not three plain
+                numbers told apart by their color */}
             <div style={{ display: "flex", gap: 3, marginTop: 10 }}>
               {chart.map((s) => (
-                <div key={s.id} className="mono" style={{ flex: 1, textAlign: "center", fontSize: 9.5, color: "var(--tx3)" }}>
-                  <span style={{ color: s.critical > 0 ? "var(--crit)" : undefined }}>{s.critical}</span>·
-                  <span style={{ color: s.suggested > 0 ? "var(--sugg-text)" : undefined }}>{s.suggested}</span>·
-                  <span>{s.optional}</span>
+                <div key={s.id} style={{ flex: 1, display: "flex", justifyContent: "center" }}>
+                  <SevCounts
+                    critical={s.critical}
+                    suggested={s.suggested}
+                    optional={s.optional}
+                    style={{ fontSize: 9.5, gap: 5 }}
+                  />
                 </div>
               ))}
             </div>
@@ -224,20 +229,22 @@ export function History() {
 
 function TimelineRow({ scan, selected, onSelect }: { scan: ScanRow; selected: boolean; onSelect: () => void }) {
   return (
-    <div
+    // A real <button> rather than role="button" + tabIndex: Space activates it
+    // too, and aria-pressed states which scan the diff is anchored on.
+    <button
+      type="button"
       className="prow"
       style={{ cursor: "pointer", background: selected ? "var(--accent-wash)" : undefined }}
       onClick={onSelect}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => e.key === "Enter" && onSelect()}
+      aria-pressed={selected}
     >
       <span className="mono" style={{ color: "var(--tx3)", fontSize: 11, width: 64 }}>{relativeTime(scan.finished_at)}</span>
-      <span style={{ flex: 1, fontSize: 12.5, color: "var(--tx2)" }}>{scan.run_mode_label || scan.scope}</span>
+      <span style={{ flex: 1, fontSize: 12.5, color: "var(--tx2)", textAlign: "left" }}>{scan.run_mode_label || scan.scope}</span>
       <span className="chip">{scan.status}</span>
       <span className="mono" style={{ fontSize: 12, color: healthColor(scan.health_score_at_scan) }}>
         {scan.health_score_at_scan ?? "—"}
+        <span className="sr-only"> {bandLabel(scan.health_score_at_scan)}</span>
       </span>
-    </div>
+    </button>
   );
 }

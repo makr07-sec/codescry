@@ -3,9 +3,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { EmptyState, SeverityBadge } from "../components/ui";
+import { EmptyState, SeverityBadge, SevCounts } from "../components/ui";
 import { en } from "../i18n/en";
-import { relativeTime, healthColor, typeIcon } from "../lib/format";
+import { bandLabel, relativeTime, healthColor, typeIcon } from "../lib/format";
 import { ipc } from "../lib/ipc";
 import type { DashboardData } from "../lib/types";
 import { useApp } from "../state/AppContext";
@@ -26,6 +26,7 @@ export function Dashboard() {
   if (!data) {
     return (
       <EmptyState
+        heading="h1"
         icon="▦"
         title={webPreview ? "Web preview" : "Loading…"}
         note={webPreview ? en.onboarding.webPreview : undefined}
@@ -177,22 +178,25 @@ export function Dashboard() {
             </button>
           </div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 14 }}>
+            {/* A real <button>, not role="button" + tabIndex: Space activates
+                it too, and nothing interactive nests inside. */}
             {data.projects.slice(0, 8).map((p) => (
-              <div key={p.id} className="pcard" onClick={() => navigate(`/projects/${p.id}`)} role="button" tabIndex={0}
-                onKeyDown={(e) => e.key === "Enter" && navigate(`/projects/${p.id}`)}>
+              <button key={p.id} type="button" className="pcard" onClick={() => navigate(`/projects/${p.id}`)}>
                 <div className="pctop">
-                  <span className="ptype">{typeIcon(p.detected_type_id)} {p.type_display}</span>
+                  <span className="ptype"><span aria-hidden>{typeIcon(p.detected_type_id)}</span> {p.type_display}</span>
                   <span className="hs" style={{ color: healthColor(p.health_score) }}>
                     {p.status === "analyzing" ? "…" : p.health_score ?? "—"}
+                    <span className="sr-only"> {p.status === "analyzing" ? "analyzing" : bandLabel(p.health_score)}</span>
                   </span>
                 </div>
                 <div className="pcname">{p.name}</div>
-                <div className="pcsev">
-                  <span style={{ color: p.open_critical ? "var(--crit)" : "var(--tx3)" }}>● {p.open_critical}</span>
-                  <span style={{ color: p.open_suggested ? "var(--sugg-text)" : "var(--tx3)" }}>● {p.open_suggested}</span>
-                  <span style={{ color: p.open_optional ? "var(--opt)" : "var(--tx3)" }}>● {p.open_optional}</span>
-                </div>
-              </div>
+                <SevCounts
+                  critical={p.open_critical}
+                  suggested={p.open_suggested}
+                  optional={p.open_optional}
+                  style={{ marginTop: 8, fontSize: 11 }}
+                />
+              </button>
             ))}
           </div>
         </>

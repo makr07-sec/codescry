@@ -3,9 +3,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { EmptyState, SeverityBadge } from "../components/ui";
+import { EmptyState, SEV_GLYPH, SeverityBadge } from "../components/ui";
 import { en } from "../i18n/en";
-import { healthColor, relativeTime } from "../lib/format";
+import { bandLabel, healthColor, relativeTime } from "../lib/format";
 import { ipc } from "../lib/ipc";
 import { AXES, AXIS_LABELS, type Axis, type PortfolioReport, type PriorityItem } from "../lib/types";
 import { useApp } from "../state/AppContext";
@@ -20,6 +20,18 @@ const AXIS_SHORT: Record<Axis, string> = {
   bloat: "BLOAT",
 };
 
+// Every cell carries a glyph as well as its fill, so a column of reds and a
+// column of ambers are still tellable apart without color (WCAG 1.4.1). The
+// legend below the grid shows the same glyphs.
+const CELL_GLYPH: Record<string, string> = {
+  critical: SEV_GLYPH.critical,
+  suggested: SEV_GLYPH.suggested,
+  optional: SEV_GLYPH.optional,
+  clean: SEV_GLYPH.clean,
+  not_run: "–",
+  error: "!",
+};
+
 function cellStyle(state: string): { className: string; style: React.CSSProperties } {
   switch (state) {
     case "critical": return { className: "hc", style: { background: "var(--crit)" } };
@@ -29,6 +41,15 @@ function cellStyle(state: string): { className: string; style: React.CSSProperti
     case "error": return { className: "hc error", style: {} };
     default: return { className: "hc not-run", style: {} };
   }
+}
+
+function cellLabel(axisLabel: string, project: string, state: string, count: number): string {
+  const what =
+    state === "not_run" ? "not in this run" :
+    state === "error" ? "errored" :
+    state === "clean" ? "clean" :
+    `${count} open ${state}`;
+  return `${project} · ${axisLabel} · ${what}`;
 }
 
 export function Portfolio() {
@@ -50,6 +71,7 @@ export function Portfolio() {
     return (
       <div className="card">
         <EmptyState
+          heading="h1"
           icon="▤"
           title={t.emptyTitle}
           note={t.emptyNote}
@@ -149,7 +171,8 @@ export function Portfolio() {
               className="hcol"
               style={{ background: "none", border: "none", cursor: "pointer", color: axisFilter === axis ? "var(--accent)" : undefined }}
               onClick={() => setAxisFilter((prev) => (prev === axis ? null : axis))}
-              title={`Filter priority list to ${AXIS_LABELS[axis]}`}
+              aria-pressed={axisFilter === axis}
+              aria-label={`Filter priority list to ${AXIS_LABELS[axis]}`}
             >
               {AXIS_SHORT[axis]}
             </button>
@@ -157,41 +180,53 @@ export function Portfolio() {
           <div className="hcol">SCORE</div>
           {rows.map((row) => (
             <FragmentRow key={row.project_id}>
-              <div className="hrow" onClick={() => navigate(`/projects/${row.project_id}`)} title={row.project_name}>
+              <button className="hrow" onClick={() => navigate(`/projects/${row.project_id}`)}>
                 {row.project_name}
-              </div>
+              </button>
               {row.cells.map((cell) => {
                 const { className, style } = cellStyle(cell.state);
+                const showCount = cell.count > 0 && cell.state !== "not_run" && cell.state !== "clean";
                 return (
                   <button
                     key={cell.axis}
                     className={className}
                     style={style}
-                    title={`${AXIS_LABELS[cell.axis]} · ${cell.state === "not_run" ? t.legend.notRun : `${cell.count} open`}`}
+                    aria-label={cellLabel(AXIS_LABELS[cell.axis], row.project_name, cell.state, cell.count)}
                     onClick={() => navigate(`/projects/${row.project_id}?axis=${cell.axis}`)}
                   >
-                    {cell.count > 0 && (cell.state === "critical" || cell.state === "suggested") ? cell.count : ""}
+                    <span className="hglyph" aria-hidden>{CELL_GLYPH[cell.state] ?? "–"}</span>
+                    {showCount ? cell.count : ""}
                   </button>
                 );
               })}
               <span className="mono" style={{ color: healthColor(row.health_score), textAlign: "center", fontSize: 12 }}>
                 {row.health_score ?? "—"}
+                <span className="sr-only"> {bandLabel(row.health_score)}</span>
               </span>
             </FragmentRow>
           ))}
           {/* column totals */}
-          <div className="hrow" style={{ color: "var(--tx3)", cursor: "default" }}>open findings</div>
+          <div style={{ color: "var(--tx3)", fontSize: 12 }}>open findings</div>
           {columnTotals.map((n, i) => (
             <div key={AXES[i]} className="mono" style={{ textAlign: "center", fontSize: 11, color: n > 0 ? "var(--tx2)" : "var(--tx3)" }}>{n}</div>
           ))}
           <div />
         </div>
+        {/* The legend repeats each cell's glyph, not just its fill, so it is
+            usable when the fills are indistinguishable. */}
         <div style={{ display: "flex", gap: 14, marginTop: 14, fontSize: 11, color: "var(--tx2)", flexWrap: "wrap" }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span className="hc" style={{ width: 14, height: 14, background: "var(--crit)" }} />{t.legend.critical}</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span className="hc" style={{ width: 14, height: 14, background: "var(--sugg)" }} />{t.legend.suggested}</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span className="hc" style={{ width: 14, height: 14, background: "var(--opt-wash)" }} />{t.legend.optional}</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span className="hc clean" style={{ width: 14, height: 14 }} />{t.legend.clean}</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 6 }}><span className="hc not-run" style={{ width: 14, height: 14 }} />{t.legend.notRun}</span>
+          {(["critical", "suggested", "optional", "clean", "not_run"] as const).map((stateKey) => {
+            const { className, style } = cellStyle(stateKey);
+            const label = stateKey === "not_run" ? t.legend.notRun : t.legend[stateKey];
+            return (
+              <span key={stateKey} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                <span className={className} style={{ ...style, width: 16, height: 16 }} aria-hidden>
+                  <span className="hglyph">{CELL_GLYPH[stateKey]}</span>
+                </span>
+                {label}
+              </span>
+            );
+          })}
         </div>
       </div>
 
@@ -199,7 +234,8 @@ export function Portfolio() {
         {t.priority}
         {axisFilter && (
           <button className="chip" style={{ marginLeft: 8 }} onClick={() => setAxisFilter(null)}>
-            {AXIS_LABELS[axisFilter]} ✕
+            {AXIS_LABELS[axisFilter]} <span aria-hidden>✕</span>
+            <span className="sr-only">— clear axis filter</span>
           </button>
         )}
       </div>

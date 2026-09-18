@@ -5,7 +5,7 @@ export const en = {
   brand: "Codescry",
   localBadge: "Local · Offline · on-device",
   privacyPopover:
-    "Everything — scanning, analysis, results, your profile — runs and stays on this machine. The one exception: the Outdated-tech axis may check public package registries for latest versions. It's opt-in and disabled by \"Go fully offline\".",
+    "Everything — scanning, analysis, results, your profile — runs and stays on this machine. Two exceptions leave the device: the Outdated-tech axis may check public package registries for latest versions, and Codescry asks GitHub once per launch whether a newer release exists. Both send no code and no data about you, and \"Go fully offline\" disables both.",
 
   nav: {
     auditor: "Auditor",
@@ -49,7 +49,7 @@ export const en = {
     axesNote:
       "All five are on by default — change anytime in Settings.",
     networkNote:
-      "Outdated-tech may reach public package registries (npm · PyPI · NuGet). The only network touch in the app.",
+      "Outdated-tech may reach public package registries (npm · PyPI · NuGet). That plus a once-per-launch update check against GitHub is the app's only network use — \"Go fully offline\" stops both.",
     finish: "Finish & go to dashboard",
     back: "Back",
     next: "Continue",
@@ -130,6 +130,9 @@ export const en = {
     attachScreenshot: "Attach screenshot",
     autoCapture: "Auto-capture runnable web projects",
     comingSoon: "COMING SOON",
+    preview: "PREVIEW",
+    autoCapturePreview:
+      "Auto-capture is enabled as a preview — capture itself lands in a later build. Attach a screenshot for now.",
     analyzingImage: "assessing layout, spacing, contrast, modernity…",
     sinceLast: (d: number) => `${d >= 0 ? "▲ +" : "▼ "}${d} since last scan ›`,
     whatChecks: {
@@ -178,6 +181,7 @@ export const en = {
     stillWorking: "still working — large project",
     done: "done",
     queued: "queued",
+    running: "running",
     failed: "failed",
     skipped: "skipped",
     complete: (done: number, failed: number) =>
@@ -267,7 +271,7 @@ export const en = {
   settings: {
     title: "Settings",
     sub: "Everything stays on this device.",
-    groups: ["Folders & scanning", "Analysis axes", "On-device model", "Appearance", "Data & privacy"] as string[],
+    groups: ["Folders & scanning", "Analysis axes", "On-device model", "Appearance", "Data & privacy", "Preview features", "About"] as string[],
     rootFolder: "Projects folder",
     relink: "Relink",
     scanDepth: "Scan depth",
@@ -279,20 +283,127 @@ export const en = {
     switchModel: "Switch model",
     deleteModel: "Delete",
     deleteWarn: "Scans need a model — Run is disabled until another model is ready.",
+    modelDigest: "Digest",
+    modelVerified: "Verified — the engine checked the digest and registered the model",
+    modelPullFailed: "Download not verified",
+    modelPullUnverified:
+      "The download ended without a verified digest, so the model may be incomplete.",
+    modelPullBlocked:
+      "This model can't be activated until a download finishes and verifies. Delete any partial copy, then download again.",
+    retryDownload: "Retry download",
     theme: "Theme",
     themes: ["Dark", "Light", "System"] as string[],
     density: "Density",
     densities: ["Compact", "Comfortable"] as string[],
     resultsAt: "Results stored at",
     exportAll: "Export all data",
+    logsAt: "Crash logs at",
+    revealLogs: "Reveal logs folder",
+    logsNote:
+      "If a screen ever fails to render, the details are written to a rotating log file in the folder above — capped at a few hundred KB, oldest dropped first. It stays on this device; Codescry has no way to send it anywhere.",
     clearResults: "Clear results & history",
     clearConfirm: "Delete all scan results, findings and history? Projects and settings stay.",
+    resetAll: "Delete all local data & reset",
+    resetConfirm:
+      "This deletes everything Codescry keeps on this device — projects, scans, findings, history, attached screenshots, crash logs, your About Me profile, favorited ideas and every setting — and returns the app to its first run. Your project folders and files are never touched.",
+    resetIrreversible: "There is no undo and no server copy. Export your data first if you want to keep a record.",
+    resetConfirmCta: "Delete everything",
+    resetFootprint:
+      "That folder is Codescry's whole footprint on this machine, apart from the app itself and any models Ollama stores separately. Uninstalling leaves the folder in place; deleting it removes every trace.",
     goOffline: "Go fully offline",
     goOnline: "Re-enable registry checks",
     privacyLine:
-      "No account. No telemetry. Nothing leaves the machine except opt-in registry version checks — which \"Go fully offline\" disables.",
+      "No account. No telemetry. Nothing leaves the machine except opt-in registry version checks and the once-per-launch update check — both disabled by \"Go fully offline\".",
     testPass: "pass",
     testFail: "fail",
+    flagsNote:
+      "Post-MVP surfaces, off by default. The switches live in your local settings file — there is no remote flag service — and are read when the app starts.",
+    flagMultiRoot: "Multiple root folders",
+    flagMultiRootNote:
+      "P2 — reveals the multi-folder surface under Folders & scanning. Detection and scanning still use the primary folder only.",
+    flagAutoCapture: "UI auto-capture",
+    flagAutoCaptureNote:
+      "P3 — marks the screenshot step on the UI axis as a preview surface. Capturing runnable web projects is not implemented yet.",
+    multiRootPreview: "Additional folders",
+    multiRootPreviewNote:
+      "Preview surface — only the folder above is detected and scanned in this build.",
+    previewChip: "PREVIEW",
+  },
+
+  about: {
+    title: "About Codescry",
+    tagline: "Portfolio auditor + personal idea generator, running entirely on this device.",
+    version: "Version",
+    versionUnknown: "unknown",
+    devBuild: "web preview — version read from package.json",
+    activeModel: "Active model",
+    noModel: "none selected",
+    engineLabel: "Engine",
+    engineOff: "not running",
+    license: "License",
+    licenseLine: "MIT — © 2026 Marvin Krieg (Helveticlabs). Free to use, modify and redistribute.",
+    licenseUrl: "https://codescry.app/LICENSE.txt",
+    terms: "Terms of use",
+    termsLine:
+      "Findings are advisory, not an audit of record. You supply the model and are responsible for its output.",
+    termsUrl: "https://codescry.app/terms",
+    openLink: "Open",
+    repo: "Source code",
+    repoUrl: "https://github.com/makr07-sec/codescry",
+    copyRepo: "Copy link",
+    feedback: "Feedback",
+    feedbackCta: "Send feedback",
+    feedbackLine:
+      "Opens a blank issue on GitHub in your browser. Nothing is attached — no logs, settings or findings. You write what you want to share.",
+    feedbackFailed: "Could not open the browser — copy the link instead.",
+    feedbackUrl: "https://github.com/makr07-sec/codescry/issues/new",
+    copied: "Link copied",
+    copyFailed: "Could not copy — select the URL manually.",
+    localLine:
+      "Runs entirely on this device. No account, no telemetry, no cloud. Prompts, code and results never leave your machine — the only network traffic is the opt-in registry version check used by the Outdated-tech axis and the once-per-launch update check against GitHub.",
+  },
+
+  whatsNew: {
+    title: (version: string) => `What's new in Codescry ${version}`,
+    sub: "Updated on this device. No account, nothing uploaded.",
+    previously: (version: string) => `Updated from ${version}.`,
+    noNotes: "This build shipped without release notes.",
+    dismiss: "Got it",
+  },
+
+  updates: {
+    label: "Updates",
+    check: "Check for updates",
+    checking: "Checking…",
+    upToDate: (v: string) => `Up to date — v${v} is the latest release`,
+    available: (v: string) => `Update available — v${v}`,
+    download: "Download",
+    offline: "Skipped — offline mode is on",
+    failed: "Couldn't reach GitHub — try again later",
+    note: "Checked once at launch (never in offline mode). Codescry never downloads or installs an update on its own — the link opens the release page in your browser.",
+  },
+
+  crash: {
+    title: "Codescry hit an unexpected error",
+    note:
+      "A screen failed to render. Your projects, findings, history and settings are untouched on disk — nothing was lost.",
+    logged:
+      "The details below were written to the log file on this device. Nothing was sent anywhere — Codescry has no telemetry.",
+    reload: "Reload Codescry",
+    toDashboard: "Back to dashboard",
+    revealLogs: "Reveal logs folder",
+    copy: "Copy details",
+    copied: "Details copied",
+    copyFailed: "Could not copy — select the text manually.",
+    detailsLabel: "Technical details",
+  },
+
+  notFound: {
+    title: "This screen doesn't exist",
+    note:
+      "The link you followed points at a route Codescry doesn't have — an old bookmark, a typo, or a report that was removed. Nothing was lost.",
+    toDashboard: "Back to dashboard",
+    routeLabel: "requested route:",
   },
 
   toasts: {
@@ -302,7 +413,10 @@ export const en = {
     exported: (path: string) => `Exported to ${path}`,
     favoriteSaved: "Saved to favorites",
     modelReady: "Model downloaded and verified",
+    modelPullFailed: "Model download not verified — not activated",
     registryFailed: "Registry check failed — axis marked offline",
+    resetDone: "All local data deleted — starting fresh",
+    updateAvailable: (v: string) => `Codescry v${v} is available`,
   },
 };
 

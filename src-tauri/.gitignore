@@ -1,3 +1,5 @@
 /target/
 /gen/
-Cargo.lock
+
+# Cargo.lock is committed: this crate is a shipped binary, and CI resolves the
+# dependency list from it (`npm run licenses:check`).

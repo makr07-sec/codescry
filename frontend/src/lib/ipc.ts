@@ -32,6 +32,15 @@ export async function listen<P>(
   return listen<P>(event, (e) => handler(e.payload));
 }
 
+// Shell version via the core `app` plugin (app::getVersion — i.e. the version in
+// src-tauri/tauri.conf.json). Outside the shell there is no such value, so the
+// About panel falls back to package.json baked in at build time.
+export async function appVersion(): Promise<string> {
+  if (!isTauri) return __APP_VERSION__;
+  const { getVersion } = await import("@tauri-apps/api/app");
+  return getVersion();
+}
+
 export async function assetUrl(path: string): Promise<string> {
   if (!isTauri) return path;
   const { convertFileSrc } = await import("@tauri-apps/api/core");
@@ -102,12 +111,26 @@ export const ipc = {
     call<void>("favorite_idea", { idea, favorite }),
   getFavorites: () => call<T.Idea[]>("get_favorites"),
 
+  // updates (check-only — never downloads; see src-tauri/src/update.rs)
+  checkForUpdate: () => call<T.UpdateCheck>("check_for_update"),
+  openReleasePage: (url: string) => call<void>("open_release_page", { url }),
+
+  // feedback — opens a blank GitHub issue; nothing is attached to it.
+  openFeedbackPage: () => call<void>("open_feedback_page"),
+
   // export & data
   exportReport: (projectId: number, format: "md" | "json") =>
     call<string | null>("export_report", { projectId, format }),
   exportPriorityList: (format: "md" | "json") =>
     call<string | null>("export_priority_list", { format }),
   exportAllData: () => call<string | null>("export_all_data"),
+
+  // crash log — writes to a local rotating file, no network (src-tauri/src/logs.rs)
+  logClientError: (error: T.ClientError) => call<void>("log_client_error", { error }),
+  revealLogs: () => call<void>("reveal_logs"),
+  getLogsDir: () => call<string>("get_logs_dir"),
   clearResults: () => call<void>("clear_results"),
+  /** Wipes the whole local store + screenshots; resolves with the reseeded defaults. */
+  resetAllData: () => call<T.AppSettings>("reset_all_data"),
   getDataDir: () => call<string>("get_data_dir"),
 };

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EmptyState, Modal, Shimmer } from "../components/ui";
 import { en } from "../i18n/en";
-import { elapsed, healthColor, typeIcon } from "../lib/format";
+import { bandLabel, elapsed, healthColor, typeIcon } from "../lib/format";
 import { ipc } from "../lib/ipc";
 import { AXES, type Axis, AXIS_LABELS } from "../lib/types";
 import { useApp } from "../state/AppContext";
@@ -49,6 +49,7 @@ export function Run() {
     return (
       <div className="card">
         <EmptyState
+          heading="h1"
           icon="▶"
           title={t.idleTitle}
           note={t.idleNote}
@@ -111,7 +112,15 @@ export function Run() {
             elapsed {elapsed(run.started_at)}{active && etaMins != null ? ` · ${t.eta(etaMins)}` : ""}
           </span>
         </div>
-        <div className="progress-track" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+        <div
+          className="progress-track"
+          role="progressbar"
+          aria-label={t.projectOf(Math.min(run.done_projects + 1, run.total_projects), run.total_projects)}
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuetext={`${pct}%`}
+        >
           <div style={{ width: `${pct}%` }} />
         </div>
       </div>
@@ -171,6 +180,8 @@ export function Run() {
       <div className="card" style={{ overflow: "hidden" }}>
         {run.queue.map((q) => (
           <div key={q.project_id} className="qrow" style={q.state === "running" ? { background: "var(--s2)" } : undefined}>
+            {/* Glyph is decoration; the state word at the end of the row is the
+                signal, so "running" gets one too instead of an empty cell. */}
             <span aria-hidden style={{ color: q.state === "done" ? "var(--good)" : q.state === "running" ? "var(--accent)" : q.state === "failed" ? "var(--crit)" : "var(--tx3)" }}>
               {q.state === "done" ? "✓" : q.state === "running" ? "⟳" : q.state === "failed" ? "✕" : q.state === "skipped" ? "⤻" : "○"}
             </span>
@@ -184,21 +195,37 @@ export function Run() {
             </button>
             {q.state === "done" && q.health_score != null && (
               <>
-                <span className="mono" style={{ color: healthColor(q.health_score), fontSize: 12 }}>{q.health_score}</span>
+                <span className="mono" style={{ color: healthColor(q.health_score), fontSize: 12 }}>
+                  {q.health_score}
+                  <span className="sr-only"> {bandLabel(q.health_score)}</span>
+                </span>
                 {q.health_delta != null && q.health_delta !== 0 && (
                   <span className="mono" style={{ fontSize: 11, color: q.health_delta > 0 ? "var(--good)" : "var(--crit)" }}>
                     {q.health_delta > 0 ? `+${q.health_delta}` : q.health_delta}
+                    <span className="sr-only"> since last scan</span>
                   </span>
                 )}
               </>
             )}
             {q.state === "running" && (
-              <span className="bar" style={{ width: 80 }}>
+              <span
+                className="bar"
+                style={{ width: 80 }}
+                role="progressbar"
+                aria-label={`${q.name} axes complete`}
+                aria-valuenow={q.axes_done.length}
+                aria-valuemin={0}
+                aria-valuemax={Math.max(1, run.axes.length)}
+              >
                 <div style={{ width: `${(q.axes_done.length / Math.max(1, run.axes.length)) * 100}%`, background: "var(--accent)" }} />
               </span>
             )}
             <span className="mono" style={{ color: "var(--tx3)", fontSize: 11 }}>
-              {q.state === "queued" ? t.queued : q.state === "failed" ? t.failed : q.state === "skipped" ? t.skipped : q.state === "done" ? t.done : ""}
+              {q.state === "queued" ? t.queued
+                : q.state === "failed" ? t.failed
+                : q.state === "skipped" ? t.skipped
+                : q.state === "done" ? t.done
+                : t.running}
             </span>
           </div>
         ))}

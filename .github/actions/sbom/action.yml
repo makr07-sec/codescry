@@ -1,0 +1,139 @@
+name: CycloneDX SBOM
+description: >
+  Generates CycloneDX SBOMs for the two dependency graphs that actually ship in
+  a Codescry desktop bundle: the frontend (npm) and the Tauri shell (cargo).
+  Shared by the security audit workflow and the desktop release workflow so the
+  audited SBOM and the released SBOM are produced by the same code path.
+
+inputs:
+  output-dir:
+    description: Directory the .cdx.json files are written to, relative to the workspace root.
+    required: false
+    default: sbom
+  cyclonedx-npm-version:
+    description: Pinned @cyclonedx/cyclonedx-npm version.
+    required: false
+    default: "6.0.1"
+  cargo-cyclonedx-version:
+    description: Pinned cargo-cyclonedx version.
+    required: false
+    default: "0.5.9"
+  spec-version:
+    description: >
+      CycloneDX spec version emitted by both generators. Kept at the highest
+      version cargo-cyclonedx supports (1.5) so the two files match; bump only
+      when the Rust side catches up with cyclonedx-npm.
+    required: false
+    default: "1.5"
+
+outputs:
+  output-dir:
+    description: Directory holding the generated .cdx.json files.
+    value: ${{ inputs.output-dir }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version: "20"
+        cache: npm
+        cache-dependency-path: frontend/package-lock.json
+
+    - uses: dtolnay/rust-toolchain@stable
+
+    # cargo-cyclonedx is a from-source install (~3 min cold). Cache the built
+    # binary so tag pushes don't pay for it on every release.
+    - name: Cache cargo-cyclonedx
+      id: cache-cargo-cyclonedx
+      uses: actions/cache@v6
+      with:
+        path: ~/.cargo/bin/cargo-cyclonedx
+        key: cargo-cyclonedx-${{ runner.os }}-${{ inputs.cargo-cyclonedx-version }}
+
+    - name: Install cargo-cyclonedx
+      if: steps.cache-cargo-cyclonedx.outputs.cache-hit != 'true'
+      shell: bash
+      run: cargo install cargo-cyclonedx --version "${{ inputs.cargo-cyclonedx-version }}" --locked
+
+    # cyclonedx-npm reads node_modules when it is present, which gets it real
+    # licenses and integrity hashes instead of just the lockfile's tree.
+    - name: Install frontend deps
+      shell: bash
+      working-directory: frontend
+      run: npm ci
+
+    - name: Generate SBOM (frontend / npm)
+      shell: bash
+      working-directory: frontend
+      env:
+        OUT_DIR: ${{ inputs.output-dir }}
+      run: |
+        set -euo pipefail
+        out="$GITHUB_WORKSPACE/$OUT_DIR"
+        mkdir -p "$out"
+        # No --omit: this is the full graph, dev dependencies included, so every
+        # `npm audit` finding has a component in the SBOM to map onto. Dev and
+        # optional packages come out tagged `"scope": "excluded"`, so consumers
+        # who only want what ships can filter on that.
+        npx --yes "@cyclonedx/cyclonedx-npm@${{ inputs.cyclonedx-npm-version }}" \
+          --output-format JSON \
+          --spec-version "${{ inputs.spec-version }}" \
+          --mc-type application \
+          --output-reproducible \
+          --validate \
+          --output-file "$out/codescry-frontend.cdx.json"
+
+    - name: Generate SBOM (src-tauri / cargo)
+      shell: bash
+      env:
+        OUT_DIR: ${{ inputs.output-dir }}
+      run: |
+        set -euo pipefail
+        out="$GITHUB_WORKSPACE/$OUT_DIR"
+        mkdir -p "$out"
+        # --target all: tauri-plugin-updater sits behind a per-OS cfg() in
+        # Cargo.toml, so a host-only graph would silently drop it.
+        cargo cyclonedx \
+          --manifest-path src-tauri/Cargo.toml \
+          --format json \
+          --spec-version "${{ inputs.spec-version }}" \
+          --all \
+          --target all \
+          --override-filename codescry-src-tauri.cdx
+        # cargo-cyclonedx writes adjacent to the manifest and appends the format
+        # extension itself. Fail loudly if that ever changes rather than shipping
+        # a release with a missing SBOM.
+        src="src-tauri/codescry-src-tauri.cdx.json"
+        if [ ! -f "$src" ]; then
+          echo "::error::cargo cyclonedx did not produce $src"
+          ls -la src-tauri
+          exit 1
+        fi
+        mv "$src" "$out/codescry-src-tauri.cdx.json"
+
+    - name: Verify SBOMs
+      shell: bash
+      env:
+        OUT_DIR: ${{ inputs.output-dir }}
+      run: |
+        set -euo pipefail
+        cd "$GITHUB_WORKSPACE/$OUT_DIR"
+        {
+          echo "### CycloneDX SBOM"
+          echo
+          echo "| file | spec | components |"
+          echo "| --- | --- | --- |"
+        } >> "$GITHUB_STEP_SUMMARY"
+        for f in *.cdx.json; do
+          # jq doubles as a well-formedness check on the generated JSON. An SBOM
+          # with zero components means the generator ran but resolved nothing —
+          # worse than no SBOM, because it looks authoritative.
+          spec=$(jq -er '.specVersion' "$f")
+          count=$(jq -er '.components | length' "$f")
+          if [ "$count" -eq 0 ]; then
+            echo "::error::$f lists no components"
+            exit 1
+          fi
+          echo "| $f | $spec | $count |" >> "$GITHUB_STEP_SUMMARY"
+        done

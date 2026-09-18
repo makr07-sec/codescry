@@ -829,12 +829,16 @@ pub fn diff_scans(conn: &Connection, project_id: i64, a: i64, b: i64) -> rusqlit
         let mut stmt = conn.prepare(
             "SELECT fingerprint, title, axis, severity FROM finding WHERE scan_id = ?1",
         )?;
-        Ok(stmt
+        // Collected into a local first: returning the iterator expression
+        // directly keeps a temporary borrowing `stmt` alive to the end of the
+        // block, which outlives `stmt` itself (E0597).
+        let rows: Vec<(String, String, String, String)> = stmt
             .query_map(params![scan_id], |r| {
                 Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?))
             })?
             .flatten()
-            .collect())
+            .collect();
+        Ok(rows)
     };
     let old = load(a)?;
     let new = load(b)?;
@@ -884,11 +888,14 @@ pub fn save_profile(conn: &Connection, p: &Profile) -> rusqlite::Result<()> {
 pub fn favorites(conn: &Connection) -> rusqlite::Result<Vec<Idea>> {
     let mut stmt =
         conn.prepare("SELECT data FROM favorite_idea ORDER BY favorited_at DESC")?;
-    Ok(stmt
+    // Collected before returning so the borrow of `stmt` ends inside the
+    // function body rather than outliving it (E0597).
+    let out: Vec<Idea> = stmt
         .query_map([], |r| r.get::<_, String>(0))?
         .flatten()
         .filter_map(|s| serde_json::from_str(&s).ok())
-        .collect())
+        .collect();
+    Ok(out)
 }
 
 pub fn set_favorite(conn: &Connection, idea: &Idea, favorite: bool) -> rusqlite::Result<()> {
@@ -947,4 +954,26 @@ pub fn clear_results(conn: &Connection) -> rusqlite::Result<()> {
          UPDATE project SET health_score = NULL, last_analyzed_at = NULL,
              status = CASE WHEN status = 'unreadable' THEN 'unreadable' ELSE 'detected' END;",
     )
+}
+
+/// Full local wipe — everything the store holds, not just results: the root,
+/// projects, About-Me profile, favorited ideas and settings all go, leaving the
+/// app in first-run state (Settings → Data & privacy → "Delete all local data
+/// & reset"; PRIVACY.md). Child rows go before their parents so the
+/// `foreign_keys = ON` pragma stays satisfied.
+pub fn reset_all(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute_batch(
+        "DELETE FROM finding; DELETE FROM finding_state; DELETE FROM axis_result;
+         DELETE FROM scan; DELETE FROM dependency_check; DELETE FROM screenshot;
+         DELETE FROM project; DELETE FROM root; DELETE FROM profile;
+         DELETE FROM favorite_idea; DELETE FROM app_settings;",
+    )?;
+    // AUTOINCREMENT counters — absent only if no such table was ever written.
+    let _ = conn.execute_batch("DELETE FROM sqlite_sequence;");
+    // Deleted rows stay readable in freed pages until the file is rewritten, and
+    // the WAL keeps pre-reset copies of its own. "Delete all local data" has to
+    // mean it on disk, so reclaim both. VACUUM must run outside a transaction.
+    conn.execute_batch("VACUUM;")?;
+    let _ = conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
+    Ok(())
 }

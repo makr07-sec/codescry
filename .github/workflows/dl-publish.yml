@@ -1,0 +1,194 @@
+name: Publish downloads (R2)
+
+# Mirrors a *published* GitHub release to the public download host,
+# dl.codescry.app (a Cloudflare R2 bucket).
+#
+# Why this exists: the repo is private and stays private, and release assets on
+# a private repo are not anonymously downloadable on any GitHub plan. So the
+# release itself can never be what visitors or the in-app updater fetch — R2 is.
+# The landing page's download buttons, the SHA256SUMS link and
+# tauri.conf.json's updater endpoint all point here.
+#
+# The human gate is unchanged: tauri-action leaves every tagged build as a
+# draft release, and nothing reaches R2 until that draft is published by hand.
+# Re-run a past release with workflow_dispatch + its tag.
+#
+# One-time setup (docs/DEPLOYMENT.md -> "Public site + download host"):
+#   secrets  R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY
+#   variable R2_BUCKET (optional; defaults to "codescry-dl")
+#   bucket   Settings -> Public access -> connect the dl.codescry.app domain
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to (re)publish, e.g. v1.0.0"
+        required: true
+
+permissions:
+  contents: read
+
+# Two releases publishing at once would race on latest.json and the /latest
+# aliases; let an in-flight publish finish rather than cancelling it.
+concurrency:
+  group: dl-publish
+  cancel-in-progress: false
+
+env:
+  DL_ORIGIN: https://dl.codescry.app
+  AWS_DEFAULT_REGION: auto
+  # AWS CLI v2 sends its own integrity headers by default, which R2 rejects.
+  AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+  AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+
+jobs:
+  publish:
+    name: Mirror release assets to R2
+    runs-on: ubuntu-latest
+    steps:
+      - name: Resolve the tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          tag="${INPUT_TAG:-$RELEASE_TAG}"
+          if [ -z "$tag" ]; then
+            echo "::error::no tag to publish"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+      - name: Download the release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: gh release download "$TAG" --dir bundles --clobber
+
+      # The bytes are about to become public under a domain that is the only
+      # thing users can verify against, so check them against the manifest the
+      # release workflow published rather than trusting the download.
+      - name: Verify checksums
+        working-directory: bundles
+        run: |
+          set -euo pipefail
+          if [ ! -f SHA256SUMS ]; then
+            echo "::error::SHA256SUMS missing from the release — nothing to verify against"
+            exit 1
+          fi
+          sha256sum -c SHA256SUMS
+
+      # tauri-action writes GitHub release URLs into latest.json. Those 404 for
+      # everyone but us, so repoint each platform at the R2 copy. The basename
+      # is taken from the existing URL, which keeps whatever percent-encoding
+      # Tauri applied; the object key below is the decoded local filename, so
+      # the two still address the same object.
+      - name: Repoint latest.json at the download host
+        working-directory: bundles
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ ! -f latest.json ]; then
+            echo "::error::latest.json missing from the release — the updater would be stranded"
+            exit 1
+          fi
+          jq --arg base "$DL_ORIGIN/$TAG" '
+            .platforms |= with_entries(
+              .value.url = ($base + "/" + (.value.url | split("/") | last))
+            )
+          ' latest.json > latest.rewritten.json
+          mv latest.rewritten.json latest.json
+          {
+            echo "### Updater manifest"
+            echo '```json'
+            cat latest.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Immutable versioned copy first: every URL anyone has ever been handed
+      # keeps resolving, and the aliases below are the only mutable objects.
+      - name: Upload the versioned assets
+        working-directory: bundles
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          BUCKET: ${{ vars.R2_BUCKET || 'codescry-dl' }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          set -euo pipefail
+          aws s3 cp . "s3://$BUCKET/$TAG/" \
+            --recursive \
+            --exclude latest.json \
+            --endpoint-url "$R2_ENDPOINT" \
+            --cache-control "public, max-age=31536000, immutable"
+
+      # The mutable half: /latest.json for the updater, /SHA256SUMS for the
+      # landing page's verify link, and one stable per-platform filename each
+      # download button can hardcode. Short cache so a fresh release is picked
+      # up in minutes rather than at the CDN's discretion.
+      - name: Update the stable aliases
+        working-directory: bundles
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          BUCKET: ${{ vars.R2_BUCKET || 'codescry-dl' }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          put() {
+            aws s3 cp "$1" "s3://$BUCKET/$2" \
+              --endpoint-url "$R2_ENDPOINT" \
+              --content-type "$3" \
+              --cache-control "public, max-age=300, must-revalidate"
+            echo "  $2  <-  $1"
+          }
+
+          put latest.json  latest.json  application/json
+          put SHA256SUMS   SHA256SUMS   text/plain
+
+          # One installer per platform slot. A second match means the bundler
+          # emitted something unexpected (two .msi, say) and the alias would be
+          # decided by glob order — fail instead of publishing a coin flip.
+          alias_one() {
+            local dest="$1"
+            shift
+            local matches=("$@")
+            if [ ${#matches[@]} -eq 0 ]; then
+              echo "::warning::no bundle matched $dest — that platform's button will 404"
+              return 0
+            fi
+            if [ ${#matches[@]} -gt 1 ]; then
+              echo "::error::${#matches[@]} bundles match $dest: ${matches[*]}"
+              exit 1
+            fi
+            put "${matches[0]}" "latest/$dest" application/octet-stream
+          }
+
+          echo "Stable aliases:"
+          alias_one codescry-windows-x64.msi        ./*.msi
+          alias_one codescry-windows-x64-setup.exe  ./*-setup.exe
+          alias_one codescry-macos-universal.dmg    ./*.dmg
+          alias_one codescry-linux-x86_64.AppImage  ./*.AppImage
+          alias_one codescry-linux-amd64.deb        ./*.deb
+          alias_one codescry-linux-x86_64.rpm       ./*.rpm
+
+      - name: Summarise
+        env:
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          {
+            echo "### Published to $DL_ORIGIN"
+            echo
+            echo "- Versioned:  \`$DL_ORIGIN/$TAG/\`"
+            echo "- Updater:    \`$DL_ORIGIN/latest.json\`"
+            echo "- Checksums:  \`$DL_ORIGIN/SHA256SUMS\`"
+            echo "- Installers: \`$DL_ORIGIN/latest/codescry-*\`"
+          } >> "$GITHUB_STEP_SUMMARY"

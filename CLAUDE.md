@@ -9,8 +9,10 @@ with an on-device model: five analysis axes (missing / feature / outdated / ui /
 severity-ranked findings, health scores, portfolio heatmap + priority list, plus an
 "About Me" → personal-idea-generator module. **No accounts, no telemetry, fully local**;
 the only opt-in network use is registry version checks (npm/PyPI/NuGet). Spec + design:
-`handoff/`. Scaffold also carries Capacitor/fastlane (mobile) and a FastAPI backend —
-**both unused by this product**; don't wire features through them.
+`handoff/`. Scaffold also carries Capacitor/fastlane (mobile) — **unused by this product**.
+The FastAPI backend is used for exactly one thing: the **website's** admin console at
+`codescry.app/admin` (HelveticLabs SSO, site traffic, accounts, payments). The app never
+calls it — don't wire app features through it.
 
 Key implementation points:
 
@@ -21,6 +23,9 @@ Key implementation points:
 - Health score hardcoded 15/5/1; finding fingerprints drive resolve/snooze/reopened.
 - UI strings live in `frontend/src/i18n/en.ts` (EN-only, externalized).
 - Landing page = second Vite entry `frontend/landing.html` (v2 layout, teal accent).
+- Website admin console = `frontend/admin.html` + `src/landing/admin.ts` (vanilla TS like the
+  other site pages), served at `/admin`; API in `backend/src/app/` (`routes/auth_helvetic.py`,
+  `routes/admin.py`, `services/plausible.py`, `services/payments.py`).
 
 ## Tech stack
 
@@ -36,7 +41,7 @@ frontend/    shared Vite/React/TS SPA + capacitor.config.ts, e2e/
 src-tauri/   Tauri desktop shell (Cargo.toml, tauri.conf.json, src/main.rs, icons/)
 backend/     OPTIONAL FastAPI (src/app/, Dockerfile, pyproject.toml)
 fastlane/    Fastfile + Appfile for store uploads
-docs/        ARCHITECTURE, RUNBOOK, DEPLOYMENT, STORE_LISTING
+docs/        ARCHITECTURE, RUNBOOK, USER_GUIDE (data location + backup/restore), DEPLOYMENT, STORE_LISTING
 .github/     workflows/ (ci, desktop-release, android-release, ios-release, release, security), dependabot.yml
 ```
 

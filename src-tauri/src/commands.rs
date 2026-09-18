@@ -1,17 +1,19 @@
 //! Tauri command surface — mirrors the conceptual operation surface (spec §8).
 
 use crate::model::Engine;
+use crate::paths;
 use crate::scan::{ScanState, CANCEL_HARD, CANCEL_NONE, CANCEL_SOFT};
 use crate::store;
 use crate::types::*;
-use crate::{detect, export, ideas, scan};
+use crate::{detect, export, ideas, logs, scan, update};
 use rusqlite::Connection;
 use serde::Serialize;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::{DialogExt, FilePath};
+use tauri_plugin_opener::OpenerExt;
 
 pub struct AppState {
     pub db: Arc<Mutex<Connection>>,
@@ -28,7 +30,14 @@ fn db_err(e: rusqlite::Error) -> String {
 fn file_path_to_string(fp: FilePath) -> String {
     match fp {
         FilePath::Path(p) => p.to_string_lossy().to_string(),
-        FilePath::Url(u) => u.path().to_string(),
+        // `Url::path()` is still percent-encoded and keeps the leading slash
+        // before a Windows drive letter, so a folder with a space in its name
+        // would come back as `/C:/My%20Code` and fail to open. `to_file_path`
+        // decodes it properly; fall back only if this is not a `file:` URL.
+        FilePath::Url(u) => match u.to_file_path() {
+            Ok(p) => p.to_string_lossy().to_string(),
+            Err(_) => u.path().to_string(),
+        },
     }
 }
 
@@ -94,12 +103,24 @@ pub struct DetectionResult {
 
 #[tauri::command]
 pub async fn set_root(state: State<'_, AppState>, path: String, depth: i64) -> Cmd<DetectionResult> {
-    let dir = PathBuf::from(&path);
+    // The path arrives over IPC as a plain string. Reject the obviously bad
+    // shapes first for a clear message, then resolve it: everything downstream
+    // treats the stored root as the boundary for reads, so it has to be a real,
+    // canonical, absolute directory rather than whatever was passed in.
+    if paths::is_suspicious(&path) {
+        return Err("that is not a valid folder path — choose a folder".into());
+    }
+    let dir = paths::canonical(Path::new(&path))
+        .map_err(|_| "folder is not readable — choose another folder".to_string())?;
     if !dir.is_dir() {
         return Err("folder is not readable — choose another folder".into());
     }
     let detected = detect::detect_projects(&dir, depth)
         .map_err(|e| format!("couldn't read that folder: {e}"))?;
+    // Store the canonical form so re-pointing the root compares like with like
+    // (store::set_root matches on the string, and a differently-spelled path to
+    // the same folder would otherwise wipe the portfolio).
+    let path = paths::display(&dir);
     let conn = state.db.lock().expect("db lock");
     let root_id = store::set_root(&conn, &path, depth).map_err(db_err)?;
     store::sync_detected(&conn, root_id, &detected).map_err(db_err)?;
@@ -227,23 +248,14 @@ pub async fn list_models(state: State<'_, AppState>) -> Cmd<Vec<ModelInfo>> {
 pub async fn pull_model(app: AppHandle, state: State<'_, AppState>, model: String) -> Cmd<()> {
     let engine = engine_of(&state);
     tauri::async_runtime::spawn(async move {
-        let result = engine
+        // Engine::pull emits its own terminal frame on every failure path —
+        // including an interrupted or unverified download — so by the time this
+        // returns the UI already has the error and the model stays not-ready.
+        let _ = engine
             .pull(&model, |progress| {
                 let _ = app.emit("model:pull", &progress);
             })
             .await;
-        if let Err(e) = result {
-            let _ = app.emit(
-                "model:pull",
-                crate::model::PullProgress {
-                    status: "error".into(),
-                    total: None,
-                    completed: None,
-                    done: true,
-                    error: Some(e),
-                },
-            );
-        }
     });
     Ok(())
 }
@@ -277,6 +289,7 @@ pub async fn start_run(
         app,
         state.db.clone(),
         state.scan.clone(),
+        state.data_dir.clone(),
         scan::RunRequest { project_ids, axes },
     )
     .await
@@ -328,6 +341,24 @@ pub async fn get_run_status(state: State<'_, AppState>) -> Cmd<RunStatus> {
 
 // ---------- screenshots (UI axis) ----------
 
+/// Is `src` (already canonical) somewhere this command may read from without a
+/// file-picker confirmation? Only the projects root and the results store.
+fn screenshot_source_allowed(state: &State<'_, AppState>, src: &Path) -> bool {
+    if let Ok(results) = paths::canonical(&state.data_dir) {
+        if paths::is_within(&results, src) {
+            return true;
+        }
+    }
+    let root = {
+        let conn = state.db.lock().expect("db lock");
+        store::get_root(&conn)
+    };
+    match root.and_then(|r| paths::canonical(Path::new(&r.abs_path)).ok()) {
+        Some(root) => paths::is_within(&root, src),
+        None => false,
+    }
+}
+
 #[tauri::command]
 pub async fn attach_screenshot(
     app: AppHandle,
@@ -335,8 +366,12 @@ pub async fn attach_screenshot(
     project_id: i64,
     path: Option<String>,
 ) -> Cmd<Option<String>> {
-    let source = match path {
-        Some(p) => p,
+    // A file the user picked in the native dialog is theirs to pick, wherever it
+    // lives. A path handed straight to the command is not consented to, so it is
+    // held to the same boundary as everything else the app reads: inside the
+    // projects root, or already inside the results store.
+    let (source, picked_by_user) = match path {
+        Some(p) => (p, false),
         None => {
             let picked = tauri::async_runtime::spawn_blocking(move || {
                 app.dialog()
@@ -347,12 +382,19 @@ pub async fn attach_screenshot(
             .await
             .map_err(|e| e.to_string())?;
             match picked {
-                Some(fp) => file_path_to_string(fp),
+                Some(fp) => (file_path_to_string(fp), true),
                 None => return Ok(None),
             }
         }
     };
-    let src = PathBuf::from(&source);
+    let src = paths::canonical(Path::new(&source))
+        .map_err(|_| "couldn't read that image — try PNG/JPG".to_string())?;
+    if !src.is_file() {
+        return Err("couldn't read that image — try PNG/JPG".into());
+    }
+    if !picked_by_user && !screenshot_source_allowed(&state, &src) {
+        return Err("that image is outside your projects folder — attach it with the file picker".into());
+    }
     let ext = src
         .extension()
         .and_then(|e| e.to_str())
@@ -364,9 +406,16 @@ pub async fn attach_screenshot(
     // Copy into the local results store — self-contained results (Decision 5).
     let shots = state.data_dir.join("screenshots");
     std::fs::create_dir_all(&shots).map_err(|e| e.to_string())?;
+    let shots = paths::canonical(&shots).map_err(|e| e.to_string())?;
+    // `project_id` is an i64 and `ext` comes off a fixed allowlist, so the name
+    // cannot carry separators — assert the boundary anyway, since this is the
+    // one place the app writes outside the database.
     let dest = shots.join(format!("{project_id}-{}.{ext}", now_epoch()));
+    if dest.parent() != Some(shots.as_path()) {
+        return Err("couldn't save the image into the results folder".into());
+    }
     std::fs::copy(&src, &dest).map_err(|e| format!("couldn't copy the image: {e}"))?;
-    let dest_str = dest.to_string_lossy().to_string();
+    let dest_str = paths::canonical_display(&dest).unwrap_or_else(|_| paths::display(&dest));
     let conn = state.db.lock().expect("db lock");
     store::save_screenshot(&conn, project_id, &dest_str, None).map_err(db_err)?;
     Ok(Some(dest_str))
@@ -465,7 +514,14 @@ pub async fn get_favorites(state: State<'_, AppState>) -> Cmd<Vec<Idea>> {
 
 // ---------- export & data ----------
 
+/// Write `contents` wherever the user points the save dialog.
+///
+/// The destination is the user's explicit choice and is deliberately not
+/// confined to any directory — that is what "export" means here. What *is*
+/// constrained is `suggested`, which is built from a project name read off disk
+/// and must stay a single filename rather than becoming a path.
 async fn save_text(app: AppHandle, suggested: String, contents: String) -> Cmd<Option<String>> {
+    let suggested = paths::safe_file_name(&suggested, "codescry-export.md");
     let ext = suggested.rsplit('.').next().unwrap_or("md").to_string();
     let picked = tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
@@ -570,7 +626,102 @@ pub async fn clear_results(state: State<'_, AppState>) -> Cmd<()> {
     store::clear_results(&conn).map_err(db_err)
 }
 
+/// Full local wipe: the whole store, plus the copied-in screenshots and the
+/// crash log — not just results. Leaves the app in first-run state and returns
+/// the freshly seeded defaults so the UI can adopt them without a relaunch
+/// (PRIVACY.md).
+#[tauri::command]
+pub async fn reset_all_data(state: State<'_, AppState>) -> Cmd<AppSettings> {
+    if state.scan.active.load(Ordering::SeqCst) {
+        return Err("a scan is running — cancel it first".into());
+    }
+    state.scan.cancel.store(CANCEL_NONE, Ordering::SeqCst);
+    // The whole on-disk footprint, not just the database: attached screenshots
+    // and the local crash log (logs.rs) sit beside it in the same directory.
+    for dir in [state.data_dir.join("screenshots"), logs::dir(&state.data_dir)] {
+        if dir.is_dir() {
+            std::fs::remove_dir_all(&dir)
+                .map_err(|e| format!("couldn't delete {}: {e}", dir.display()))?;
+        }
+    }
+    let conn = state.db.lock().expect("db lock");
+    store::reset_all(&conn).map_err(db_err)?;
+    // Re-seed the settings row the same way main.rs does at startup, so the
+    // results path stays visible in Settings after the wipe.
+    let settings = AppSettings {
+        results_path: state.data_dir.to_string_lossy().to_string(),
+        ..AppSettings::default()
+    };
+    store::save_settings(&conn, &settings).map_err(db_err)?;
+    Ok(settings)
+}
+
 #[tauri::command]
 pub async fn get_data_dir(state: State<'_, AppState>) -> Cmd<String> {
     Ok(state.data_dir.to_string_lossy().to_string())
+}
+
+// ---------- crash log ----------
+
+/// Records an uncaught frontend error (error boundary or a stray `window`
+/// error/rejection) in the local rotating log. Local file only — nothing here
+/// is ever sent anywhere (features.md §9, PRIVACY.md).
+#[tauri::command]
+pub async fn log_client_error(state: State<'_, AppState>, error: logs::ClientError) -> Cmd<()> {
+    logs::append(&state.data_dir, &error).map_err(|e| format!("couldn't write the log file: {e}"))
+}
+
+/// Opens the log folder in the OS file manager. The path is derived from the
+/// app-data dir, never taken from the webview, so this can only ever open that
+/// one folder.
+#[tauri::command]
+pub async fn reveal_logs(app: AppHandle, state: State<'_, AppState>) -> Cmd<()> {
+    // Created up front so the button works on a machine that never crashed.
+    let dir = logs::ensure_dir(&state.data_dir)
+        .map_err(|e| format!("couldn't create the log folder: {e}"))?;
+    app.opener()
+        .open_path(dir.to_string_lossy().to_string(), None::<&str>)
+        .map_err(|e| format!("couldn't open the log folder: {e}"))
+}
+
+#[tauri::command]
+pub async fn get_logs_dir(state: State<'_, AppState>) -> Cmd<String> {
+    Ok(logs::dir(&state.data_dir).to_string_lossy().to_string())
+}
+
+// ---------- updates ----------
+
+/// Check-only (features.md §13): reports the latest published release, never
+/// downloads it. Returns `skipped_offline` instead of touching the network when
+/// offline mode is on.
+#[tauri::command]
+pub async fn check_for_update(app: AppHandle, state: State<'_, AppState>) -> Cmd<update::UpdateCheck> {
+    let offline = {
+        let conn = state.db.lock().expect("db lock");
+        store::get_settings(&conn).offline_mode
+    };
+    Ok(update::check(&app, offline).await)
+}
+
+/// Opens the release page in the system browser after the user clicks
+/// "Download" — the only URL this command will open.
+#[tauri::command]
+pub async fn open_release_page(app: AppHandle, url: String) -> Cmd<()> {
+    if !update::is_release_url(&url) {
+        return Err("refusing to open a non-release URL".into());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| format!("couldn't open the browser: {e}"))
+}
+
+/// Opens a blank GitHub issue in the system browser. The URL is built here, not
+/// passed in, and carries no query string: no logs, settings, findings or paths
+/// are attached — the user writes the whole report themselves.
+#[tauri::command]
+pub async fn open_feedback_page(app: AppHandle) -> Cmd<()> {
+    let url = format!("https://github.com/{}/issues/new", update::REPO);
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| format!("couldn't open the browser: {e}"))
 }

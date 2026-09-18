@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { EmptyState, HealthRing, SeverityBadge, Shimmer } from "../components/ui";
+import { EmptyState, HealthRing, SevCounts, SevDot, SeverityBadge, Shimmer } from "../components/ui";
 import { en } from "../i18n/en";
 import { bandLabel, healthBand, relativeTime, typeIcon } from "../lib/format";
 import { assetUrl, ipc } from "../lib/ipc";
@@ -34,8 +34,6 @@ function worstSeverity(findings: Finding[]): "critical" | "suggested" | "optiona
   return "clean";
 }
 
-const sevColor = (s: string) =>
-  s === "critical" ? "var(--crit)" : s === "suggested" ? "var(--sugg)" : s === "optional" ? "var(--opt)" : "var(--good)";
 
 export function Report() {
   const { id } = useParams();
@@ -72,7 +70,7 @@ export function Report() {
     }
   }, [params, report != null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (error) return <EmptyState icon="✕" title="Couldn't load this report" note={error} />;
+  if (error) return <EmptyState heading="h1" icon="✕" title="Couldn't load this report" note={error} />;
   if (!report) return <Shimmer height={120} style={{ borderRadius: 12 }} />;
 
   const p = report.project;
@@ -139,8 +137,9 @@ export function Report() {
         <HealthRing score={p.health_score} size={66} />
         <div style={{ flex: 1, minWidth: 220 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-            <span style={{ fontSize: 20, fontWeight: 600 }}>{p.name}</span>
-            <span className="chip">{typeIcon(p.detected_type_id)} {p.type_display}</span>
+            {/* The report had no top-level heading — the project name is it. */}
+            <h1 style={{ fontSize: 20, fontWeight: 600, margin: 0, letterSpacing: "-0.01em" }}>{p.name}</h1>
+            <span className="chip"><span aria-hidden>{typeIcon(p.detected_type_id)}</span> {p.type_display}</span>
             {p.health_score != null && (
               <SeverityBadge
                 severity={healthBand(p.health_score) === "at-risk" ? "critical" : healthBand(p.health_score) === "fair" ? "suggested" : "good"}
@@ -149,10 +148,13 @@ export function Report() {
             )}
           </div>
           <div className="mono" style={{ fontSize: 11, color: "var(--tx3)", marginTop: 5 }}>{p.abs_path}</div>
-          <div style={{ display: "flex", gap: 12, marginTop: 10, fontSize: 12, flexWrap: "wrap" }}>
-            <span style={{ color: "var(--crit)" }}>● {p.open_critical} critical</span>
-            <span style={{ color: "var(--sugg-text)" }}>● {p.open_suggested} suggested</span>
-            <span style={{ color: "var(--opt)" }}>● {p.open_optional} optional</span>
+          <div style={{ display: "flex", gap: 12, marginTop: 10, fontSize: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <SevCounts
+              critical={p.open_critical}
+              suggested={p.open_suggested}
+              optional={p.open_optional}
+              labels="visible"
+            />
             {delta != null && (
               <button className="flink" style={{ color: delta >= 0 ? "var(--good)" : "var(--crit)" }}
                 onClick={() => navigate(`/projects/${p.id}/history`)}>
@@ -164,7 +166,9 @@ export function Report() {
         </div>
         <div style={{ display: "flex", gap: 9, position: "relative" }}>
           <button className="btn ghost" onClick={() => navigate(`/projects/${p.id}/history`)}>◷ {t.history}</button>
-          <button className="btn sec" onClick={() => setExportOpen((v) => !v)}>⤓ {t.export}</button>
+          <button className="btn sec" onClick={() => setExportOpen((v) => !v)} aria-expanded={exportOpen}>
+            <span aria-hidden>⤓</span> {t.export}
+          </button>
           {exportOpen && (
             <div className="popover" style={{ right: 0, top: "110%", width: 180, display: "grid", gap: 4 }}>
               <button className="btn ghost" onClick={() => doExport("md")}>Markdown (.md)</button>
@@ -182,11 +186,20 @@ export function Report() {
             const worst = ax.status === "complete" ? worstSeverity(ax.findings) : null;
             const openCount = ax.findings.filter((f) => f.user_state === "open").length;
             return (
-              <button key={ax.axis} className={`axnav ${activeAxis === ax.axis ? "on" : ""}`} onClick={() => jump(ax.axis)}>
-                <span aria-hidden style={{ color: worst ? sevColor(worst) : "var(--tx3)" }}>●</span>
+              <button
+                key={ax.axis}
+                className={`axnav ${activeAxis === ax.axis ? "on" : ""}`}
+                onClick={() => jump(ax.axis)}
+                aria-current={activeAxis === ax.axis ? "true" : undefined}
+              >
+                {/* Was a dot whose color was the only signal. */}
+                <SevDot severity={worst ?? "neutral"} label={worst ? `worst: ${worst}` : "not analyzed"} />
                 {AXIS_LABELS[ax.axis]}
                 <span className="axn">
-                  {axisInFlight === ax.axis ? "⟳" : ax.status === "not_run" ? "—" : ax.status === "failed" ? "!" : openCount}
+                  {axisInFlight === ax.axis ? <><span aria-hidden>⟳</span><span className="sr-only">analyzing</span></>
+                    : ax.status === "not_run" ? <><span aria-hidden>—</span><span className="sr-only">not run</span></>
+                    : ax.status === "failed" ? <><span aria-hidden>!</span><span className="sr-only">failed</span></>
+                    : <>{openCount}<span className="sr-only"> open</span></>}
                 </span>
               </button>
             );
@@ -203,7 +216,8 @@ export function Report() {
             >
               <div className="axhead">
                 <span className="axic" aria-hidden>{AXIS_ICONS[ax.axis]}</span>
-                <h3 style={{ margin: 0, fontSize: 17 }}>{AXIS_LABELS[ax.axis]}</h3>
+                {/* h2 under the project-name h1 — h3 here skipped a level. */}
+                <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>{AXIS_LABELS[ax.axis]}</h2>
                 {ax.status === "complete" && (() => {
                   const w = worstSeverity(ax.findings);
                   return w === "clean"
@@ -260,7 +274,11 @@ export function Report() {
   );
 }
 
+// The auto-capture line is a Post-MVP (P3) surface: the local `auto_capture`
+// flag decides whether it reads as "coming soon" or as an opted-in preview.
+// Capture itself is not implemented in either state.
 function UiEmptyState({ onAttach, disabled }: { onAttach: () => void; disabled: boolean }) {
+  const { flags } = useApp();
   return (
     <div className="card" style={{ padding: 28, textAlign: "center", borderStyle: "dashed" }}>
       <div className="eicon" style={{ margin: "0 auto" }} aria-hidden>▣</div>
@@ -270,7 +288,10 @@ function UiEmptyState({ onAttach, disabled }: { onAttach: () => void; disabled: 
         ⤢ {t.attachScreenshot}
       </button>
       <div style={{ marginTop: 14, fontSize: 11.5, color: "var(--tx3)", opacity: 0.7, display: "inline-flex", alignItems: "center", gap: 8, border: "1px solid var(--line)", borderRadius: 8, padding: "7px 12px" }}>
-        <span className="mono" style={{ fontSize: 9, letterSpacing: "0.1em" }}>{t.comingSoon}</span> {t.autoCapture}
+        <span className="mono" style={{ fontSize: 9, letterSpacing: "0.1em" }}>
+          {flags.auto_capture ? t.preview : t.comingSoon}
+        </span>{' '}
+        {flags.auto_capture ? t.autoCapturePreview : t.autoCapture}
       </div>
     </div>
   );

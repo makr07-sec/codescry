@@ -1,13 +1,27 @@
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import { releaseNotes } from "./changelog.build";
 
 // Shared Vite config for desktop (Tauri) and mobile (Capacitor). Both load the
 // same built SPA from dist/. Tauri expects a fixed port + relative base.
-// landing.html is a second static entry — the codescry.app marketing page —
-// built alongside the app but never loaded by the desktop shell.
+// landing.html + status.html are static entries — the codescry.app marketing
+// page and its status page — built alongside the app but never loaded by the
+// desktop shell.
+const pkgVersion: string = JSON.parse(
+  readFileSync(resolve(__dirname, "package.json"), "utf-8"),
+).version;
+
 export default defineConfig({
   plugins: [react()],
+  // Build-time fallback for the About panel when the Tauri shell isn't there
+  // (web preview / e2e); inside the shell the real version comes from app::getVersion.
+  // __RELEASE_NOTES__ feeds the "What's new" modal shown after a version change.
+  define: {
+    __APP_VERSION__: JSON.stringify(pkgVersion),
+    __RELEASE_NOTES__: JSON.stringify(releaseNotes()),
+  },
   // Relative base so the bundle works from file:// (Tauri) and capacitor://.
   base: "./",
   build: {
@@ -17,6 +31,10 @@ export default defineConfig({
       input: {
         main: resolve(__dirname, "index.html"),
         landing: resolve(__dirname, "landing.html"),
+        status: resolve(__dirname, "status.html"),
+        privacy: resolve(__dirname, "privacy.html"),
+        terms: resolve(__dirname, "terms.html"),
+        contact: resolve(__dirname, "contact.html"),
       },
     },
   },
