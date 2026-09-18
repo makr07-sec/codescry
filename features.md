@@ -324,6 +324,16 @@ unavailable and is now an accepted cost, not an open finding (§7).
 3. **The status page monitored the old download host.** It probed `api.github.com` under the label
   "Download host", explaining that *"Builds are served from GitHub Releases"*. Now probes
   `dl.codescry.app` (§4).
+4. **The new release chain would have deadlocked on its first run** — found while reviewing the
+  PR, and invisible to CI because `dl-publish.yml` only runs on release events.
+  `@semantic-release/github` created the Release **already published**, so `dl-publish`
+  (`on: release: [published]`) fired the instant the tag was cut — against a Release with no
+  assets yet, since `desktop-release.yml` is triggered separately by the tag and takes ~12
+  minutes. It would fail on the missing `SHA256SUMS`, the bundles would land afterwards, and the
+  `published` event would never fire again: **nothing would ever reach R2**. `releaseDraft: true`
+  on tauri-action could not save it, because the Release already existed and was public. Fixed by
+  making semantic-release create the Release as a **draft** (`.releaserc.json`), which is what
+  `docs/DEPLOYMENT.md` already described as the human gate (§7, §13).
 
 **Still open — the owner's to close, none of them code defects:**
 
