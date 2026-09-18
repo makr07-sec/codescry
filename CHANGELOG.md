@@ -1,3 +1,10 @@
+## [1.1.1](https://github.com/makr07-sec/codescry/compare/v1.1.0...v1.1.1) (2026-09-18)
+
+
+### Bug Fixes
+
+* **release:** use the option name semantic-release actually reads ([22fd8ad](https://github.com/makr07-sec/codescry/commit/22fd8ad3ad0cbea1d53784c9982534b05e0394c3))
+
 # [1.1.0](https://github.com/makr07-sec/codescry/compare/v1.0.0...v1.1.0) (2026-09-18)
 
 
