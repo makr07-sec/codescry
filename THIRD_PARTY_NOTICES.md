@@ -83,8 +83,8 @@ redistributed and are excluded.
 | `cookie` | 1.1.1 | MIT | <https://github.com/jshttp/cookie> |
 | `react` | 19.2.7 | MIT | <https://github.com/facebook/react> |
 | `react-dom` | 19.2.7 | MIT | <https://github.com/facebook/react> |
-| `react-router` | 7.18.1 | MIT | <https://github.com/remix-run/react-router> |
-| `react-router-dom` | 7.18.1 | MIT | <https://github.com/remix-run/react-router> |
+| `react-router` | 7.18.4 | MIT | <https://github.com/remix-run/react-router> |
+| `react-router-dom` | 7.18.4 | MIT | <https://github.com/remix-run/react-router> |
 | `scheduler` | 0.27.0 | MIT | <https://github.com/facebook/react> |
 | `set-cookie-parser` | 2.7.2 | MIT | <https://github.com/nfriedly/set-cookie-parser> |
 | `tslib` | 2.8.1 | 0BSD | <https://github.com/Microsoft/tslib> |
