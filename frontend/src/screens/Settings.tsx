@@ -555,12 +555,6 @@ export function Settings() {
                   <button className="btn ghost" onClick={() => copyLink(a.termsUrl)}>⧉ {a.copyRepo}</button>
                 </dd>
 
-                <dt style={{ color: "var(--tx3)" }}>{a.repo}</dt>
-                <dd style={{ margin: 0, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-                  <span className="mono" style={{ color: "var(--tx)", userSelect: "text" }}>{a.repoUrl}</span>
-                  <button className="btn ghost" onClick={() => copyLink(a.repoUrl)}>⧉ {a.copyRepo}</button>
-                </dd>
-
                 <dt style={{ color: "var(--tx3)" }}>{a.feedback}</dt>
                 <dd style={{ margin: 0, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                   <button className="btn sec" onClick={sendFeedback}>↗ {a.feedbackCta}</button>

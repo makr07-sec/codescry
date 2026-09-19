@@ -10,9 +10,6 @@
 use serde::Serialize;
 use tauri::AppHandle;
 
-/// Owner/repo the desktop bundles are published from (matches `en.about.repoUrl`).
-pub const REPO: &str = "makr07-sec/codescry";
-
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct UpdateCheck {
     pub available: bool,
