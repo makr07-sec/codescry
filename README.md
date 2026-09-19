@@ -130,7 +130,7 @@ React + TypeScript on [Tauri 2](https://v2.tauri.app) (Rust), SQLite for results
 
 ## Legal
 
-- **[MIT License](LICENSE)** — © 2026 Marvin Krieg (Helveticlabs). Free to use, modify and
+- **[MIT License](LICENSE)** — © 2026 Marvin Krieg (HelveticLabs). Free to use, modify and
   redistribute.
 - **[Terms of use](TERMS.md)** — findings are advisory, not an audit of record; you supply the
   model and are responsible for its output.
