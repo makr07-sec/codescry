@@ -23,15 +23,15 @@ those artifacts; review the license of any model you pull. Nothing in this file 
 
 | Ecosystem | Packages |
 | --- | --- |
-| npm (frontend, production dependencies) | 16 |
+| npm (frontend, production dependencies) | 13 |
 | Cargo (`src-tauri`, runtime dependencies) | 511 |
 | Cargo (`src-tauri`, build-time dependencies) | 27 |
-| **Total** | **554** |
+| **Total** | **551** |
 
-Licenses in use across all 554 packages:
+Licenses in use across all 551 packages:
 
 - MIT OR Apache-2.0 — 254
-- MIT — 130
+- MIT — 128
 - Apache-2.0 OR MIT — 52
 - MIT/Apache-2.0 — 24
 - Unicode-3.0 — 18
@@ -52,7 +52,6 @@ Licenses in use across all 554 packages:
 - MIT OR Apache-2.0 OR LGPL-2.1-or-later — 2
 - Unlicense/MIT — 2
 - (MIT OR Apache-2.0) AND Unicode-3.0 — 1
-- 0BSD — 1
 - 0BSD OR MIT OR Apache-2.0 — 1
 - Apache-2.0 / MIT — 1
 - Apache-2.0 AND ISC — 1
@@ -72,8 +71,6 @@ redistributed and are excluded.
 
 | Package | Version | License | Source |
 | --- | --- | --- | --- |
-| `@capacitor/app` | 8.1.0 | MIT | <https://github.com/ionic-team/capacitor-plugins> |
-| `@capacitor/core` | 8.4.0 | MIT | <https://github.com/ionic-team/capacitor> |
 | `@fontsource-variable/bricolage-grotesque` | 5.2.10 | OFL-1.1 | <https://github.com/fontsource/font-files> |
 | `@fontsource/familjen-grotesk` | 5.2.8 | OFL-1.1 | <https://github.com/fontsource/font-files> |
 | `@fontsource/jetbrains-mono` | 5.2.8 | OFL-1.1 | <https://github.com/fontsource/font-files> |
@@ -87,7 +84,6 @@ redistributed and are excluded.
 | `react-router-dom` | 7.18.4 | MIT | <https://github.com/remix-run/react-router> |
 | `scheduler` | 0.27.0 | MIT | <https://github.com/facebook/react> |
 | `set-cookie-parser` | 2.7.2 | MIT | <https://github.com/nfriedly/set-cookie-parser> |
-| `tslib` | 2.8.1 | 0BSD | <https://github.com/Microsoft/tslib> |
 
 ## Cargo runtime dependencies (`src-tauri/`)
 

@@ -4,7 +4,7 @@ import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import { releaseNotes } from "./changelog.build";
 
-// Shared Vite config for desktop (Tauri) and mobile (Capacitor). Both load the
+// Vite config for the app bundle, loaded by the Tauri desktop shell. It loads the
 // same built SPA from dist/. Tauri expects a fixed port + relative base.
 // landing.html + status.html are static entries — the codescry.app marketing
 // page and its status page — built alongside the app but never loaded by the
@@ -22,7 +22,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(pkgVersion),
     __RELEASE_NOTES__: JSON.stringify(releaseNotes()),
   },
-  // Relative base so the bundle works from file:// (Tauri) and capacitor://.
+  // Relative base so the bundle works when loaded from file:// by the Tauri shell.
   base: "./",
   build: {
     outDir: "dist",

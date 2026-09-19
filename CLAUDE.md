@@ -9,7 +9,7 @@ with an on-device model: five analysis axes (missing / feature / outdated / ui /
 severity-ranked findings, health scores, portfolio heatmap + priority list, plus an
 "About Me" → personal-idea-generator module. **No accounts, no telemetry, fully local**;
 the only opt-in network use is registry version checks (npm/PyPI/NuGet). Spec + design:
-`handoff/`. Scaffold also carries Capacitor/fastlane (mobile) — **unused by this product**.
+`handoff/`. Desktop-only: the Capacitor/fastlane mobile scaffold was removed 2026-09-19.
 The FastAPI backend is used for exactly one thing: the **website's** admin console at
 `codescry.app/admin` (HelveticLabs SSO, site traffic, accounts, payments). The app never
 calls it — don't wire app features through it.
@@ -31,18 +31,16 @@ Key implementation points:
 
 - **Shared frontend:** Vite + React + TypeScript (strict), Vitest, Playwright. In `frontend/`.
 - **Desktop:** Tauri 2 (`src-tauri/`, Rust). Bundles for macOS/Windows/Linux.
-- **Mobile:** Capacitor 6 (`frontend/capacitor.config.ts`; native `android/`/`ios/` generated via `npx cap add`). fastlane lanes in `fastlane/`.
-- **Backend (optional):** FastAPI, Python 3.12, `backend/` — same canon as web-template. Delete if fully local.
+- **Backend:** FastAPI, Python 3.12, `backend/` — serves the website's admin console only (see above). Not optional; `/admin` is dead without it.
 
 ## Layout
 
 ```
-frontend/    shared Vite/React/TS SPA + capacitor.config.ts, e2e/
+frontend/    Vite/React/TS SPA (app + website entries), e2e/
 src-tauri/   Tauri desktop shell (Cargo.toml, tauri.conf.json, src/main.rs, icons/)
-backend/     OPTIONAL FastAPI (src/app/, Dockerfile, pyproject.toml)
-fastlane/    Fastfile + Appfile for store uploads
-docs/        ARCHITECTURE, RUNBOOK, USER_GUIDE (data location + backup/restore), DEPLOYMENT, STORE_LISTING
-.github/     workflows/ (ci, desktop-release, android-release, ios-release, release, security), dependabot.yml
+backend/     FastAPI for the website admin console (src/app/, Dockerfile, pyproject.toml)
+docs/        ARCHITECTURE, RUNBOOK, USER_GUIDE (data location + backup/restore), DEPLOYMENT
+.github/     workflows/ (ci, desktop-release, dl-publish, pages, release, security), dependabot.yml
 ```
 
 ## Commands
@@ -51,7 +49,6 @@ docs/        ARCHITECTURE, RUNBOOK, USER_GUIDE (data location + backup/restore),
 cd frontend && npm ci
 npm run dev            # web preview of the shared UI
 npm run tauri:dev      # desktop (Tauri)
-npm run build && npx cap sync && npm run cap:android   # mobile (Android)
 npm run typecheck && npm test && npm run e2e
 # optional backend
 cd backend && pip install -e ".[dev]" && pytest -m regression
@@ -60,8 +57,8 @@ cd backend && pip install -e ".[dev]" && pytest -m regression
 ## Release model
 
 Push to `main` → `release.yml` (semantic-release) tags `vX.Y.Z` + CHANGELOG + GitHub Release.
-The tag triggers `desktop-release.yml` (Tauri bundles), `android-release.yml` and
-`ios-release.yml` (fastlane → Play / TestFlight). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+The tag triggers `desktop-release.yml` (Tauri bundles) and, once a Release is published,
+`dl-publish.yml` (assets → R2). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Conventions
 

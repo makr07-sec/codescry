@@ -15,16 +15,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
     "e2e": "playwright test",
-    "tauri": "tauri",
-    "tauri:dev": "tauri dev",
-    "tauri:build": "tauri build",
-    "cap:sync": "cap sync",
-    "cap:android": "cap run android",
-    "cap:ios": "cap run ios"
+    "tauri": "cd .. && tauri",
+    "tauri:dev": "cd .. && tauri dev",
+    "tauri:build": "cd .. && tauri build"
   },
   "dependencies": {
-    "@capacitor/app": "^8.0.0",
-    "@capacitor/core": "^8.0.0",
     "@fontsource-variable/bricolage-grotesque": "^5.2.10",
     "@fontsource/familjen-grotesk": "^5.2.8",
     "@fontsource/jetbrains-mono": "^5.2.8",
@@ -36,9 +31,6 @@
     "react-router-dom": "^7.18.1"
   },
   "devDependencies": {
-    "@capacitor/android": "^8.0.0",
-    "@capacitor/cli": "^8.0.0",
-    "@capacitor/ios": "^8.0.0",
     "@playwright/test": "^1.48.0",
     "@tauri-apps/cli": "^2.0.0",
     "@testing-library/jest-dom": "^6.9.1",

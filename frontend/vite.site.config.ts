@@ -6,7 +6,7 @@ import { defineConfig, type Plugin } from "vite";
 // the legal page and the status page, and nothing else. This is deliberately separate from
 // vite.config.ts, which builds
 // the desktop/mobile SPA with base "./" so the bundle works from file:// and
-// capacitor://. A web host serves from a real origin root, so the site build
+// a real origin root. A web host serves from that root, so the site build
 // needs base "/" instead: root-absolute URLs are what the public/ assets
 // (/favicon.ico, /appicon-*.png) and the hand-written sitemap already assume.
 //

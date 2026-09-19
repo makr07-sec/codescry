@@ -7,8 +7,6 @@
 | Web preview | `cd frontend && npm run dev` |
 | Desktop (dev) | `npm run tauri:dev` |
 | Desktop (bundle) | `npm run tauri:build` |
-| Android | `npm run build && npx cap sync android && npm run cap:android` |
-| iOS | `npm run build && npx cap sync ios && npm run cap:ios` |
 
 ### Windows: build the Rust side from PowerShell, not Git Bash
 
@@ -36,14 +34,14 @@ Studio Installer rather than chasing the linker error.
 ## Release
 
 1. Merge to `main` → semantic-release tags `vX.Y.Z`.
-2. Tag triggers `desktop-release.yml` (draft GitHub Release with bundles), `android-release.yml`
-   (Play internal), `ios-release.yml` (TestFlight).
+2. Tag triggers `desktop-release.yml` — a draft GitHub Release with the macOS/Windows/Linux bundles.
 3. `desktop-release.yml`'s `checksums` job then attaches the CycloneDX SBOMs, hashes every
    release asset, and adds `SHA256SUMS` plus one `<asset>.sha256` sidecar per asset to the same
-   draft. It runs only when all three platform builds succeed, so a published manifest always
+   draft. It runs only when all three desktop builds succeed, so a published manifest always
    covers the whole release. `latest.json` is excluded on purpose — it is the updater's
    machine-fetched manifest, not a download anyone verifies by hand.
-4. Promote: publish the GitHub Release draft; `fastlane android production`; submit the iOS build.
+4. Promote: publish the GitHub Release draft. That also fires `dl-publish.yml`, which mirrors
+   the assets to `dl.codescry.app`.
    Publishing is also what turns the update rollout on — the in-app updater reads
    `releases/latest/download/latest.json`, and `releases/latest` skips drafts, so an
    unpublished draft is invisible to installed copies.
@@ -69,9 +67,6 @@ matching line in `SHA256SUMS`.
 | Windows: ``linker `link.exe` not found`` | shell is Git Bash? | build from PowerShell — Git Bash's `/usr/bin/link` shadows MSVC (see above) |
 | `tauri build` fails: "signing private key" | `createUpdaterArtifacts` is on | export `TAURI_SIGNING_PRIVATE_KEY_PATH` (see DEPLOYMENT.md) |
 | Update check never finds a release | draft not published | publish the GitHub Release; `releases/latest` skips drafts |
-| `cap sync` errors | native project exists? | `npx cap add android`/`ios` first |
-| White screen in shell | `base: "./"` in vite.config + `webDir: dist` | rebuild + `cap sync` |
-| Store rejection | `docs/STORE_LISTING.md` checklist | fix metadata/privacy, resubmit |
 
 ## Dependency audits
 

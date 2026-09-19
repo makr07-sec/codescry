@@ -118,10 +118,12 @@ you don't want public** — we can reproduce from a description; we can't from y
 For a suspected vulnerability, don't open a public issue — report it privately through GitHub
 Security Advisories on the repo, or contact the maintainer directly.
 
-## Scaffold you can ignore
+## What `backend/` is for
 
-The repo carries `backend/` (FastAPI), `frontend/capacitor.config.ts` and `fastlane/` from the
-project template. Codescry is desktop-only and fully local — **don't wire features through them**.
+Codescry the *app* is desktop-only and fully local — it never calls a server. The FastAPI
+service in `backend/` exists for exactly one thing: the **website's** admin console at
+`codescry.app/admin` (SSO, site traffic, accounts, payments). **Don't wire app features
+through it.** The template's mobile scaffold (Capacitor, fastlane) was removed 2026-09-19.
 
 Further reading: [CLAUDE.md](CLAUDE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 [docs/RUNBOOK.md](docs/RUNBOOK.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
