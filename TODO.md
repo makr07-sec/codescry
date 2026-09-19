@@ -20,10 +20,14 @@ happened is the app *running* — no scan has ever been executed against a live 
 - [ ] Run the toolchain from **PowerShell**, not Git Bash — its GNU `link` shadows MSVC
       `link.exe` (`docs/RUNBOOK.md`).
 - [ ] Install [Ollama](https://ollama.com) and make sure it's running (`http://127.0.0.1:11434`).
-- [ ] Start the app **from the repo root** — `.\frontend\node_modules\.bin\tauri.cmd dev`.
-      The documented `cd frontend && npm run tauri:dev` panics: the CLI only searches
-      downward for `tauri.conf.json` and `src-tauri/` is a sibling of `frontend/`.
-      Fix the docs and the `frontend/package.json` scripts while you are in there.
+- [x] **`npm run tauri:dev` fixed 2026-09-19 — the script was wrong, not the docs.** The CLI
+      only searches downward for `tauri.conf.json`, and `src-tauri/` is a sibling of
+      `frontend/`, so running it from `frontend/` panicked. The three scripts now `cd ..`
+      first (`"tauri:dev": "cd .. && tauri dev"`); npm keeps `node_modules/.bin` on PATH as
+      an absolute path, so the binary still resolves. Fixing the script rather than the prose
+      keeps all ten places that document `npm run tauri:dev` correct. Verified with
+      `npm run tauri -- info`, which now reads the config (`frontendDist: ../frontend/dist`)
+      instead of panicking.
 - [ ] Walk onboarding: pick a real projects folder → download `gemma3:4b` from the model
       step → finish → run first scan.
 - [ ] Sanity-check each axis on one project: missing pieces, features, outdated
@@ -37,20 +41,25 @@ happened is the app *running* — no scan has ever been executed against a live 
 The repo exists and is pushed, `v1.0.0` is tagged, and the desktop release workflow is
 proven. Three things still block a real public release.
 
-- [ ] **Clear the advisory backlog** — the dependency audits fail instead of reporting
-      (`docs/RUNBOOK.md` → "Dependency audits"), so the Security audit job is red on every
-      PR. `cd frontend && npm run audit` currently lists **25 unaccepted advisories at
-      high+** across 10 packages, all with semver-compatible fixes: `tar` (critical, plus
-      2 high), `@xmldom/xmldom` (8), `undici` (4), `brace-expansion` (3), `nanoid` (2),
-      `postcss`, and a `react-router` RSC-mode issue the local HashRouter never reaches.
-      Fix: `npm audit fix` → `npm run licenses` → `npm run typecheck && npm test && npm run e2e`.
-      **npm 11.4.2 on this machine crashes** (`Cannot read properties of null (reading 'edgesOut')`)
-      even after a clean `npm ci` — run the fix on Node 20 / npm 10 or from WSL.
-      Alternatively accept individual advisories in `frontend/.npm-audit-allow.json` with a
-      reason and an expiry.
-- [ ] **Desktop code-signing certificates** (`docs/DEPLOYMENT.md`): macOS notarization cert
-      + Windows code-signing cert → CI secrets. Unsigned builds work for testing; the
-      updater's minisign key is already wired and pairing-verified.
+- [x] **Advisory backlog cleared 2026-09-19 — it was Capacitor all along.** The 25 high+
+      advisories were not the app's: `tar` (critical), `@xmldom/xmldom` (8) and most of the
+      rest came in transitively through `@capacitor/cli`, which this desktop-only product
+      never used. Deleting the mobile scaffold (§4) removed them wholesale. `npm audit` now
+      reports **0 vulnerabilities** over 226 packages and `npm run audit` passes
+      ("no unaccepted npm advisories at high or above"). No allow-list entries were needed,
+      the npm 11.4.2 `edgesOut` crash never came into it, and `THIRD_PARTY_NOTICES.md` was
+      regenerated (13 npm, 538 cargo).
+- [ ] **Desktop code-signing certificates** (`docs/DEPLOYMENT.md` → OS code signing). The
+      updater's minisign key is already wired and pairing-verified; this is the OS-level
+      signature on top of it.
+      - [ ] **macOS — doable now, no Mac needed.** Apple Developer Program covers it; key + CSR
+            are generated at `~/.signing/`. Upload the CSR as a *Developer ID Application*, build
+            the `.p12` with `~/.signing/make-p12.sh`, add the six `APPLE_*` secrets.
+      - [ ] **Windows — blocked on buying a certificate**, and not via the `.pfx` path in the
+            workflow: no CA has issued an exportable key since 1 June 2023, so a bought cert means
+            rewiring the Windows leg onto `bundle.windows.signCommand`. The Store is closed to
+            this app too — MSIX blocks the loopback to Ollama. Unsigned ships fine meanwhile;
+            SmartScreen warns, and `frontend/landing.html` already carries the `.dl-warn` notice.
 - [x] **Repo visibility — decided 2026-09-18: stays private.** `makr07-sec/codescry` is
       private on a free plan. That one setting costs three things, accepted knowingly:
       GitHub Pages will not deploy (hence Cloudflare Pages, §3), branch protection /
@@ -126,16 +135,18 @@ on push to `main`. Run it locally with `cd frontend && npm run build:site`.
       `vite.site.config.ts` and required by `check-site-assets.mjs` (same trick as
       `/LICENSE.txt` and `/PRIVACY.md`). The app's About panel license link now points at
       `codescry.app/LICENSE.txt`, and the updater toast at `codescry.app/#get`.
-- [ ] **The support-model links still 404 — needs a decision (§4).** `contact.html` is built
-      around a *public issue tracker*: "Open an issue", "OPEN A GITHUB ISSUE", "existing
-      issues", plus the meta/OG copy and the footer's "No form to a server... and a public
-      issue tracker". The landing footer's "Community" and "Report an issue" and the app's
-      `feedback`/`repoUrl` in `src/i18n/en.ts` (+ `commands.rs:723`, which builds
-      `issues/new`) point the same way. Private repo = no public tracker, so pick one:
-      **(a)** email-only — rewrite the contact copy around `support@codescry.app`, drop the
-      issue buttons, and drop the About panel's "Source code" row; **(b)** open a small
-      public `codescry-issues` repo that holds nothing but the tracker, and repoint
-      everything at it. Until then these are the only known dead links on the site.
+- [x] **Support-model dead links fixed 2026-09-19 — option (a), email-only.** Every
+      reference to a public tracker is gone: `contact.html` (channel grid, composer buttons,
+      duplicate-search bullet, footer, meta/OG copy, the "PUBLIC ISSUE TRACKER" strapline),
+      `landing.html`'s footer, `en.ts` (`feedbackUrl` → `support@codescry.app`, the
+      `repo`/`repoUrl` pair dropped), the About panel's "Source code" row in `Settings.tsx`,
+      and `commands.rs::open_feedback_page` (now a `mailto:`, which also retired
+      `update::REPO` — its only caller). `contactForm.ts` was rewritten email-only and its
+      mail button is now a real `<a href="mailto:">` rather than a JS `window.location`
+      assignment, so it survives middle-click, "copy link address" and keyboard use.
+      `contact.spec.ts` rewritten: 5 tests including one that walks every `<a href>` on the
+      page and asserts none points at an issue tracker. Verified: typecheck, 140 unit tests,
+      site build, 20/20 e2e.
 - [ ] **Branch protection stays unavailable** — rulesets 403 on a private free-plan repo, so
       the CI gates report but cannot be *required*. Accept it, or take GitHub Pro.
 - [ ] `/admin` renders nothing until the FastAPI backend has a public origin — Cloudflare
@@ -145,21 +156,29 @@ on push to `main`. Run it locally with `cd frontend && npm run build:site`.
 
 ## 4. Decisions to confirm (cheap, but yours to make)
 
-- [ ] **Model default**: `gemma3:4b` chosen for vision (UI axis). If most users won't use
-      the UI axis, `qwen3:4b` grades code better. Catalog is in `src-tauri/src/model.rs`.
-- [ ] **Unused scaffold parts**: `backend/`, Capacitor config, `fastlane/`, and the
-      android/ios release workflows are unused by this product (spec: fully local,
-      desktop-only). Keep (harmless, CI-green) or delete in a `chore:` commit.
-- [ ] `MASTERPROMPT.md` is deleted in the working tree (pre-existing) — commit the
-      deletion or restore it.
-- [ ] **Support model, now that the repo is private for good** (blocks the last dead links,
-      §3). The contact page, the landing footer and the app's About panel all promise a
-      *public GitHub issue tracker* that no longer exists for visitors. Either **(a)**
-      email-only — rewrite `contact.html` around `support@codescry.app`, drop the issue
-      buttons and the About panel's "Source code" row; or **(b)** a small public
-      `codescry-issues` repo that holds only the tracker, with `en.ts`, `contact.html`,
-      `landing.html` and `commands.rs:723` repointed at it. Nothing else on the site is
-      broken, so this is the whole remaining surface.
+- [x] **Model default — decided 2026-09-19: `gemma3:4b` stays.** Not because it is better
+      overall (`qwen3:4b` does grade code more strongly) but because it is the only small
+      model in the catalog with vision, and without vision the **UI axis cannot run at all** —
+      that is a whole axis lost, not a slightly weaker one. The "pick what you have installed"
+      half is already built: `model.rs::installed_models()` queries Ollama's `/api/tags` and
+      every catalog entry carries an `installed` flag; what is left is making the Settings
+      picker surface that instead of listing the catalog flat.
+- [x] **Scaffold cleared 2026-09-19 — but `backend/` was NOT unused.** This entry was wrong
+      about it: `backend/` is the **website's admin console API** (`routes/admin.py` behind
+      `require_admin`, HelveticOAuth SSO, Plausible traffic, payment reporting) and §3's own
+      "`/admin` renders nothing until the FastAPI backend has a public origin" says so. It
+      stays. Removed instead: `frontend/capacitor.config.ts`, the five `@capacitor/*` deps and
+      their `cap:*` scripts, `fastlane/`, `android-release.yml`, `ios-release.yml` and
+      `docs/STORE_LISTING.md`; CLAUDE.md, CONTRIBUTING.md, ARCHITECTURE, DEPLOYMENT and RUNBOOK
+      updated to match. Side effect: the entire advisory backlog went with it (§2).
+- [x] `MASTERPROMPT.md` — already gone from the working tree and from git; nothing left to do.
+- [x] **Support model — decided 2026-09-19: (a) email-only, `support@codescry.app`.**
+      Implemented in full; see §3 for the surface list and what was verified.
+      **Not compiled here:** `commands.rs` could not be checked, because MSVC is still
+      missing on this machine (VS is installed but the Windows SDK is not, and `link.exe`
+      is not on PATH — `cargo check` fails in the build scripts). The edit is a `format!`
+      swapped for a `String` literal plus one deleted `pub const`, so it is type-preserving,
+      but it wants a `cargo check` once the C++ workload is in.
 
 ## 5. Post-MVP backlog (spec §3, deliberately not built)
 
