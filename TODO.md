@@ -12,11 +12,10 @@ tests pass (first green run 2026-09-12, PR #2), and `desktop-release.yml` produc
 bundles on a throwaway `v0.0.0-test` tag (2026-09-11, tag since deleted). What has never
 happened is the app *running* — no scan has ever been executed against a live model.
 
-- [ ] Local build prerequisite (Windows): MSVC still cannot link here —
-      `C:\Program Files (x86)\Windows Kits\10` does not exist and `vcvarsall.bat` is gone.
-      Visual Studio Installer → **Visual Studio Community 2022** → workload
-      **"Desktop development with C++" including the Windows SDK component** (needs admin;
-      the quiet CLI attempt failed without elevation).
+- [x] **MSVC installed 2026-09-20** — VS Build Tools 14.44 + Windows SDK 10.0.26100, via
+      `winget`, which needed **no** elevation after all. `cargo check` clean, `cargo test`
+      25/25, and `tauri build --no-bundle` produced a real `codescry.exe` (18.2 MB). The
+      desktop toolchain is no longer a blocker.
 - [x] **Confirmed: use PowerShell, not Git Bash.** Git Bash's GNU `link` does shadow MSVC's
       `link.exe` — reproduced, and it is what the first failed build ran into.
 - [x] **Ollama installed and verified 2026-09-20** (v0.34.2, serving on 127.0.0.1:11434).
