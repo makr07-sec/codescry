@@ -17,9 +17,12 @@ happened is the app *running* — no scan has ever been executed against a live 
       Visual Studio Installer → **Visual Studio Community 2022** → workload
       **"Desktop development with C++" including the Windows SDK component** (needs admin;
       the quiet CLI attempt failed without elevation).
-- [ ] Run the toolchain from **PowerShell**, not Git Bash — its GNU `link` shadows MSVC
-      `link.exe` (`docs/RUNBOOK.md`).
-- [ ] Install [Ollama](https://ollama.com) and make sure it's running (`http://127.0.0.1:11434`).
+- [x] **Confirmed: use PowerShell, not Git Bash.** Git Bash's GNU `link` does shadow MSVC's
+      `link.exe` — reproduced, and it is what the first failed build ran into.
+- [x] **Ollama installed and verified 2026-09-20** (v0.34.2, serving on 127.0.0.1:11434).
+      `gemma3:4b` pulled (3.11 GB). Smoke-tested through `/api/chat`: text replies, and
+      **vision works** — it read the word off a generated button image, which is the whole
+      reason this model is the default. The UI axis has something to run on.
 - [x] **`npm run tauri:dev` fixed 2026-09-19 — the script was wrong, not the docs.** The CLI
       only searches downward for `tauri.conf.json`, and `src-tauri/` is a sibling of
       `frontend/`, so running it from `frontend/` panicked. The three scripts now `cd ..`
