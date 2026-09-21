@@ -715,12 +715,14 @@ pub async fn open_release_page(app: AppHandle, url: String) -> Cmd<()> {
         .map_err(|e| format!("couldn't open the browser: {e}"))
 }
 
-/// Opens a blank GitHub issue in the system browser. The URL is built here, not
-/// passed in, and carries no query string: no logs, settings, findings or paths
-/// are attached — the user writes the whole report themselves.
+/// Opens a blank support email in the system mail client. The repository is
+/// private, so there is no public issue tracker to point at (TODO §4, decided
+/// 2026-09-19). The address is built here, not passed in, and carries no body:
+/// no logs, settings, findings or paths are attached — the user writes the whole
+/// report themselves.
 #[tauri::command]
 pub async fn open_feedback_page(app: AppHandle) -> Cmd<()> {
-    let url = format!("https://github.com/{}/issues/new", update::REPO);
+    let url = "mailto:support@codescry.app?subject=Codescry%20feedback".to_string();
     app.opener()
         .open_url(url, None::<&str>)
         .map_err(|e| format!("couldn't open the browser: {e}"))

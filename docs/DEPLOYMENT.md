@@ -12,11 +12,9 @@ This app ships to **app stores + a desktop release page**, not (primarily) to th
 | Version | `release.yml` (semantic-release) | `vX.Y.Z` tag, CHANGELOG, GitHub Release |
 | Desktop | `desktop-release.yml` (Tauri, matrix mac/win/linux) | signed bundles attached to the Release (draft) |
 | SBOM | `desktop-release.yml` → `.github/actions/sbom` | `codescry-frontend.cdx.json` + `codescry-src-tauri.cdx.json` attached to the Release |
-| Android | `android-release.yml` (fastlane) | AAB → Play Console internal track |
-| iOS | `ios-release.yml` (fastlane) | build → TestFlight |
 | Downloads | `dl-publish.yml` (on Release **published**) | bundles + `SHA256SUMS` + `latest.json` mirrored to dl.codescry.app |
 
-Push-to-main cuts the tag; the tag fans out to the three platform builds. Publishing the
+Push-to-main cuts the tag; the tag fans out to the desktop build matrix (macOS/Windows/Linux). Publishing the
 draft Release by hand is the last gate: that is what puts the bundles on the public
 download host (see [Public site + download host](#public-site--download-host)).
 
@@ -129,6 +127,14 @@ App Store and will not produce a bundle that opens off a download. Create it fro
 open the downloaded `.cer` to install it, then export the *private key* entry under
 *Keychain Access → My Certificates* as a `.p12`.
 
+**Without a Mac this still works** — signing and notarization run on the `macos-latest` runner,
+and the CSR can be made anywhere. A keypair and CSR for this identity already exist outside the
+repos at `~/.signing/` (`devid.key`, `devid.csr`, RSA 2048, generated 2026-09-19); upload the CSR,
+then `bash ~/.signing/make-p12.sh` turns Apple's `.cer` into `devid.p12` plus the base64 for the
+secret. It exports with OpenSSL's `-legacy` cipher deliberately: OpenSSL 3 defaults to
+AES-256-CBC, which the runner's `security import` rejects. `devid.key` belongs in a password
+manager — losing it means a new certificate, leaking it means anyone can sign as this identity.
+
 The two credential sets are gated separately, which matters: with the certificate but no
 notarization credentials the build still succeeds and emits a `::warning::`, and the
 bundles are signed but **Gatekeeper still refuses them on any machine that downloaded
@@ -162,6 +168,31 @@ checked-in config, and the thumbprint never has to be a secret of its own.
 > `.pfx` to export. Those need `bundle.windows.signCommand` pointing at the issuer's signing
 > tool (or Azure Trusted Signing) instead — see the
 > [Tauri Windows signing guide](https://v2.tauri.app/distribute/sign/windows/).
+
+### Before budgeting for a Windows certificate: the address blocks it
+
+Validation for an individual certificate needs a **physical address with documentary proof**.
+The registered `c/o SwissMailBox` address does not satisfy that, and as of 2026-09-19 no CA
+accepted it. A pricier certificate does not help — EV validation is stricter, not looser.
+
+Getting past it means validating against the actual residential address (ask the CA **in
+writing what lands in the certificate subject** before ordering; it is irreversible once
+binaries ship) or renting a real business domicile, which costs more per year than the
+certificate. Until then Windows ships unsigned, and `frontend/landing.html` keeps its
+`.dl-warn` block.
+
+### Microsoft Store (MSIX) is not a way around this
+
+Publishing to the Store would hand the signing problem to Microsoft for a one-off
+19 USD, and it does not work here. The model engine talks to Ollama on
+`127.0.0.1:11434` (`types.rs` → `engine_url`, adapter in `model.rs`), and MSIX packages
+run in an AppContainer where **loopback connections are blocked**. The
+`CheckNetIsolation` exemption that unblocks them on a dev machine is not granted to
+Store-distributed apps.
+
+Pointing `engine_url` at a remote server would satisfy the sandbox and give up the
+on-device guarantee the product is built on, so treat the Store as closed while the
+local engine stands. Windows needs a real certificate, or ships unsigned.
 
 ### Verifying
 
@@ -380,7 +411,4 @@ job rewrites it, so any hash taken mid-matrix goes stale.
   `codescry` + custom domain (see [Public site + download host](#public-site--download-host)).
 - **Downloads:** `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID` → CI secrets;
   R2 bucket `codescry-dl` published at `dl.codescry.app` (same section).
-- **Android:** upload keystore + Play service-account JSON → `ANDROID_KEYSTORE`, `PLAY_JSON_KEY_FILE`.
-- **iOS:** App Store Connect API key + fastlane match → `APP_STORE_CONNECT_API_KEY`, `MATCH_PASSWORD`.
-- Generate native projects once: `npx cap add android && npx cap add ios`.
 - Generate icons: `npm run tauri icon icon-1024.png`.

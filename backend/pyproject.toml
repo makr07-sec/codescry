@@ -29,6 +29,16 @@ where = ["src"]
 target-version = "py312"
 line-length = 100
 
+# Pinned on purpose. `ruff>=0.6.0` in dev-dependencies lets any future release in,
+# and ruff has since widened its implicit default rule set — which turned the
+# backend CI job red without a line of code changing. 72 of snipedex's 86 new
+# findings were B008 flagging `Depends()` in argument defaults, which is FastAPI's
+# documented idiom, not a defect. Recording the selection makes the gate mean the
+# same thing next release as it did this one. `I` is new and deliberate: import
+# sorting is cheap, auto-fixable, and worth having.
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true

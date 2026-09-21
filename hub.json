@@ -1,12 +1,12 @@
 {
-  "slug": "app-template",
-  "name": "App Template",
-  "description": "Desktop (Tauri) + mobile (Capacitor) starter sharing one React/TypeScript frontend, with an optional FastAPI backend.",
-  "url": "https://github.com/makr07-sec/app-template",
-  "repo": "https://github.com/makr07-sec/app-template",
-  "tagline": "One frontend, every platform.",
-  "status": "template",
-  "stack": ["Vite", "React", "TypeScript", "Tauri", "Capacitor", "Rust", "FastAPI"],
+  "slug": "codescry",
+  "name": "Codescry",
+  "description": "Local-first desktop auditor for a whole folder of side projects — grades each on missing pieces, features, outdated dependencies, UI and bloat with a model that never leaves the machine.",
+  "url": "https://codescry.app",
+  "repo": "https://github.com/makr07-sec/codescry",
+  "tagline": "Audit every side project, locally.",
+  "status": "in-development",
+  "stack": ["Vite", "React", "TypeScript", "Tauri", "Rust", "Ollama"],
   "surfaces": {},
-  "added_at": "2026-06-12"
+  "added_at": "2026-09-19"
 }
