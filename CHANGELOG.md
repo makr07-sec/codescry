@@ -1,3 +1,15 @@
+# [1.2.0](https://github.com/makr07-sec/codescry/compare/v1.1.1...v1.2.0) (2026-09-21)
+
+
+### Bug Fixes
+
+* **tauri:** run the tauri CLI from the repo root so it finds its config ([738114d](https://github.com/makr07-sec/codescry/commit/738114dfc7c805d6203d52b701721e7a31874a41))
+
+
+### Features
+
+* **support:** move support to email, the repo has no public tracker ([d24d642](https://github.com/makr07-sec/codescry/commit/d24d64296a84c5451e031bbf7048dd54c225f5cb))
+
 ## [1.1.1](https://github.com/makr07-sec/codescry/compare/v1.1.0...v1.1.1) (2026-09-18)
 
 
