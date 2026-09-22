@@ -1,22 +1,22 @@
 name: Site (codescry.app)
 
 # Builds the landing entry (frontend/landing.html) as a standalone static site
-# and publishes it to Cloudflare Pages on the codescry.app custom domain.
+# and publishes it to Vercel on the codescry.app custom domain.
 #
 # Pull requests build + verify only; nothing deploys off main.
 #
-# Cloudflare rather than GitHub Pages because this repo is private and stays
-# private (docs/DEPLOYMENT.md -> "Public site + download host"): Pages on a
-# private repo needs a paid GitHub plan, and Cloudflare Pages does not care
-# about repo visibility — wrangler uploads the built directory, so Cloudflare
-# never needs access to the source at all.
+# Not GitHub Pages: Pages on a private repo needs a paid plan. Not Cloudflare
+# Pages either, which was tried first — it validates a custom domain by looking
+# for a CNAME, and an apex cannot hold one, so only www.codescry.app could ever
+# be served. Vercel terminates TLS on the apex itself, and the deploy uploads a
+# built directory, so the host never needs access to the source.
 #
 # One-time setup:
-#   secrets  CLOUDFLARE_API_TOKEN  (scope: Account -> Cloudflare Pages -> Edit)
-#            CLOUDFLARE_ACCOUNT_ID
-#   project  "codescry" created once (Workers & Pages -> Create -> Pages ->
-#            Direct Upload), then Custom domains -> add codescry.app + www.
-# The emitted CNAME file is a GitHub Pages artifact; Cloudflare ignores it.
+#   secrets  VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID
+#   project  "codescry-site" on Vercel, with codescry.app + www added as
+#            domains; DNS at Namecheap points the apex at Vercel's A records
+#            and www at cname.vercel-dns.com.
+# The emitted CNAME file is a GitHub Pages artifact; Vercel ignores it.
 
 on:
   push:
@@ -83,12 +83,17 @@ jobs:
           VITE_DOWNLOAD_URL_LINUX: ${{ vars.DOWNLOAD_URL_LINUX }}
           VITE_DOWNLOAD_URL_MACOS: ${{ vars.DOWNLOAD_URL_MACOS }}
 
-      # --branch=main is what makes this the *production* deployment; any other
-      # value publishes a preview URL instead and leaves codescry.app untouched.
-      - name: Deploy to Cloudflare Pages
+      # Vercel rather than Cloudflare Pages. Pages validates a custom domain by
+      # looking for a CNAME, and an apex cannot hold one — Namecheap's ALIAS
+      # flattens to A records, which the check rejects — so codescry.app itself
+      # could never be served, only www. The URL-redirect fallback serves no
+      # certificate, so https://codescry.app was broken either way. Vercel
+      # terminates TLS on the apex, which is what the rest of the fleet uses.
+      - name: Deploy to Vercel
         if: github.event_name != 'pull_request'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy frontend/dist-site --project-name=codescry --branch=main
+        working-directory: frontend/dist-site
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: npx --yes vercel@latest deploy --prod --yes --archive=tgz --token "$VERCEL_TOKEN"
