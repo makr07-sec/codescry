@@ -1,3 +1,10 @@
+## [1.2.7](https://github.com/makr07-sec/codescry/compare/v1.2.6...v1.2.7) (2026-09-22)
+
+
+### Bug Fixes
+
+* **site:** link to the public downloads repository, not the private source ([#11](https://github.com/makr07-sec/codescry/issues/11)) ([8b16c2f](https://github.com/makr07-sec/codescry/commit/8b16c2fe4fea3f1e727682717d92e9908dd6d9f7))
+
 ## [1.2.6](https://github.com/makr07-sec/codescry/compare/v1.2.5...v1.2.6) (2026-09-22)
 
 
