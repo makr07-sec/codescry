@@ -1,3 +1,10 @@
+## [1.2.5](https://github.com/makr07-sec/codescry/compare/v1.2.4...v1.2.5) (2026-09-22)
+
+
+### Bug Fixes
+
+* **release:** write the released version into the files that carry one ([#8](https://github.com/makr07-sec/codescry/issues/8)) ([76d638e](https://github.com/makr07-sec/codescry/commit/76d638e6873a8ad97b17bffdd3808f3853fd583a))
+
 ## [1.2.3](https://github.com/makr07-sec/codescry/compare/v1.2.2...v1.2.3) (2026-09-22)
 
 
