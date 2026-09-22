@@ -1,3 +1,10 @@
+## [1.2.6](https://github.com/makr07-sec/codescry/compare/v1.2.5...v1.2.6) (2026-09-22)
+
+
+### Bug Fixes
+
+* **release:** push tags with a PAT so the platform builds actually run ([#9](https://github.com/makr07-sec/codescry/issues/9)) ([04ce9ca](https://github.com/makr07-sec/codescry/commit/04ce9ca8192c86cb06e3a73ed6653f2169ef475d))
+
 ## [1.2.5](https://github.com/makr07-sec/codescry/compare/v1.2.4...v1.2.5) (2026-09-22)
 
 
