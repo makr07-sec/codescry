@@ -1,3 +1,10 @@
+## [1.2.3](https://github.com/makr07-sec/codescry/compare/v1.2.2...v1.2.3) (2026-09-22)
+
+
+### Bug Fixes
+
+* **ci:** notarize and staple the disk image, not just the app ([#6](https://github.com/makr07-sec/codescry/issues/6)) ([f4e9f89](https://github.com/makr07-sec/codescry/commit/f4e9f89c21b889a73e06dbfffe48d6363ea6e40e))
+
 # [1.2.0](https://github.com/makr07-sec/codescry/compare/v1.1.1...v1.2.0) (2026-09-21)
 
 
