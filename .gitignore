@@ -54,3 +54,6 @@ fastlane/test_output/
 
 # OS
 .DS_Store
+
+# Vercel CLI link and build output — holds project/org ids and pulled env files
+.vercel
