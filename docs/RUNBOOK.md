@@ -109,7 +109,7 @@ Rules the scripts enforce, so the list cannot rot:
 > **npm bug on Windows (npm 11.4.x):** `npm audit fix` can abort with
 > `Cannot read properties of null (reading 'edgesOut')` while resolving peers. `npm ci` to
 > rebuild `node_modules` and retry; if it persists, apply the upgrade by editing the dependency
-> range and running `npm install`, or let CI (npm 10 on Node 20) do the fix.
+> range and running `npm install`, or let CI (npm 11 on Node 24) do the fix.
 
 ## Site analytics (Plausible)
 
