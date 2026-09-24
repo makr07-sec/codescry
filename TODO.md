@@ -69,13 +69,18 @@ proven. Three things still block a real public release.
       `github.com/makr07-sec/codescry/*` link on the site 404s for visitors. Revisit by
       flipping visibility (the repo is MIT-licensed and carries no secrets — audited
       2026-09-18: only `.env.example` tracked, no key material, 833 KiB of history) or by
-      taking GitHub Pro for protection alone. Downloads have a public host as of
-      2026-09-18 (R2, §3), so the repo **variables** `DOWNLOAD_URL_WINDOWS/LINUX/MACOS`
-      (Settings -> Secrets and variables -> Actions -> Variables) are optional overrides
-      only: `pages.yml` maps them to `VITE_DOWNLOAD_URL_*`, and unset falls back to the
-      `dl.codescry.app/latest/...` aliases in `landing.html`.
+      taking GitHub Pro for protection alone. Downloads have a public host, the mirror
+      repo `makr07-sec/codescry-downloads` (§3), so the repo **variables**
+      `DOWNLOAD_URL_WINDOWS/LINUX/MACOS` (Settings -> Secrets and variables -> Actions ->
+      Variables) are optional overrides only: `pages.yml` maps them to
+      `VITE_DOWNLOAD_URL_*`, and unset falls back to the same mirror links in `landing.html`.
 
 ## 3. Landing page deploy (codescry.app)
+
+**Superseded 2026-09-23/25:** the site is on **Vercel** (`pages.yml`, project
+`codescry-site`, not Git-linked), and downloads are release files of the public repo
+`makr07-sec/codescry-downloads` (`dl-publish.yml`). The Cloudflare notes below are the
+original plan, kept for the record. See `docs/DEPLOYMENT.md` -> "Public site + download host".
 
 **Hosting decision (2026-09-18): Cloudflare Pages, repo stays private.** GitHub Pages on a
 private free-plan repo refuses to deploy, so `pages.yml` does a wrangler direct upload
@@ -117,22 +122,19 @@ on push to `main`. Run it locally with `cd frontend && npm run build:site`.
 
 **What Cloudflare does *not* fix (consequences of staying private):**
 
-- [x] **Downloads now have a public host — Cloudflare R2 at `dl.codescry.app`**
-      (decided 2026-09-18). `.github/workflows/dl-publish.yml` fires when a Release is
-      *published*, verifies the assets against `SHA256SUMS`, rewrites `latest.json` to
-      point at R2, and uploads `/<tag>/<asset>` (immutable), `/latest.json`, `/SHA256SUMS`
-      and `/latest/codescry-<platform>.<ext>`. The updater endpoint in `tauri.conf.json`
-      and the landing buttons point there. Remaining manual steps:
-      - [ ] R2 -> Create bucket `codescry-dl`; Settings -> Public access -> custom domain
-            `dl.codescry.app`.
-      - [ ] R2 -> Manage API tokens -> Object Read & Write; store `R2_ACCESS_KEY_ID`,
-            `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID` as repo secrets.
-      - [ ] Re-publish `v1.0.0` with `workflow_dispatch` (input `tag: v1.0.0`) to backfill
-            the bucket, then click each download button on the live site.
-      The `DOWNLOAD_URL_WINDOWS/LINUX/MACOS` variables (§2) are now optional: unset, the
-      buttons use the `dl.codescry.app/latest/...` aliases baked into `landing.html`.
+- [x] **Downloads have a public host — the mirror repo `makr07-sec/codescry-downloads`**
+      (2026-09-25; replaces the R2 plan of 2026-09-18, which never went live: the bucket
+      and the `dl.codescry.app` DNS record were never created, so every build up to then
+      checked a host that did not exist). `.github/workflows/dl-publish.yml` fires when a
+      Release is *published*, runs `scripts/mirror-downloads.mjs` (verify against
+      `SHA256SUMS`, stable per-platform names, `latest.json` pointed at the copies) and
+      publishes the result as the same tag in the mirror. The updater endpoint in
+      `tauri.conf.json`, the landing buttons and the status page point there. v1.2.4 is
+      backfilled, `latest.json` included. Remaining manual step:
+      - [ ] Fine-grained token with Contents: Read and write on `codescry-downloads`
+            only, stored as the repo secret `DOWNLOADS_REPO_TOKEN`.
 - [x] **The download/docs links are off GitHub** (2026-09-18). Downloads + "verify
-      checksums" -> `dl.codescry.app`; changelog, user guide and system requirements ->
+      checksums" -> the public mirror repo; changelog, user guide and system requirements ->
       `/CHANGELOG.md`, `/USER_GUIDE.md`, `/REQUIREMENTS.md`, copied into `dist-site/` by
       `vite.site.config.ts` and required by `check-site-assets.mjs` (same trick as
       `/LICENSE.txt` and `/PRIVACY.md`). The app's About panel license link now points at

@@ -58,7 +58,7 @@ cd backend && pip install -e ".[dev]" && pytest -m regression
 
 Push to `main` → `release.yml` (semantic-release) tags `vX.Y.Z` + CHANGELOG + GitHub Release.
 The tag triggers `desktop-release.yml` (Tauri bundles) and, once a Release is published,
-`dl-publish.yml` (assets → R2). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+`dl-publish.yml` (assets → the public mirror repo `codescry-downloads`). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Conventions
 

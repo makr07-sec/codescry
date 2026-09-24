@@ -67,11 +67,11 @@ const GROUPS: MonitorGroup[] = [
       {
         id: "releases",
         name: "Download host",
-        host: "dl.codescry.app",
-        // no-cors: the R2 bucket behind this domain serves the installers and
-        // SHA256SUMS without CORS headers, so a cors-mode probe would fail on a
-        // host that is perfectly healthy. An opaque response still proves reach.
-        url: "https://dl.codescry.app/SHA256SUMS",
+        host: "github.com",
+        // no-cors: GitHub serves release files without CORS headers, so a
+        // cors-mode probe would fail on a host that is perfectly healthy. An
+        // opaque response still proves reach.
+        url: "https://github.com/makr07-sec/codescry-downloads/releases/latest/download/SHA256SUMS",
         mode: "no-cors",
         why: "Installers, SHA256SUMS and the updater manifest are served from here.",
       },

@@ -45,7 +45,7 @@
   "plugins": {
     "updater": {
       "endpoints": [
-        "https://dl.codescry.app/latest.json"
+        "https://github.com/makr07-sec/codescry-downloads/releases/latest/download/latest.json"
       ],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEFCMjBGNEY3MDg0RTUyQzkKUldUSlVrNEk5L1FncTBuSjZaSU8waGxiVFFLSlkrekFaL3o5MzdrZkI3ZHNCWmhVbUkvcDFaUzgK",
       "windows": {

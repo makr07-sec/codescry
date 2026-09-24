@@ -10,7 +10,7 @@
   Tauri (src-tauri/)  ── app entry            website entries ── dist-site/
   Rust + WebView         builds to dist/      landing, legal, /admin
         │                                                 │
-   desktop bundles                                   Cloudflare Pages
+   desktop bundles                                   Vercel (codescry.app)
                                                           │
                                               HTTPS ──> backend/ FastAPI
                                                         (admin console only)

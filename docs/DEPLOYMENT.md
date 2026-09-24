@@ -12,7 +12,7 @@ This app ships to **app stores + a desktop release page**, not (primarily) to th
 | Version | `release.yml` (semantic-release) | `vX.Y.Z` tag, CHANGELOG, GitHub Release |
 | Desktop | `desktop-release.yml` (Tauri, matrix mac/win/linux) | signed bundles attached to the Release (draft) |
 | SBOM | `desktop-release.yml` → `.github/actions/sbom` | `codescry-frontend.cdx.json` + `codescry-src-tauri.cdx.json` attached to the Release |
-| Downloads | `dl-publish.yml` (on Release **published**) | bundles + `SHA256SUMS` + `latest.json` mirrored to dl.codescry.app |
+| Downloads | `dl-publish.yml` (on Release **published**) | bundles + `SHA256SUMS` + `latest.json` mirrored to the public repo `makr07-sec/codescry-downloads` |
 
 Push-to-main cuts the tag; the tag fans out to the desktop build matrix (macOS/Windows/Linux). Publishing the
 draft Release by hand is the last gate: that is what puts the bundles on the public
@@ -222,30 +222,30 @@ the site and the downloads live, because GitHub gives a private repo neither:
 
 | Need | Why GitHub can't | Where it lives instead |
 |---|---|---|
-| codescry.app | Pages on a private repo needs a paid plan | **Cloudflare Pages** project `codescry` (`pages.yml`) |
-| Installer downloads | release assets on a private repo are **not** anonymously downloadable on *any* plan | **Cloudflare R2** bucket behind `dl.codescry.app` (`dl-publish.yml`) |
+| codescry.app | Pages on a private repo needs a paid plan | **Vercel** project `codescry-site`, deployed by `pages.yml` (not Git-linked) |
+| Installer downloads | release assets on a private repo are **not** anonymously downloadable on *any* plan | release files of the **public** repo `makr07-sec/codescry-downloads` (`dl-publish.yml`) |
 | Required status checks | rulesets need GitHub Pro | not enforced — CI reports, it cannot block a merge |
 
 The GitHub Release is still where a build lands and is still the human gate. It is just
 an internal staging area now: nobody outside the repo can read it.
 
-### Site — Cloudflare Pages
+### Site — Vercel
 
-`pages.yml` builds `frontend/dist-site` and uploads it with `wrangler`, so Cloudflare
-never needs access to the source. Pull requests build and verify only.
+`pages.yml` builds `frontend/dist-site` and deploys the built directory with the Vercel
+CLI, so Vercel never needs access to the source. Pull requests build and verify only.
 
-One-time setup:
+Setup (in place):
 
-1. Cloudflare → **Workers & Pages → Create → Pages → Direct Upload**, project name
-   `codescry`. Nothing is uploaded by hand; the first workflow run fills it.
-2. **My Profile → API Tokens → Create**, permission *Account → Cloudflare Pages → Edit*.
-   Store it as the repo secret `CLOUDFLARE_API_TOKEN`, and the account id as
-   `CLOUDFLARE_ACCOUNT_ID`.
-3. Project → **Custom domains** → add `codescry.app` and `www.codescry.app`. If the domain
-   is on Cloudflare DNS the records are created for you; otherwise point the registrar at
-   the CNAME target Cloudflare shows.
-4. The `CNAME` file in the build output is a GitHub Pages artifact. Cloudflare ignores it;
-   it stays so the output remains publishable either way.
+1. Vercel project `codescry-site` with `codescry.app` and `www.codescry.app` as domains.
+   DNS at Namecheap points the apex at Vercel's A records and `www` at
+   `cname.vercel-dns.com`.
+2. Repo secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID`; repo variables
+   `DOWNLOAD_URL_WINDOWS/LINUX/MACOS` for the download buttons.
+3. The project must **not** be linked to this Git repository. A Vercel Git build of this
+   repo is empty and replaces production, which took codescry.app down on 2026-09-23.
+
+Cloudflare Pages was tried first and dropped: it validates a custom domain by looking for
+a CNAME, which an apex cannot hold, so only `www.codescry.app` could ever be served.
 
 Because the repo is private, every `github.com/<repo>/blob/...` link on the site would
 404 for a visitor. The site therefore serves its own copies — `/LICENSE.txt`,
@@ -253,29 +253,33 @@ Because the repo is private, every `github.com/<repo>/blob/...` link on the site
 from the canonical repo files at build time by `vite.site.config.ts`, so they cannot
 drift. `check-site-assets.mjs` fails the build if one is linked but missing.
 
-### Downloads — Cloudflare R2 (dl.codescry.app)
+### Downloads — the public mirror repo
 
 `dl-publish.yml` runs when a Release is **published** (or on `workflow_dispatch` with a
-tag, to re-publish a past one). It downloads the release assets, verifies them against
-`SHA256SUMS`, rewrites `latest.json` to point at R2 instead of GitHub, and uploads:
+tag, to re-publish a past one). It downloads the release assets and runs
+`scripts/mirror-downloads.mjs`. The script verifies every installer against
+`SHA256SUMS`, copies the bundles to stable per-platform names, points `latest.json` at
+those copies and writes a fresh `SHA256SUMS`. The result becomes a release of the same
+tag in `makr07-sec/codescry-downloads`, marked latest:
 
-| Object | Cache | Purpose |
-|---|---|---|
-| `/<tag>/<asset>` | 1 year, immutable | every asset, versioned — old URLs keep resolving |
-| `/latest.json` | 5 min | the signed updater manifest, URLs repointed at `/<tag>/…` |
-| `/SHA256SUMS` | 5 min | the landing page's "verify checksums" link |
-| `/latest/codescry-<platform>.<ext>` | 5 min | stable filenames the download buttons hardcode |
+| Under `releases/latest/download/` | Purpose |
+|---|---|
+| `latest.json` | the signed updater manifest, pointing at that release's copies |
+| `SHA256SUMS` | the landing page's "verify checksums" link |
+| `Codescry-<platform>.<ext>` | stable filenames the download buttons link to |
 
-One-time setup:
+Each release keeps its copies under `releases/download/<tag>/`, so old URLs keep
+resolving.
 
-1. Cloudflare → **R2 → Create bucket**, name `codescry-dl` (override with the repo
-   variable `R2_BUCKET`).
-2. Bucket → **Settings → Public access → Custom domain** → `dl.codescry.app`.
-3. **R2 → Manage API tokens → Create**, *Object Read & Write* on that bucket. Store as
-   repo secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, plus `R2_ACCOUNT_ID`.
+One-time setup: a fine-grained personal access token with *Contents: Read and write* on
+`makr07-sec/codescry-downloads` only, stored as the repo secret `DOWNLOADS_REPO_TOKEN`.
+The built-in `GITHUB_TOKEN` cannot write to another repository.
 
-The updater signature is over the file bytes, not the URL, so moving hosts does not
-invalidate anything the minisign key has already signed.
+The updater signature is over the file bytes, not the URL or the file name, so moving
+hosts or renaming a bundle does not invalidate anything the minisign key has signed.
+Builds made before this change read `https://dl.codescry.app/latest.json`. That host
+never went live (the Cloudflare R2 bucket was planned but never set up), so those
+installs cannot see updates and need one manual reinstall.
 
 ## Optional backend deploy
 
@@ -343,19 +347,12 @@ by itself, and the check is skipped entirely when offline mode is on — `check_
 returns `skipped_offline: true` without touching the network
 (`src-tauri/src/update.rs`, `commands::check_for_update`).
 
-Two sources, in order:
-
-1. `tauri-plugin-updater` reads the signed manifest configured in
-   `src-tauri/tauri.conf.json` → `plugins.updater.endpoints`
-   (`https://dl.codescry.app/latest.json`) and verifies it against
-   `plugins.updater.pubkey`. The manifest is on the public download host, not on the
-   Release — a private repo serves release assets to nobody.
-2. If that manifest is unreachable — a release older than updater signing, or one whose
-   draft was never published, so `dl-publish.yml` never mirrored it — it falls back to
-   `GET https://api.github.com/repos/makr07-sec/codescry/releases/latest`. **While the
-   repo is private that call 404s for a real user**, so in practice the signed manifest
-   is the only working source; the fallback survives for the maintainer and for a
-   possible future public mirror.
+One source: `tauri-plugin-updater` reads the signed manifest configured in
+`src-tauri/tauri.conf.json` → `plugins.updater.endpoints`
+(`https://github.com/makr07-sec/codescry-downloads/releases/latest/download/latest.json`)
+and verifies it against `plugins.updater.pubkey`. The manifest lives in the public
+mirror, not on the Release — a private repo serves release assets to nobody. There is
+deliberately no GitHub API fallback: against the private repo it could only 404.
 
 Either way the toast links to `https://codescry.app/#get`, the public download section —
 `update::DOWNLOAD_PAGE`, and the only URL `open_release_page` will open.
@@ -393,8 +390,9 @@ Forks that have no key of their own generate one the same way, or drop
 
 `tauri-action` runs with `includeUpdaterJson: true`, so each matrix job merges its
 platform's entry into `latest.json` on the draft release. Publishing that draft fires
-`dl-publish.yml`, which rewrites the manifest's URLs to `dl.codescry.app/<tag>/…` and
-uploads it to `dl.codescry.app/latest.json` — the endpoint the app actually reads. So
+`dl-publish.yml`, which rewrites the manifest's URLs to the mirror's copies and publishes
+it as `latest.json` in `makr07-sec/codescry-downloads` — the endpoint the app actually
+reads. So
 nothing reaches users until the draft is published by hand (step 4 of the release
 checklist in [RUNBOOK.md](RUNBOOK.md#release)); publishing is the go/no-go gate for an
 update rollout, and now also the moment the bundles become downloadable at all.
@@ -407,8 +405,8 @@ job rewrites it, so any hash taken mid-matrix goes stale.
 - **Desktop signing:** Developer ID `.p12` + notarization credentials, Windows code-signing
   `.pfx` → CI secrets (see [OS code signing](#os-code-signing) for the full list).
 - **Updater signing:** `TAURI_SIGNING_PRIVATE_KEY` + `_PASSWORD` → CI secrets (see *Update checks* above).
-- **Site:** `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` → CI secrets; Pages project
-  `codescry` + custom domain (see [Public site + download host](#public-site--download-host)).
-- **Downloads:** `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID` → CI secrets;
-  R2 bucket `codescry-dl` published at `dl.codescry.app` (same section).
+- **Site:** `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` → CI secrets; Vercel
+  project `codescry-site` + domains (see [Public site + download host](#public-site--download-host)).
+- **Downloads:** `DOWNLOADS_REPO_TOKEN` → CI secret, a fine-grained token that can write
+  releases to `makr07-sec/codescry-downloads` (same section).
 - Generate icons: `npm run tauri icon icon-1024.png`.

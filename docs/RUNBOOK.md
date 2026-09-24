@@ -41,7 +41,7 @@ Studio Installer rather than chasing the linker error.
    covers the whole release. `latest.json` is excluded on purpose — it is the updater's
    machine-fetched manifest, not a download anyone verifies by hand.
 4. Promote: publish the GitHub Release draft. That also fires `dl-publish.yml`, which mirrors
-   the assets to `dl.codescry.app`.
+   the assets to the public repo `makr07-sec/codescry-downloads`.
    Publishing is also what turns the update rollout on — the in-app updater reads
    `releases/latest/download/latest.json`, and `releases/latest` skips drafts, so an
    unpublished draft is invisible to installed copies.
