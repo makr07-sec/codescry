@@ -4,7 +4,7 @@
 //! its own. The check reports what the latest published release is; the user
 //! follows the "Download" link and installs it themselves. Together with the
 //! registry lookups in `registry.rs` this is the app's only outbound traffic —
-//! one request, to `dl.codescry.app` — and, like those, it is skipped entirely
+//! one request, to the public `codescry-downloads` repository on GitHub — and, like those, it is skipped entirely
 //! in offline mode (spec §9).
 
 use serde::Serialize;
@@ -29,7 +29,7 @@ pub struct UpdateCheck {
 /// private (docs/DEPLOYMENT.md -> "Public site + download host"), so a GitHub
 /// release page would 404 for everyone but the maintainer — the public site's
 /// download section is the only page that resolves for a real user, and the
-/// installers behind it come from dl.codescry.app.
+/// installers behind it come from the public codescry-downloads repository.
 pub const DOWNLOAD_PAGE: &str = "https://codescry.app/#get";
 
 /// The download page is the only thing `open_release_page` is allowed to open.
@@ -46,7 +46,7 @@ pub async fn check(app: &AppHandle, offline: bool) -> UpdateCheck {
     }
 
     // The signed updater manifest is the only source. tauri-plugin-updater
-    // fetches `dl.codescry.app/latest.json` and verifies it against
+    // fetches `latest.json` from codescry-downloads and verifies it against
     // `plugins.updater.pubkey`, so a manifest that was tampered with in transit
     // is rejected instead of being shown to the user. A release whose draft was
     // never published is simply absent — nothing reaches the download host until

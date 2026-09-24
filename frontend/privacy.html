@@ -48,7 +48,7 @@
           <span class="eyebrow">Legal</span>
           <h1 class="disp legal-h">PRIVACY<br />POLICY.</h1>
           <p class="legal-meta mono">
-            LAST UPDATED 2026-09-11 · APPLIES TO ALL DESKTOP BUILDS (WINDOWS · MACOS · LINUX) AND TO
+            LAST UPDATED 2026-09-25 · APPLIES TO ALL DESKTOP BUILDS (WINDOWS · MACOS · LINUX) AND TO
             CODESCRY.APP
           </p>
 
@@ -135,11 +135,11 @@
             <h3 class="legal-h3">2 · Update check</h3>
             <p class="legal-p">
               Once per launch, Codescry fetches one file —
-              <span class="mono">https://dl.codescry.app/latest.json</span> — to see whether a newer
-              version exists. It sends no data about you or your projects: it is an ordinary,
-              unauthenticated GET of a static file, and what it reveals is what any web request
-              reveals, namely your IP address and the fact that a Codescry install checked for
-              updates, to Cloudflare (the download host).
+              <span class="mono">https://github.com/makr07-sec/codescry-downloads/releases/latest/download/latest.json</span>
+              — to see whether a newer version exists. It sends no data about you or your projects:
+              it is an ordinary, unauthenticated GET of a static file, and what it reveals is what
+              any web request reveals, namely your IP address and the fact that a Codescry install
+              checked for updates, to GitHub (the download host).
             </p>
             <p class="legal-p">
               The manifest is signed, and Codescry verifies that signature before believing a word of
@@ -399,8 +399,8 @@
               model engine, which runs on your computer.
             </p>
             <p class="legal-p">
-              The update check is the one exception worth naming: it goes to a host we do operate,
-              <span class="mono">dl.codescry.app</span>, so Cloudflare appears in the table below.
+              The update check is the one exception worth naming: it goes to our own public
+              downloads repository on GitHub, so GitHub appears in the table below.
               Even there, nothing of yours is processed — the app reads a static file and sends
               nothing but the request itself.
             </p>
@@ -429,11 +429,18 @@
                     <td>First-party — none needed, see below</td>
                   </tr>
                   <tr>
-                    <td>Cloudflare, Inc. (Pages + R2)</td>
-                    <td>Static hosting + CDN for this site, and the download host dl.codescry.app</td>
-                    <td>Every request for a page, asset or installer: visitor IP, user agent, path, timestamp — as host request logs</td>
-                    <td>United States and Cloudflare’s global edge, under SCCs for EU/UK transfers</td>
-                    <td><a href="https://www.cloudflare.com/cloudflare-customer-dpa/" class="legal-link">Cloudflare DPA</a></td>
+                    <td>Vercel Inc.</td>
+                    <td>Static hosting + CDN for this site</td>
+                    <td>Every request for a page or asset: visitor IP, user agent, path, timestamp — as host request logs</td>
+                    <td>United States and Vercel’s global edge network, under SCCs for EU/UK transfers</td>
+                    <td><a href="https://vercel.com/legal/dpa" class="legal-link">Vercel DPA</a></td>
+                  </tr>
+                  <tr>
+                    <td>GitHub, Inc.</td>
+                    <td>Download host: installers, SHA256SUMS and the update manifest, as release files of the public repository makr07-sec/codescry-downloads</td>
+                    <td>Every download and every update check: visitor IP, user agent, requested file, timestamp — as request logs</td>
+                    <td>United States, under SCCs for EU/UK transfers</td>
+                    <td><a href="https://github.com/customer-terms/github-data-protection-agreement" class="legal-link">GitHub DPA</a></td>
                   </tr>
                 </tbody>
               </table>
@@ -455,14 +462,17 @@
                 be in place, and listed here, first.
               </li>
               <li>
-                <b>Cloudflare.</b> Two roles, one provider. This site is a folder of static files
-                served by Cloudflare Pages, and the installers live in a Cloudflare R2 bucket behind
-                dl.codescry.app. Cloudflare sees the request metadata any web host or CDN sees, keeps
-                it as operational logs, and gets nothing else — neither the site nor the download host
-                sends it events, and no user data is stored there. Downloading an installer and the
-                app’s once-per-launch update check both reach dl.codescry.app. The source repository
-                is private and hosted on GitHub, but visitors never touch it: nothing here is served
-                from GitHub, and the app contacts it not at all.
+                <b>Vercel.</b> This site is a folder of static files served by Vercel. Vercel sees the
+                request metadata any web host or CDN sees, keeps it as operational logs, and gets
+                nothing else — the site sends it no events, and no user data is stored there.
+              </li>
+              <li>
+                <b>GitHub.</b> The installers, SHA256SUMS and the update manifest are release files of
+                the public repository makr07-sec/codescry-downloads, so downloading an installer and
+                the app’s once-per-launch update check both reach GitHub (github.com and
+                release-assets.githubusercontent.com). The source repository is private and hosted on
+                GitHub as well, but visitors never touch it: the only GitHub content that this site
+                or the app ever reaches is the public downloads repository.
               </li>
               <li>
                 <b>The admin backend is not a processor.</b> The API behind /admin is our own software
