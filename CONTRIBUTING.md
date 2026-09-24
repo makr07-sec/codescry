@@ -7,7 +7,7 @@ contributions touch either the shared frontend in `frontend/` or the Rust shell 
 
 **Prerequisites**
 
-- **Node 20+** (CI pins Node 20) and npm.
+- **Node 24** (`frontend/.nvmrc`, the same version CI and Vercel use) and npm.
 - **Rust** via [rustup](https://rustup.rs) — `src-tauri` needs `rust-version` 1.77.2 or newer.
 - Platform toolchain for Tauri: on **Windows** the Visual Studio "Desktop development with C++"
   workload; on **Linux** the webkit2gtk dev packages (`libwebkit2gtk-4.1-dev` et al.);
