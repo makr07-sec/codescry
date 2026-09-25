@@ -111,7 +111,7 @@ export function Shell() {
               style={{ background: modelReady ? "var(--good)" : "var(--sugg)" }}
               aria-hidden
             />
-            model: <span className="mono" style={{ color: "var(--tx)", overflow: "hidden", textOverflow: "ellipsis" }}>{settings.model}</span>
+            model: <span className="mono" style={{ color: "var(--tx)", overflowWrap: "anywhere" }}>{settings.model}</span>
             · {modelReady ? "ready" : model?.state === "engine_missing" ? "engine off" : "not installed"}
           </div>
         </div>

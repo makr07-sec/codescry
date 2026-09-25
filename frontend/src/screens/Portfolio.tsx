@@ -254,7 +254,7 @@ export function Portfolio() {
             />
             <SeverityBadge severity={item.severity} />
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.title}</div>
+              <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{item.title}</div>
               <div style={{ fontSize: 11.5, color: "var(--tx3)" }}>
                 {item.occurrences > 1 ? `recurring in ${item.occurrences} projects · ` : ""}{item.project_name}
               </div>

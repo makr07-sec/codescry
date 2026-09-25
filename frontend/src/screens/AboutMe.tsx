@@ -146,7 +146,7 @@ export function AboutMe() {
               <div style={{ marginTop: 14, display: "grid", gap: 8 }}>
                 {profile.skills.map((s) => (
                   <div key={s.name} style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 12.5 }}>
-                    <span className="mono" style={{ width: 140, overflow: "hidden", textOverflow: "ellipsis" }}>{s.name}</span>
+                    <span className="mono" style={{ width: 140, flex: "none", overflowWrap: "anywhere" }}>{s.name}</span>
                     {/* One group per skill, so each needs the skill in its
                         name — three groups all called "Proficiency" would be
                         indistinguishable out of context. */}
