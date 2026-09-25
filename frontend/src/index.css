@@ -295,7 +295,7 @@ table.dt tbody tr:last-child td { border-bottom: none; }
 
 .hcol { color: var(--tx3); text-align: center; padding-bottom: 4px; font-family: var(--font-mono); font-size: 10px; }
 .hrow {
-  color: var(--tx2); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  color: var(--tx2); font-size: 12px; overflow-wrap: anywhere;
   cursor: pointer; background: none; border: none; padding: 0; text-align: left; font-family: inherit; width: 100%;
 }
 .hrow:hover { color: var(--tx); }
@@ -340,7 +340,7 @@ button.prow:first-of-type { border-top: none; }
 .pctop { display: flex; justify-content: space-between; align-items: center; }
 .ptype { font-family: var(--font-mono); font-size: 10.5px; color: var(--tx2); }
 .hs { font-family: var(--font-mono); font-size: 18px; font-weight: 600; }
-.pcname { font-weight: 600; margin-top: 10px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pcname { font-weight: 600; margin-top: 10px; font-size: 14px; overflow-wrap: anywhere; }
 .pcsev { display: flex; gap: 12px; margin-top: 8px; font-family: var(--font-mono); font-size: 11px; }
 
 /* critical · suggested · optional, each with its own glyph so the level does

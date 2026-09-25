@@ -136,7 +136,7 @@ export function Dashboard() {
                   <SeverityBadge severity={item.severity} />
                   <span style={{ flex: 1, minWidth: 0 }}>
                     <span style={{ fontWeight: 600, display: "block" }}>{item.project_name}</span>
-                    <span style={{ fontSize: 12, color: "var(--tx2)", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    <span style={{ fontSize: 12, color: "var(--tx2)", display: "block", overflowWrap: "anywhere" }}>
                       {item.title}
                     </span>
                   </span>
