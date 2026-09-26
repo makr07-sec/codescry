@@ -62,6 +62,9 @@ The tag triggers `desktop-release.yml` (Tauri bundles) and, once a Release is pu
 
 ## Conventions
 
+- **Text is never cut off.** No `text-overflow: ellipsis`, `nowrap` or clipping on anything a
+  person reads. Let it wrap (`overflow-wrap: anywhere` for URLs and paths) and check a 320px
+  phone width, not only the desktop.
 - Conventional Commits required. TypeScript strict; mypy strict (backend).
 - Keep one shared frontend codebase for desktop + mobile; branch behavior at runtime, not by forking UI.
 - Secrets only in CI / `.env`; never commit signing keys, keystores, or provisioning profiles.

@@ -275,6 +275,17 @@ section { position: relative; }
   .gidea-grid { grid-template-columns: 1fr; }
   .heat { grid-template-columns: 100px repeat(5, 1fr); font-size: 8px; }
   .gbody { overflow-x: auto; }
+  /* The mock's rows wrap instead of running out of the frame. */
+  .grow { flex-wrap: wrap; row-gap: 4px; }
+}
+/* Phones: the OS suffix ("· Windows") pushed the header past a 320px screen,
+   and the phone's own OS is not what anyone downloads the desktop app for. */
+@media (max-width: 560px) {
+  .btn-dl [data-os-suffix] { display: none; }
+  .btn-dl { padding: 11px 14px; white-space: nowrap; }
+  /* Flowing text, so "↓ DOWNLOAD FOR MACOS [.dmg]" wraps between words
+     instead of splitting into three squeezed columns. */
+  .cta-main { display: block; text-align: center; padding: 15px 18px; }
 }
 
 /* DOWNLOAD */
@@ -466,11 +477,21 @@ section { position: relative; }
 .legal-list i { color: var(--tx); font-style: italic; }
 .legal-list .mono { font-size: 13.5px; overflow-wrap: anywhere; }
 .legal-note { margin-top: 22px; font-size: 12.5px; line-height: 1.6; color: var(--tx3); max-width: 700px; border-left: 2px solid var(--teal-deep); padding-left: 16px; }
-/* Endpoint/path tables: scroll on their own rather than widening the page. */
+/* Endpoint/path tables: long URLs and paths wrap anywhere rather than being cut
+   off at the table edge; the wrapper still scrolls as a last resort. */
 .legal-tablewrap { margin-top: 22px; max-width: 860px; overflow-x: auto; border: 1px solid var(--line); border-radius: 2px; }
 .legal-table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
 .legal-table th { text-align: left; font-weight: 700; letter-spacing: 0.1em; font-size: 10.5px; text-transform: uppercase; color: var(--tx3); padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--smoke); white-space: nowrap; }
-.legal-table td { padding: 12px 16px; color: var(--tx2); border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+.legal-table td { padding: 12px 16px; color: var(--tx2); border-bottom: 1px solid var(--line-soft); overflow-wrap: anywhere; }
+/* Phones: a wide table becomes one block per row, each cell under its header. */
+@media (max-width: 560px) {
+  .legal-table.stack thead { display: none; }
+  .legal-table.stack, .legal-table.stack tbody, .legal-table.stack tr, .legal-table.stack td { display: block; }
+  .legal-table.stack tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .legal-table.stack tr:last-child { border-bottom: none; }
+  .legal-table.stack td { padding: 5px 14px; border-bottom: none; }
+  .legal-table.stack td::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tx3); }
+}
 .legal-table tr:last-child td { border-bottom: none; }
 .legal-table td:first-child { color: var(--tx); font-weight: 500; }
 .legal-link { color: var(--teal); border-bottom: 1px solid rgba(45, 212, 191, 0.35); overflow-wrap: anywhere; }
