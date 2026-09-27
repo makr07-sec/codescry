@@ -22,7 +22,7 @@ rusqlite = { version = "0.32", features = ["bundled"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "rustls-tls"] }
 tokio = { version = "1", features = ["sync", "time", "macros", "fs"] }
 futures-util = "0.3"
-sha2 = "0.10"
+sha2 = "0.11"
 base64 = "0.22"
 
 # Update checks are desktop-only (features.md §13). Check-only: the plugin is
