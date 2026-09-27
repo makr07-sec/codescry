@@ -213,8 +213,7 @@ pub async fn latest_version(
             versions
                 .iter()
                 .filter_map(|x| x.as_str())
-                .filter(|s| !s.contains('-')) // stable only
-                .next_back()
+                .rfind(|s| !s.contains('-')) // stable only
                 .map(String::from)
         }
         _ => None,

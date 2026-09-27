@@ -207,7 +207,7 @@ pub fn detect_projects(root: &Path, depth: i64) -> std::io::Result<Vec<DetectedP
     let mut visited: HashSet<PathBuf> = HashSet::new();
     visited.insert(root.clone());
     collect(&root, &root, depth.max(1), &mut out, &mut visited)?;
-    out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
+    out.sort_by_key(|a| a.name.to_lowercase());
     Ok(out)
 }
 

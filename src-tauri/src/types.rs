@@ -287,11 +287,6 @@ pub struct HeatCell {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct HistoryEntry {
-    pub scan: ScanRow,
-}
-
-#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ScanDiff {
     pub resolved: Vec<DiffItem>,
     pub new_items: Vec<DiffItem>,
