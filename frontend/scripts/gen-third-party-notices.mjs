@@ -33,7 +33,7 @@ function runJson(cmd, args, cwd) {
   try {
     stdout = execFileSync(cmd, args, { cwd, maxBuffer: MAX_BUFFER, encoding: 'utf8' });
   } catch (err) {
-    throw new Error(`${cmd} ${args.join(' ')} failed:\n${err.stderr || err.message}`);
+    throw new Error(`${cmd} ${args.join(' ')} failed:\n${err.stderr || err.message}`, { cause: err });
   }
   return JSON.parse(stdout);
 }

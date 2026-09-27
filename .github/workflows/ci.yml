@@ -25,6 +25,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - run: npm ci
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm test
       # Runs after `npm ci`: the generator enriches npm entries from installed
       # manifests, so node_modules has to be present for the output to match.
