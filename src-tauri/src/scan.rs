@@ -402,9 +402,7 @@ async fn run_loop(
             emit_status(&app, &scan);
         }
 
-        let scan_status = if skipped_axes {
-            "partial"
-        } else if any_failed {
+        let scan_status = if skipped_axes || any_failed {
             "partial"
         } else {
             "complete"

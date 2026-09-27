@@ -77,7 +77,7 @@ jobs:
           retention-days: 7
 
   desktop:
-    name: Desktop (cargo test)
+    name: Desktop (clippy, cargo test)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -91,6 +91,8 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
@@ -99,6 +101,9 @@ jobs:
         working-directory: frontend
       - run: npm run build
         working-directory: frontend
+      # Same gate as the fleet templates: any clippy warning fails the job.
+      - run: cargo clippy --all-targets -- -D warnings
+        working-directory: src-tauri
       # Runs on Linux specifically because the path-containment tests create
       # real symlinks, which Windows refuses without Developer Mode and which
       # those tests therefore skip there.

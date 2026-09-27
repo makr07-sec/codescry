@@ -6,6 +6,9 @@ use crate::types::*;
 use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 
+/// scan_id, status, error, finished_at, payload of one `axis_result` row.
+type AxisResultRow = (i64, String, Option<String>, Option<i64>, Option<String>);
+
 pub fn fingerprint(project_id: i64, axis: &str, finding_type: &str, primary_target: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(format!("{project_id}|{axis}|{finding_type}|{primary_target}"));
@@ -156,7 +159,7 @@ const PROJECT_COLS: &str =
 
 pub fn list_projects(conn: &Connection) -> rusqlite::Result<Vec<Project>> {
     let mut stmt = conn.prepare(&format!("SELECT {PROJECT_COLS} FROM project ORDER BY name COLLATE NOCASE"))?;
-    let mut projects: Vec<Project> = stmt.query_map([], |r| row_to_project(r))?.flatten().collect();
+    let mut projects: Vec<Project> = stmt.query_map([], row_to_project)?.flatten().collect();
     for p in &mut projects {
         let (c, s, o) = open_counts(conn, p.id)?;
         p.open_critical = c;
@@ -171,7 +174,7 @@ pub fn get_project(conn: &Connection, id: i64) -> rusqlite::Result<Option<Projec
         .query_row(
             &format!("SELECT {PROJECT_COLS} FROM project WHERE id = ?1"),
             params![id],
-            |r| row_to_project(r),
+            row_to_project,
         )
         .optional()?;
     if let Some(mut p) = p {
@@ -304,13 +307,11 @@ pub fn record_axis_findings(
                         params![project_id, fp],
                     )?;
                     reopened_count += 1;
-                } else if user_state == "snoozed" {
-                    if snoozed_until.map(|t| t < now).unwrap_or(true) {
-                        conn.execute(
-                            "UPDATE finding_state SET user_state = 'open', snoozed_until = NULL WHERE project_id = ?1 AND fingerprint = ?2",
-                            params![project_id, fp],
-                        )?;
-                    }
+                } else if user_state == "snoozed" && snoozed_until.map(|t| t < now).unwrap_or(true) {
+                    conn.execute(
+                        "UPDATE finding_state SET user_state = 'open', snoozed_until = NULL WHERE project_id = ?1 AND fingerprint = ?2",
+                        params![project_id, fp],
+                    )?;
                 }
             }
         }
@@ -398,7 +399,7 @@ pub fn get_report(conn: &Connection, project_id: i64) -> rusqlite::Result<Option
     };
     let mut axes = Vec::new();
     for axis in AXES {
-        let meta: Option<(i64, String, Option<String>, Option<i64>, Option<String>)> = conn
+        let meta: Option<AxisResultRow> = conn
             .query_row(
                 "SELECT scan_id, status, error, finished_at, payload FROM axis_result WHERE project_id = ?1 AND axis = ?2",
                 params![project_id, axis],
