@@ -23,7 +23,7 @@ reqwest = { version = "0.12", default-features = false, features = ["json", "str
 tokio = { version = "1", features = ["sync", "time", "macros", "fs"] }
 futures-util = "0.3"
 sha2 = "0.10"
-base64 = "0.22"
+base64 = "0.23"
 
 # Update checks are desktop-only (features.md §13). Check-only: the plugin is
 # never asked to download or install — see src/update.rs.
