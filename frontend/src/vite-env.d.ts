@@ -1,5 +1,9 @@
 /// <reference types="vite/client" />
 
+// Font packages imported only for their CSS side effect ship no types; TypeScript 6
+// checks side-effect imports, so declare them.
+declare module "@fontsource-variable/*";
+
 // Injected by vite.config.ts from package.json — About panel fallback version.
 declare const __APP_VERSION__: string;
 
