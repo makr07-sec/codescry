@@ -4,6 +4,12 @@
 import "@testing-library/jest-dom/vitest";
 import { expect } from "vitest";
 import { toHaveNoViolations } from "jest-axe";
+import { configure } from "@testing-library/react";
+
+// An async render can take longer than Testing Library's default 1 s wait under
+// coverage instrumentation or with several workers busy; that showed up as
+// rare, unrelated failures. The fleet templates use 5 s as well.
+configure({ asyncUtilTimeout: 5000 });
 
 expect.extend(toHaveNoViolations);
 
