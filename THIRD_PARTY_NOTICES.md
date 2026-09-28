@@ -24,15 +24,15 @@ those artifacts; review the license of any model you pull. Nothing in this file 
 | Ecosystem | Packages |
 | --- | --- |
 | npm (frontend, production dependencies) | 13 |
-| Cargo (`src-tauri`, runtime dependencies) | 511 |
+| Cargo (`src-tauri`, runtime dependencies) | 517 |
 | Cargo (`src-tauri`, build-time dependencies) | 27 |
-| **Total** | **551** |
+| **Total** | **557** |
 
-Licenses in use across all 551 packages:
+Licenses in use across all 557 packages:
 
-- MIT OR Apache-2.0 — 254
-- MIT — 128
-- Apache-2.0 OR MIT — 52
+- MIT OR Apache-2.0 — 259
+- MIT — 130
+- Apache-2.0 OR MIT — 53
 - MIT/Apache-2.0 — 24
 - Unicode-3.0 — 18
 - Zlib OR Apache-2.0 OR MIT — 18
@@ -46,7 +46,6 @@ Licenses in use across all 551 packages:
 - ISC — 3
 - MIT OR Apache-2.0 OR Zlib — 3
 - Apache-2.0 — 2
-- BSD-2-Clause OR Apache-2.0 OR MIT — 2
 - BSD-3-Clause OR MIT OR Apache-2.0 — 2
 - CDLA-Permissive-2.0 — 2
 - MIT OR Apache-2.0 OR LGPL-2.1-or-later — 2
@@ -71,18 +70,18 @@ redistributed and are excluded.
 
 | Package | Version | License | Source |
 | --- | --- | --- | --- |
-| `@fontsource-variable/bricolage-grotesque` | 5.2.10 | OFL-1.1 | <https://github.com/fontsource/font-files> |
-| `@fontsource/familjen-grotesk` | 5.2.8 | OFL-1.1 | <https://github.com/fontsource/font-files> |
-| `@fontsource/jetbrains-mono` | 5.2.8 | OFL-1.1 | <https://github.com/fontsource/font-files> |
-| `@fontsource/space-grotesk` | 5.2.10 | OFL-1.1 | <https://github.com/fontsource/font-files> |
-| `@tauri-apps/api` | 2.11.1 | Apache-2.0 OR MIT | <https://github.com/tauri-apps/tauri> |
-| `@tauri-apps/plugin-dialog` | 2.7.1 | MIT OR Apache-2.0 | <https://github.com/tauri-apps/plugins-workspace> |
+| `@fontsource-variable/bricolage-grotesque` | 5.3.0 | OFL-1.1 | <https://github.com/fontsource/font-files> |
+| `@fontsource/familjen-grotesk` | 5.3.0 | OFL-1.1 | <https://github.com/fontsource/font-files> |
+| `@fontsource/jetbrains-mono` | 5.3.0 | OFL-1.1 | <https://github.com/fontsource/font-files> |
+| `@fontsource/space-grotesk` | 5.3.0 | OFL-1.1 | <https://github.com/fontsource/font-files> |
+| `@tauri-apps/api` | 2.12.0 | Apache-2.0 OR MIT | <https://github.com/tauri-apps/tauri> |
+| `@tauri-apps/plugin-dialog` | 2.8.0 | MIT OR Apache-2.0 | <https://github.com/tauri-apps/plugins-workspace> |
 | `cookie` | 1.1.1 | MIT | <https://github.com/jshttp/cookie> |
-| `react` | 19.2.7 | MIT | <https://github.com/facebook/react> |
-| `react-dom` | 19.2.7 | MIT | <https://github.com/facebook/react> |
+| `react` | 19.3.0 | MIT | <https://github.com/react/react> |
+| `react-dom` | 19.3.0 | MIT | <https://github.com/react/react> |
 | `react-router` | 7.18.4 | MIT | <https://github.com/remix-run/react-router> |
 | `react-router-dom` | 7.18.4 | MIT | <https://github.com/remix-run/react-router> |
-| `scheduler` | 0.27.0 | MIT | <https://github.com/facebook/react> |
+| `scheduler` | 0.28.0 | MIT | <https://github.com/react/react> |
 | `set-cookie-parser` | 2.7.2 | MIT | <https://github.com/nfriedly/set-cookie-parser> |
 
 ## Cargo runtime dependencies (`src-tauri/`)
@@ -93,7 +92,6 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | Package | Version | License | Source |
 | --- | --- | --- | --- |
 | `adler2` | 2.0.1 | 0BSD OR MIT OR Apache-2.0 | <https://crates.io/crates/adler2/2.0.1> |
-| `ahash` | 0.8.12 | MIT OR Apache-2.0 | <https://crates.io/crates/ahash/0.8.12> |
 | `aho-corasick` | 1.1.4 | Unlicense OR MIT | <https://crates.io/crates/aho-corasick/1.1.4> |
 | `alloc-no-stdlib` | 2.0.4 | BSD-3-Clause | <https://crates.io/crates/alloc-no-stdlib/2.0.4> |
 | `alloc-stdlib` | 0.2.4 | BSD-3-Clause | <https://crates.io/crates/alloc-stdlib/0.2.4> |
@@ -115,11 +113,13 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `atomic-waker` | 1.1.2 | Apache-2.0 OR MIT | <https://crates.io/crates/atomic-waker/1.1.2> |
 | `base64` | 0.21.7 | MIT OR Apache-2.0 | <https://crates.io/crates/base64/0.21.7> |
 | `base64` | 0.22.1 | MIT OR Apache-2.0 | <https://crates.io/crates/base64/0.22.1> |
+| `base64` | 0.23.1 | MIT OR Apache-2.0 | <https://crates.io/crates/base64/0.23.1> |
 | `bit-set` | 0.8.0 | Apache-2.0 OR MIT | <https://crates.io/crates/bit-set/0.8.0> |
 | `bit-vec` | 0.8.0 | Apache-2.0 OR MIT | <https://crates.io/crates/bit-vec/0.8.0> |
 | `bitflags` | 1.3.2 | MIT/Apache-2.0 | <https://crates.io/crates/bitflags/1.3.2> |
 | `bitflags` | 2.13.0 | MIT OR Apache-2.0 | <https://crates.io/crates/bitflags/2.13.0> |
 | `block-buffer` | 0.10.4 | MIT OR Apache-2.0 | <https://crates.io/crates/block-buffer/0.10.4> |
+| `block-buffer` | 0.12.1 | MIT OR Apache-2.0 | <https://crates.io/crates/block-buffer/0.12.1> |
 | `block2` | 0.6.2 | MIT | <https://crates.io/crates/block2/0.6.2> |
 | `blocking` | 1.7.0 | Apache-2.0 OR MIT | <https://crates.io/crates/blocking/1.7.0> |
 | `brotli` | 8.0.4 | BSD-3-Clause AND MIT | <https://crates.io/crates/brotli/8.0.4> |
@@ -141,6 +141,7 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `chrono` | 0.4.45 | MIT OR Apache-2.0 | <https://crates.io/crates/chrono/0.4.45> |
 | `combine` | 4.6.7 | MIT | <https://crates.io/crates/combine/4.6.7> |
 | `concurrent-queue` | 2.5.0 | Apache-2.0 OR MIT | <https://crates.io/crates/concurrent-queue/2.5.0> |
+| `const-oid` | 0.10.2 | Apache-2.0 OR MIT | <https://crates.io/crates/const-oid/0.10.2> |
 | `cookie` | 0.18.1 | MIT OR Apache-2.0 | <https://crates.io/crates/cookie/0.18.1> |
 | `core-foundation` | 0.9.4 | MIT OR Apache-2.0 | <https://crates.io/crates/core-foundation/0.9.4> |
 | `core-foundation` | 0.10.1 | MIT OR Apache-2.0 | <https://crates.io/crates/core-foundation/0.10.1> |
@@ -153,6 +154,7 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `crossbeam-channel` | 0.5.15 | MIT OR Apache-2.0 | <https://crates.io/crates/crossbeam-channel/0.5.15> |
 | `crossbeam-utils` | 0.8.21 | MIT OR Apache-2.0 | <https://crates.io/crates/crossbeam-utils/0.8.21> |
 | `crypto-common` | 0.1.7 | MIT OR Apache-2.0 | <https://crates.io/crates/crypto-common/0.1.7> |
+| `crypto-common` | 0.2.2 | MIT OR Apache-2.0 | <https://crates.io/crates/crypto-common/0.2.2> |
 | `cssparser` | 0.36.0 | MPL-2.0 | <https://crates.io/crates/cssparser/0.36.0> |
 | `cssparser-macros` | 0.6.1 | MPL-2.0 | <https://crates.io/crates/cssparser-macros/0.6.1> |
 | `ctor` | 0.8.0 | Apache-2.0 OR MIT | <https://crates.io/crates/ctor/0.8.0> |
@@ -166,6 +168,7 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `derive_more` | 2.1.1 | MIT | <https://crates.io/crates/derive_more/2.1.1> |
 | `derive_more-impl` | 2.1.1 | MIT | <https://crates.io/crates/derive_more-impl/2.1.1> |
 | `digest` | 0.10.7 | MIT OR Apache-2.0 | <https://crates.io/crates/digest/0.10.7> |
+| `digest` | 0.11.3 | MIT OR Apache-2.0 | <https://crates.io/crates/digest/0.11.3> |
 | `dirs` | 6.0.0 | MIT OR Apache-2.0 | <https://crates.io/crates/dirs/6.0.0> |
 | `dirs-sys` | 0.5.0 | MIT OR Apache-2.0 | <https://crates.io/crates/dirs-sys/0.5.0> |
 | `dispatch2` | 0.3.1 | Zlib OR Apache-2.0 OR MIT | <https://crates.io/crates/dispatch2/0.3.1> |
@@ -203,14 +206,14 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `foreign-types-shared` | 0.3.1 | MIT/Apache-2.0 | <https://crates.io/crates/foreign-types-shared/0.3.1> |
 | `form_urlencoded` | 1.2.2 | MIT OR Apache-2.0 | <https://crates.io/crates/form_urlencoded/1.2.2> |
 | `futures-channel` | 0.3.32 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-channel/0.3.32> |
-| `futures-core` | 0.3.32 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-core/0.3.32> |
+| `futures-core` | 0.3.34 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-core/0.3.34> |
 | `futures-executor` | 0.3.32 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-executor/0.3.32> |
-| `futures-io` | 0.3.32 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-io/0.3.32> |
+| `futures-io` | 0.3.34 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-io/0.3.34> |
 | `futures-lite` | 2.6.1 | Apache-2.0 OR MIT | <https://crates.io/crates/futures-lite/2.6.1> |
-| `futures-macro` | 0.3.32 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-macro/0.3.32> |
-| `futures-sink` | 0.3.32 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-sink/0.3.32> |
-| `futures-task` | 0.3.32 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-task/0.3.32> |
-| `futures-util` | 0.3.32 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-util/0.3.32> |
+| `futures-macro` | 0.3.34 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-macro/0.3.34> |
+| `futures-sink` | 0.3.34 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-sink/0.3.34> |
+| `futures-task` | 0.3.34 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-task/0.3.34> |
+| `futures-util` | 0.3.34 | MIT OR Apache-2.0 | <https://crates.io/crates/futures-util/0.3.34> |
 | `gdk` | 0.18.2 | MIT | <https://crates.io/crates/gdk/0.18.2> |
 | `gdk-pixbuf` | 0.18.5 | MIT | <https://crates.io/crates/gdk-pixbuf/0.18.5> |
 | `gdk-pixbuf-sys` | 0.18.0 | MIT | <https://crates.io/crates/gdk-pixbuf-sys/0.18.0> |
@@ -233,9 +236,9 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `gtk-sys` | 0.18.2 | MIT | <https://crates.io/crates/gtk-sys/0.18.2> |
 | `gtk3-macros` | 0.18.2 | MIT | <https://crates.io/crates/gtk3-macros/0.18.2> |
 | `hashbrown` | 0.12.3 | MIT OR Apache-2.0 | <https://crates.io/crates/hashbrown/0.12.3> |
-| `hashbrown` | 0.14.5 | MIT OR Apache-2.0 | <https://crates.io/crates/hashbrown/0.14.5> |
+| `hashbrown` | 0.16.1 | MIT OR Apache-2.0 | <https://crates.io/crates/hashbrown/0.16.1> |
 | `hashbrown` | 0.17.1 | MIT OR Apache-2.0 | <https://crates.io/crates/hashbrown/0.17.1> |
-| `hashlink` | 0.9.1 | MIT OR Apache-2.0 | <https://crates.io/crates/hashlink/0.9.1> |
+| `hashlink` | 0.12.2 | MIT OR Apache-2.0 | <https://crates.io/crates/hashlink/0.12.2> |
 | `heck` | 0.4.1 | MIT OR Apache-2.0 | <https://crates.io/crates/heck/0.4.1> |
 | `heck` | 0.5.0 | MIT OR Apache-2.0 | <https://crates.io/crates/heck/0.5.0> |
 | `hermit-abi` | 0.5.3 | MIT OR Apache-2.0 | <https://crates.io/crates/hermit-abi/0.5.3> |
@@ -246,6 +249,7 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `http-body-util` | 0.1.3 | MIT | <https://crates.io/crates/http-body-util/0.1.3> |
 | `http-range` | 0.1.5 | MIT | <https://crates.io/crates/http-range/0.1.5> |
 | `httparse` | 1.10.1 | MIT OR Apache-2.0 | <https://crates.io/crates/httparse/1.10.1> |
+| `hybrid-array` | 0.4.15 | MIT OR Apache-2.0 | <https://crates.io/crates/hybrid-array/0.4.15> |
 | `hyper` | 1.10.1 | MIT | <https://crates.io/crates/hyper/1.10.1> |
 | `hyper-rustls` | 0.27.9 | Apache-2.0 OR ISC OR MIT | <https://crates.io/crates/hyper-rustls/0.27.9> |
 | `hyper-util` | 0.1.20 | MIT | <https://crates.io/crates/hyper-util/0.1.20> |
@@ -287,7 +291,7 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `libdbus-sys` | 0.2.7 | Apache-2.0/MIT | <https://crates.io/crates/libdbus-sys/0.2.7> |
 | `libloading` | 0.7.4 | ISC | <https://crates.io/crates/libloading/0.7.4> |
 | `libredox` | 0.1.18 | MIT | <https://crates.io/crates/libredox/0.1.18> |
-| `libsqlite3-sys` | 0.30.1 | MIT | <https://crates.io/crates/libsqlite3-sys/0.30.1> |
+| `libsqlite3-sys` | 0.38.2 | MIT | <https://crates.io/crates/libsqlite3-sys/0.38.2> |
 | `linux-raw-sys` | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | <https://crates.io/crates/linux-raw-sys/0.12.1> |
 | `litemap` | 0.8.2 | Unicode-3.0 | <https://crates.io/crates/litemap/0.8.2> |
 | `lock_api` | 0.4.14 | MIT OR Apache-2.0 | <https://crates.io/crates/lock_api/0.4.14> |
@@ -379,7 +383,8 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `reqwest` | 0.13.4 | MIT OR Apache-2.0 | <https://crates.io/crates/reqwest/0.13.4> |
 | `rfd` | 0.16.0 | MIT | <https://crates.io/crates/rfd/0.16.0> |
 | `ring` | 0.17.14 | Apache-2.0 AND ISC | <https://crates.io/crates/ring/0.17.14> |
-| `rusqlite` | 0.32.1 | MIT | <https://crates.io/crates/rusqlite/0.32.1> |
+| `rsqlite-vfs` | 0.1.1 | MIT | <https://crates.io/crates/rsqlite-vfs/0.1.1> |
+| `rusqlite` | 0.40.2 | MIT | <https://crates.io/crates/rusqlite/0.40.2> |
 | `rustc-hash` | 2.1.3 | Apache-2.0 OR MIT | <https://crates.io/crates/rustc-hash/2.1.3> |
 | `rustix` | 1.1.4 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | <https://crates.io/crates/rustix/1.1.4> |
 | `rustls` | 0.23.41 | Apache-2.0 OR ISC OR MIT | <https://crates.io/crates/rustls/0.23.41> |
@@ -401,11 +406,11 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `security-framework-sys` | 2.17.0 | MIT OR Apache-2.0 | <https://crates.io/crates/security-framework-sys/2.17.0> |
 | `selectors` | 0.36.1 | MPL-2.0 | <https://crates.io/crates/selectors/0.36.1> |
 | `semver` | 1.0.28 | MIT OR Apache-2.0 | <https://crates.io/crates/semver/1.0.28> |
-| `serde` | 1.0.228 | MIT OR Apache-2.0 | <https://crates.io/crates/serde/1.0.228> |
-| `serde_core` | 1.0.228 | MIT OR Apache-2.0 | <https://crates.io/crates/serde_core/1.0.228> |
-| `serde_derive` | 1.0.228 | MIT OR Apache-2.0 | <https://crates.io/crates/serde_derive/1.0.228> |
+| `serde` | 1.0.229 | MIT OR Apache-2.0 | <https://crates.io/crates/serde/1.0.229> |
+| `serde_core` | 1.0.229 | MIT OR Apache-2.0 | <https://crates.io/crates/serde_core/1.0.229> |
+| `serde_derive` | 1.0.229 | MIT OR Apache-2.0 | <https://crates.io/crates/serde_derive/1.0.229> |
 | `serde_derive_internals` | 0.29.1 | MIT OR Apache-2.0 | <https://crates.io/crates/serde_derive_internals/0.29.1> |
-| `serde_json` | 1.0.150 | MIT OR Apache-2.0 | <https://crates.io/crates/serde_json/1.0.150> |
+| `serde_json` | 1.0.151 | MIT OR Apache-2.0 | <https://crates.io/crates/serde_json/1.0.151> |
 | `serde_repr` | 0.1.20 | MIT OR Apache-2.0 | <https://crates.io/crates/serde_repr/0.1.20> |
 | `serde_spanned` | 0.6.9 | MIT OR Apache-2.0 | <https://crates.io/crates/serde_spanned/0.6.9> |
 | `serde_spanned` | 1.1.1 | MIT OR Apache-2.0 | <https://crates.io/crates/serde_spanned/1.1.1> |
@@ -417,6 +422,7 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `serialize-to-javascript-impl` | 0.1.2 | MIT OR Apache-2.0 | <https://crates.io/crates/serialize-to-javascript-impl/0.1.2> |
 | `servo_arc` | 0.4.3 | MIT OR Apache-2.0 | <https://crates.io/crates/servo_arc/0.4.3> |
 | `sha2` | 0.10.9 | MIT OR Apache-2.0 | <https://crates.io/crates/sha2/0.10.9> |
+| `sha2` | 0.11.0 | MIT OR Apache-2.0 | <https://crates.io/crates/sha2/0.11.0> |
 | `signal-hook-registry` | 1.4.8 | MIT OR Apache-2.0 | <https://crates.io/crates/signal-hook-registry/1.4.8> |
 | `simd_cesu8` | 1.2.0 | Apache-2.0 OR MIT | <https://crates.io/crates/simd_cesu8/1.2.0> |
 | `simd-adler32` | 0.3.9 | MIT | <https://crates.io/crates/simd-adler32/0.3.9> |
@@ -428,6 +434,7 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `softbuffer` | 0.4.8 | MIT OR Apache-2.0 | <https://crates.io/crates/softbuffer/0.4.8> |
 | `soup3` | 0.5.0 | MIT | <https://crates.io/crates/soup3/0.5.0> |
 | `soup3-sys` | 0.5.0 | MIT | <https://crates.io/crates/soup3-sys/0.5.0> |
+| `sqlite-wasm-rs` | 0.5.5 | MIT | <https://crates.io/crates/sqlite-wasm-rs/0.5.5> |
 | `stable_deref_trait` | 1.2.1 | MIT OR Apache-2.0 | <https://crates.io/crates/stable_deref_trait/1.2.1> |
 | `string_cache` | 0.9.0 | MIT OR Apache-2.0 | <https://crates.io/crates/string_cache/0.9.0> |
 | `strsim` | 0.11.1 | MIT | <https://crates.io/crates/strsim/0.11.1> |
@@ -443,13 +450,13 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `tao` | 0.35.3 | Apache-2.0 | <https://crates.io/crates/tao/0.35.3> |
 | `tao-macros` | 0.1.3 | MIT OR Apache-2.0 | <https://crates.io/crates/tao-macros/0.1.3> |
 | `tar` | 0.4.46 | MIT OR Apache-2.0 | <https://crates.io/crates/tar/0.4.46> |
-| `tauri` | 2.11.5 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri/2.11.5> |
+| `tauri` | 2.11.6 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri/2.11.6> |
 | `tauri-codegen` | 2.6.3 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-codegen/2.6.3> |
 | `tauri-macros` | 2.6.3 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-macros/2.6.3> |
-| `tauri-plugin-dialog` | 2.7.1 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-dialog/2.7.1> |
-| `tauri-plugin-fs` | 2.5.1 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-fs/2.5.1> |
+| `tauri-plugin-dialog` | 2.7.3 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-dialog/2.7.3> |
+| `tauri-plugin-fs` | 2.5.2 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-fs/2.5.2> |
 | `tauri-plugin-opener` | 2.5.5 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-opener/2.5.5> |
-| `tauri-plugin-updater` | 2.11.0 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-updater/2.11.0> |
+| `tauri-plugin-updater` | 2.12.0 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-updater/2.12.0> |
 | `tauri-runtime` | 2.11.3 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-runtime/2.11.3> |
 | `tauri-runtime-wry` | 2.11.4 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-runtime-wry/2.11.4> |
 | `tauri-utils` | 2.9.3 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-utils/2.9.3> |
@@ -465,7 +472,7 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `tinystr` | 0.8.3 | Unicode-3.0 | <https://crates.io/crates/tinystr/0.8.3> |
 | `tinyvec` | 1.11.0 | Zlib OR Apache-2.0 OR MIT | <https://crates.io/crates/tinyvec/1.11.0> |
 | `tinyvec_macros` | 0.1.1 | MIT OR Apache-2.0 OR Zlib | <https://crates.io/crates/tinyvec_macros/0.1.1> |
-| `tokio` | 1.52.3 | MIT | <https://crates.io/crates/tokio/1.52.3> |
+| `tokio` | 1.53.1 | MIT | <https://crates.io/crates/tokio/1.53.1> |
 | `tokio-macros` | 2.7.0 | MIT | <https://crates.io/crates/tokio-macros/2.7.0> |
 | `tokio-rustls` | 0.26.4 | MIT OR Apache-2.0 | <https://crates.io/crates/tokio-rustls/0.26.4> |
 | `tokio-util` | 0.7.18 | MIT | <https://crates.io/crates/tokio-util/0.7.18> |
@@ -590,8 +597,6 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `zbus_macros` | 5.19.0 | MIT | <https://crates.io/crates/zbus_macros/5.19.0> |
 | `zbus_names` | 4.3.4 | MIT | <https://crates.io/crates/zbus_names/4.3.4> |
 | `zcheapstr` | 1.1.0 | MIT | <https://crates.io/crates/zcheapstr/1.1.0> |
-| `zerocopy` | 0.8.52 | BSD-2-Clause OR Apache-2.0 OR MIT | <https://crates.io/crates/zerocopy/0.8.52> |
-| `zerocopy-derive` | 0.8.52 | BSD-2-Clause OR Apache-2.0 OR MIT | <https://crates.io/crates/zerocopy-derive/0.8.52> |
 | `zerofrom` | 0.1.8 | Unicode-3.0 | <https://crates.io/crates/zerofrom/0.1.8> |
 | `zerofrom-derive` | 0.1.7 | Unicode-3.0 | <https://crates.io/crates/zerofrom-derive/0.1.7> |
 | `zeroize` | 1.9.0 | Apache-2.0 OR MIT | <https://crates.io/crates/zeroize/1.9.0> |
