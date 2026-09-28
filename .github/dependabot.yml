@@ -21,6 +21,10 @@ updates:
       # the same reason, as in the fleet templates).
       - dependency-name: "typescript"
         versions: [">=6.1.0"]
+      # Node's types follow the runtime in frontend/.nvmrc (24). A newer major
+      # would type-check APIs that the runtime does not have.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       frontend-minor-patch:
         applies-to: version-updates
