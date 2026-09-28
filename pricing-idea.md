@@ -383,7 +383,7 @@ Keep it. **Do not put a price near the download.** Add one line to the footer in
 
 > Free and MIT for everyone, forever — signed builds included. **Using it at work?** A commercial
 > licence adds a warranty, a security contact and support:
-> [codescry.app/commercial](https://codescry.app/commercial). Nothing phones home either way.
+> [codescry.app/commercial](https://www.codescry.app/commercial). Nothing phones home either way.
 
 Three properties worth noting: the free promise is *strengthened* rather than qualified; the ask is
 placed where a company-adjacent reader is, not in the download path; and it is the same sentence as

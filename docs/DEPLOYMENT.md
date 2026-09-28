@@ -304,7 +304,7 @@ Sign-in is HelveticLabs SSO and nothing else — no password, no signup form.
    `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
 3. **Cross-origin cookie.** The site is `codescry.app` and the API is
    `api.codescry.app`, so set `SESSION_COOKIE_DOMAIN=.codescry.app`, keep
-   `SESSION_COOKIE_SECURE=true`, and list `https://codescry.app` in
+   `SESSION_COOKIE_SECURE=true`, and list `https://www.codescry.app` in
    `CORS_ORIGINS` — the console sends `credentials: "include"`, which a wildcard
    origin would reject.
 4. **Build the site with the API URL:** `VITE_API_BASE_URL=https://api.codescry.app`.
@@ -354,7 +354,7 @@ and verifies it against `plugins.updater.pubkey`. The manifest lives in the publ
 mirror, not on the Release — a private repo serves release assets to nobody. There is
 deliberately no GitHub API fallback: against the private repo it could only 404.
 
-Either way the toast links to `https://codescry.app/#get`, the public download section —
+Either way the toast links to `https://www.codescry.app/#get`, the public download section —
 `update::DOWNLOAD_PAGE`, and the only URL `open_release_page` will open.
 
 ### Updater signing keypair

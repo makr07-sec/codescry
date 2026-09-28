@@ -12,7 +12,7 @@
   <a href="https://github.com/makr07-sec/codescry/releases/latest">Download</a> ·
   <a href="docs/USER_GUIDE.md">User guide</a> ·
   <a href="docs/REQUIREMENTS.md">Requirements</a> ·
-  <a href="https://codescry.app">codescry.app</a> ·
+  <a href="https://www.codescry.app">codescry.app</a> ·
   <a href="LICENSE">MIT</a>
 </p>
 
@@ -136,7 +136,7 @@ React + TypeScript on [Tauri 2](https://v2.tauri.app) (Rust), SQLite for results
   model and are responsible for its output.
 - **[Privacy](PRIVACY.md)** — what stays on your device, and the two requests that don't.
 - **[Third-party notices](THIRD_PARTY_NOTICES.md)** — licenses of bundled dependencies.
-- **[Imprint](https://codescry.app/imprint)** — operator details.
+- **[Imprint](https://www.codescry.app/imprint)** — operator details.
 
 Codescry does not bundle a language model. The model you download from
 [Ollama](https://ollama.com) carries its own license and acceptable-use policy — see

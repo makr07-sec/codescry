@@ -1,8 +1,8 @@
-# Codescry — https://codescry.app
+# Codescry — https://www.codescry.app
 # Static marketing landing page. Everything is public; crawl it all.
 User-agent: *
 Allow: /
 # Private admin console — signed-in admins only, nothing to index.
 Disallow: /admin
 
-Sitemap: https://codescry.app/sitemap.xml
+Sitemap: https://www.codescry.app/sitemap.xml
