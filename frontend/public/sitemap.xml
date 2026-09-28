@@ -14,42 +14,42 @@
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://codescry.app/</loc>
+    <loc>https://www.codescry.app/</loc>
     <lastmod>2026-09-03</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
 
   <url>
-    <loc>https://codescry.app/privacy</loc>
+    <loc>https://www.codescry.app/privacy</loc>
     <lastmod>2026-09-04</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
 
   <url>
-    <loc>https://codescry.app/terms</loc>
+    <loc>https://www.codescry.app/terms</loc>
     <lastmod>2026-09-04</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
 
   <url>
-    <loc>https://codescry.app/contact</loc>
+    <loc>https://www.codescry.app/contact</loc>
     <lastmod>2026-09-04</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.4</priority>
   </url>
 
   <url>
-    <loc>https://codescry.app/status</loc>
+    <loc>https://www.codescry.app/status</loc>
     <lastmod>2026-09-04</lastmod>
     <changefreq>daily</changefreq>
     <priority>0.4</priority>
   </url>
 
   <url>
-    <loc>https://codescry.app/imprint</loc>
+    <loc>https://www.codescry.app/imprint</loc>
     <lastmod>2026-09-04</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
@@ -57,7 +57,7 @@
 
   <!-- Legal / FAQ pages — not published yet. Uncomment each one as it ships.
   <url>
-    <loc>https://codescry.app/faq</loc>
+    <loc>https://www.codescry.app/faq</loc>
     <lastmod>2026-09-03</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>

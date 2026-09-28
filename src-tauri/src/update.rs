@@ -30,7 +30,7 @@ pub struct UpdateCheck {
 /// release page would 404 for everyone but the maintainer — the public site's
 /// download section is the only page that resolves for a real user, and the
 /// installers behind it come from the public codescry-downloads repository.
-pub const DOWNLOAD_PAGE: &str = "https://codescry.app/#get";
+pub const DOWNLOAD_PAGE: &str = "https://www.codescry.app/#get";
 
 /// The download page is the only thing `open_release_page` is allowed to open.
 pub fn is_release_url(url: &str) -> bool {
@@ -105,6 +105,6 @@ mod tests {
         assert!(!is_release_url("https://github.com/makr07-sec/codescry/releases/tag/v1"));
         // A prefix match would let an attacker register a lookalike path; the
         // check is deliberately an exact comparison.
-        assert!(!is_release_url("https://codescry.app/#getsomething-else"));
+        assert!(!is_release_url("https://www.codescry.app/#getsomething-else"));
     }
 }

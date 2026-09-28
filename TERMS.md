@@ -158,7 +158,7 @@ them is not endorsement or a claim of support.
 
 These terms may change with new releases. The version that ships with your installed
 release governs your use of it; the current text is published at
-[codescry.app/terms](https://codescry.app/terms) and mirrored by this file. Continuing
+[codescry.app/terms](https://www.codescry.app/terms) and mirrored by this file. Continuing
 to use a new release after an update constitutes acceptance of that release's terms.
 
 ## 8. Interpretation
