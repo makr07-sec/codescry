@@ -1,3 +1,18 @@
+# [1.3.0](https://github.com/makr07-sec/codescry/compare/v1.2.7...v1.3.0) (2026-10-01)
+
+
+### Bug Fixes
+
+* **site:** fit every page on a 320px phone and wrap instead of cutting ([#16](https://github.com/makr07-sec/codescry/issues/16)) ([8c3b12c](https://github.com/makr07-sec/codescry/commit/8c3b12c39722608d9cba402365cb38461616ec17))
+* **ui:** wrap text instead of cutting it off ([#15](https://github.com/makr07-sec/codescry/issues/15)) ([bbbde59](https://github.com/makr07-sec/codescry/commit/bbbde59c351d00174c3f7b3c84ebbeaefae3f51f))
+* **updater:** check for updates in the public downloads repo ([#14](https://github.com/makr07-sec/codescry/issues/14)) ([5860c90](https://github.com/makr07-sec/codescry/commit/5860c90f0ccd0d078d52487dd77a3c5ff7b498a0))
+
+
+### Features
+
+* **site:** page titles as "Page · Codescry", the fleet-wide format ([#18](https://github.com/makr07-sec/codescry/issues/18)) ([aeefccb](https://github.com/makr07-sec/codescry/commit/aeefccbcc51867e3e5942b16cece3f20825f2513))
+* **site:** security headers and a www redirect for codescry.app ([#19](https://github.com/makr07-sec/codescry/issues/19)) ([9bcba34](https://github.com/makr07-sec/codescry/commit/9bcba340d5c956199ef11282c5eb7f52509e7e09))
+
 ## [1.2.7](https://github.com/makr07-sec/codescry/compare/v1.2.6...v1.2.7) (2026-09-22)
 
 
