@@ -340,18 +340,18 @@
               <a href="https://github.com/makr07-sec/codescry-downloads/releases/latest/download/Codescry-macos-universal.dmg" class="dl-btn mono" data-dl-link="macos">↓ DOWNLOAD</a>
             </div>
           </div>
-          <!-- Down only when desktop-release.yml reports signed=true on BOTH the macOS
-               and Windows legs (docs/DEPLOYMENT.md -> "OS code signing"). Until then this
-               is what the OS actually does to the download, said before the click. -->
+          <!-- macOS is signed (Developer ID) and notarized as of v1.3.0; Windows still ships
+               unsigned (docs/DEPLOYMENT.md -> "OS code signing"). Down only once
+               desktop-release.yml reports signed=true on the Windows leg too. Until then this
+               is what Windows actually does to the download, said before the click. -->
           <div class="dl-warn" role="note">
-            <span class="dl-warn-k mono">&#9670; UNSIGNED BUILD</span>
+            <span class="dl-warn-k mono">&#9670; UNSIGNED ON WINDOWS</span>
             <p>
-              These bundles carry no OS code signature yet. Windows SmartScreen flags the
-              <span class="mono">.msi</span> as an unrecognised app, and macOS Gatekeeper refuses the
-              <span class="mono">.dmg</span> until you allow it once under
-              <em>System Settings &rarr; Privacy &amp; Security</em>. Nothing is wrong with the build &mdash;
-              check it against <span class="mono">SHA256SUMS</span> on the release page, which is the
-              integrity proof we do publish today.
+              The Windows <span class="mono">.msi</span> carries no code signature yet, so SmartScreen flags it
+              as an unrecognised app the first time you run it: click <em>More info &rarr; Run anyway</em>.
+              Nothing is wrong with the build &mdash; check it against <span class="mono">SHA256SUMS</span> on the
+              release page. The macOS <span class="mono">.dmg</span> is signed with an Apple Developer ID and
+              notarized by Apple, so it opens without a Gatekeeper warning.
             </p>
           </div>
           <div class="req">

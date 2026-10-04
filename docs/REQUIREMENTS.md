@@ -161,10 +161,17 @@ instead of the whole portfolio.
 
 ### All platforms — install prompts
 
-Release bundles carry the **updater signature** used to verify in-app updates, but they are not
-OS code-signed or notarized. Expect a Gatekeeper prompt on macOS and a SmartScreen warning on
-Windows at first launch. Checksums for every artifact are published with the
-[release](https://github.com/makr07-sec/codescry/releases/latest).
+Release bundles carry the **updater signature** used to verify in-app updates. The OS code
+signature on top of it depends on the platform:
+
+- **macOS** — the `.dmg` is signed with an Apple Developer ID and notarized by Apple, so it
+  opens without a Gatekeeper warning.
+- **Windows** — the `.msi` is not code-signed yet. SmartScreen flags it as an unrecognised app
+  the first time you run it: click **More info → Run anyway**.
+- **Linux** — the bundles are not OS code-signed.
+
+Checksums for every artifact are published as `SHA256SUMS` with the
+[release](https://github.com/makr07-sec/codescry-downloads/releases/latest).
 
 ## The model gate
 
