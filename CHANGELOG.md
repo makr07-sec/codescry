@@ -1,3 +1,10 @@
+## [1.3.1](https://github.com/makr07-sec/codescry/compare/v1.3.0...v1.3.1) (2026-10-04)
+
+
+### Bug Fixes
+
+* **site:** macOS builds are signed and notarized; only Windows is unsigned ([#48](https://github.com/makr07-sec/codescry/issues/48)) ([d84e22a](https://github.com/makr07-sec/codescry/commit/d84e22a0be82556bf52f55a945f9fce6549c0351))
+
 # [1.3.0](https://github.com/makr07-sec/codescry/compare/v1.2.7...v1.3.0) (2026-10-01)
 
 
