@@ -54,9 +54,9 @@ proven. Three things still block a real public release.
 - [ ] **Desktop code-signing certificates** (`docs/DEPLOYMENT.md` → OS code signing). The
       updater's minisign key is already wired and pairing-verified; this is the OS-level
       signature on top of it.
-      - [ ] **macOS — doable now, no Mac needed.** Apple Developer Program covers it; key + CSR
-            are generated at `~/.signing/`. Upload the CSR as a *Developer ID Application*, build
-            the `.p12` with `~/.signing/make-p12.sh`, add the six `APPLE_*` secrets.
+      - [x] **macOS — done 2026-10-01.** Developer ID Application certificate and the six
+            `APPLE_*` secrets are in place; every macOS bundle since v1.3.0 is signed and
+            notarized.
       - [ ] **Windows — blocked on buying a certificate**, and not via the `.pfx` path in the
             workflow: no CA has issued an exportable key since 1 June 2023, so a bought cert means
             rewiring the Windows leg onto `bundle.windows.signCommand`. The Store is closed to
