@@ -11,6 +11,7 @@
     "audit": "node scripts/check-audit.mjs",
     "licenses": "node scripts/gen-third-party-notices.mjs",
     "licenses:check": "node scripts/gen-third-party-notices.mjs --check",
+    "installer-art": "node scripts/render-installer-art.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",

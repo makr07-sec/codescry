@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-102**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-103**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -41,7 +41,7 @@ on every OS you ship; the rest on at least one.
 
 | File | Cases |
 | --- | --- |
-| Installers, `src-tauri/src/update.rs`, `components/WhatsNew.tsx` | TC-001 – TC-009 |
+| Installers (`src-tauri/installer/`), `src-tauri/src/update.rs`, `components/WhatsNew.tsx` | TC-001 – TC-009, TC-102 |
 | `screens/Onboarding.tsx`, `src-tauri/src/detect.rs`, `src-tauri/src/model.rs` | TC-010 – TC-020 |
 | `components/Shell.tsx`, `screens/Dashboard.tsx`, `screens/NotFound.tsx`, `components/ErrorBoundary.tsx` | TC-021 – TC-027 |
 | `components/RunPicker.tsx`, `screens/Run.tsx`, `src-tauri/src/scan.rs` | TC-028 – TC-037 |
@@ -70,6 +70,7 @@ on every OS you ship; the rest on at least one.
 | TC-007 | The same with the network off | "Couldn't reach GitHub — try again later" |
 | TC-008 | The same in offline mode | "Skipped — offline mode is on" |
 | TC-009 | First launch after updating | "What's new in Codescry *version*" with the notes (or "This build shipped without release notes.") and **Got it**; not shown again |
+| TC-102 | Windows installer look (`.msi`, and the NSIS `-setup.exe`) | Welcome and finish pages show the dark Codescry panel with the teal gem on the left; inner pages show the gem tab at the right of the white banner (NSIS: the Codescry badge on the left of the header, and "© Codescry, a HelveticLabs project" above the buttons instead of "Nullsoft Install System"); no stock WiX/NSIS art; all installer text readable at 100 % and 150 % display scale |
 
 ## 2. Onboarding
 
