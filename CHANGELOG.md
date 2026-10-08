@@ -1,3 +1,10 @@
+# [1.4.0](https://github.com/makr07-sec/codescry/compare/v1.3.1...v1.4.0) (2026-10-08)
+
+
+### Features
+
+* **installer:** brand the Windows MSI and NSIS installers ([#50](https://github.com/makr07-sec/codescry/issues/50)) ([2a6c852](https://github.com/makr07-sec/codescry/commit/2a6c85252d7b3c9cda5e2765286d2cc7a9057351))
+
 ## [1.3.1](https://github.com/makr07-sec/codescry/compare/v1.3.0...v1.3.1) (2026-10-04)
 
 
