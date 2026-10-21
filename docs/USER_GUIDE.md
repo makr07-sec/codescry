@@ -206,9 +206,14 @@ recommendation. Then a **model pass** for up to 3 deeper gaps the file listing c
 missing error handling around external calls, no `.env.example`, absent input validation, no
 lockfile, undocumented setup.
 
+For Missing pieces, Feature gaps and Bloat the model also sees a few short **source excerpts**
+(about 6 KB in total). Codescry picks them on your machine with a keyword ranking (BM25 over
+definition-sized chunks, fused with a path/signature ranking) — no embedding model, no extra
+download, nothing leaves the computer. The files an axis read are listed in its result as
+`source_files_read`.
 ### Feature gaps
 
-Pure model pass over the file tree, README and manifest: 2–4 concrete additions that suit what
+Pure model pass over the file tree, README, manifest and a few source excerpts: 2–4 concrete additions that suit what
 the project *is*, each with a rationale and an effort hint (S / M / L) inside the explanation.
 Severity skews to suggested/optional — critical only if the project is unusable without it.
 

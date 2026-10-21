@@ -3,6 +3,7 @@
 //! results persist per completed pair; the UI is fed by streamed events.
 
 use crate::axes::{self, AxisCtx};
+use crate::retrieve::CodeIndex;
 use crate::model::Engine;
 use crate::paths;
 use crate::store;
@@ -298,6 +299,17 @@ async fn run_loop(
         let mut any_failed = false;
         let mut skipped_axes = false;
 
+        // Source index for the model-graded axes; built once per project, off the
+        // async executor, and only when one of those axes is in this run.
+        let code = if axes.iter().any(|a| matches!(a.as_str(), "missing" | "feature" | "bloat")) {
+            let index_dir = dir.clone();
+            tauri::async_runtime::spawn_blocking(move || CodeIndex::build(&index_dir))
+                .await
+                .unwrap_or_else(|_| CodeIndex::empty())
+        } else {
+            CodeIndex::empty()
+        };
+
         for axis in &axes {
             if scan.cancel.load(Ordering::SeqCst) == CANCEL_HARD {
                 outcome = "canceled".into();
@@ -330,6 +342,7 @@ async fn run_loop(
                 offline: settings.offline_mode,
                 http: &http,
                 results_dir: &data_dir,
+                code: &code,
             };
             let app_log = app.clone();
             let scan_log = scan.clone();

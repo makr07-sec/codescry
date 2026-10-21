@@ -11,6 +11,7 @@ mod logs;
 mod model;
 mod paths;
 mod registry;
+mod retrieve;
 mod scan;
 mod store;
 mod types;
