@@ -64,7 +64,7 @@ pub const BLOAT_QUERY: &str = "deprecated legacy unused old obsolete dead code t
 /// project's own source. Dot-directories are skipped separately.
 const SKIP_DIRS: &[&str] = &[
     "node_modules", "target", "dist", "build", "out", "coverage", "vendor", "venv", "__pycache__",
-    "bin", "obj", "site-packages", "bower_components",
+    "obj", "site-packages", "bower_components",
 ];
 
 const SOURCE_EXTS: &[&str] = &[
@@ -249,7 +249,7 @@ const TOP_LEVEL_STARTS: &[&str] = &[
 /// Statements inside a function body essentially never start with these.
 const NESTED_STARTS: &[&str] = &[
     "fn ", "pub fn ", "pub(crate) fn ", "async fn ", "pub async fn ", "public ", "private ", "protected ",
-    "internal ", "override ", "static ", "fun ", "func ", "function ", "async function ",
+    "internal ", "override ", "static ", "fun ", "func ", "function ", "async ",
 ];
 const INDENT_STARTS: &[&str] = &["def ", "async def ", "class ", "func ", "static func "];
 /// Lines that belong to the definition below them: doc comments, attributes,
@@ -577,7 +577,8 @@ impl CodeIndex {
             {
                 continue;
             }
-            let room = (EXCERPT_BUDGET_CHARS - used).min(MAX_EXCERPT_CHARS);
+            // Three bytes stay free for the "…" marker cap_excerpt may append.
+            let room = (EXCERPT_BUDGET_CHARS - used).min(MAX_EXCERPT_CHARS).saturating_sub(3);
             let Some(ex) = cap_excerpt(c, room) else {
                 continue;
             };
@@ -620,7 +621,11 @@ fn cap_excerpt(c: &Chunk, room: usize) -> Option<Excerpt> {
             }
             break;
         }
-        text.push_str(line);
+        if looks_like_credential(line) {
+            text.push_str("[line withheld: looks like a credential]");
+        } else {
+            text.push_str(line);
+        }
         text.push('\n');
         end_line += 1;
     }
@@ -629,6 +634,34 @@ fn cap_excerpt(c: &Chunk, room: usize) -> Option<Excerpt> {
         return None;
     }
     Some(Excerpt { path: c.path.clone(), start_line: c.start_line, end_line, text })
+}
+
+const SECRET_WORDS: &[&str] =
+    &["password", "passwd", "secret", "token", "api_key", "apikey", "private_key", "credential", "auth_key"];
+const SECRET_PREFIXES: &[&str] = &["sk_live_", "sk_test_", "ghp_", "gho_", "github_pat_", "AKIA", "xoxb-", "-----BEGIN"];
+
+/// True when a line looks like it carries a literal credential: a secret-ish
+/// name assigned a long quoted value, or a well-known key prefix. Such lines
+/// are replaced in excerpts so a hard-coded key never reaches the prompt (and
+/// from there a stored finding or an export).
+fn looks_like_credential(line: &str) -> bool {
+    if SECRET_PREFIXES.iter().any(|p| line.contains(p)) {
+        return true;
+    }
+    let lower = line.to_ascii_lowercase();
+    if !SECRET_WORDS.iter().any(|w| lower.contains(w)) {
+        return false;
+    }
+    let Some(pos) = line.find([':', '=']) else {
+        return false;
+    };
+    let value = line[pos + 1..].trim().trim_start_matches(['=', '>']).trim();
+    let quoted = value.starts_with(['"', '\'', '`']);
+    let literal = value.trim_matches(|c| matches!(c, '"' | '\'' | '`' | ',' | ';'));
+    // A literal, not an expression: no call, no interpolation, no whitespace.
+    quoted
+        && literal.chars().count() >= 8
+        && !literal.contains(|c: char| c.is_whitespace() || matches!(c, '(' | ')' | '$' | '{' | '}'))
 }
 
 /// The prompt section for a set of excerpts.
@@ -740,6 +773,36 @@ mod tests {
             assert!(ex.iter().filter(|e| e.path == f).count() <= MAX_EXCERPTS_PER_FILE);
         }
         assert!(ex.iter().all(|e| e.text.len() <= MAX_EXCERPT_CHARS + 4));
+    }
+
+    #[test]
+    fn credential_lines_never_reach_an_excerpt() {
+        for bad in [
+            "const apiKey = \"abcd1234efgh5678\";",
+            "  password: \"hunter2hunter2\"",
+            "STRIPE = 'sk_live_abcdefghijkl'",
+            "-----BEGIN RSA PRIVATE KEY-----",
+        ] {
+            assert!(looks_like_credential(bad), "{bad}");
+        }
+        for ok in [
+            "const hash = await bcrypt.hash(password, 12);",
+            "password: string;",
+            "const token = req.headers.authorization;",
+            "if (!password) throw new Error('missing');",
+        ] {
+            assert!(!looks_like_credential(ok), "{ok}");
+        }
+        let c = Chunk {
+            path: "deploy.sh".into(),
+            start_line: 1,
+            end_line: 60,
+            text: "export DB_PASSWORD=\"s3cr3t-value-123\"\n".repeat(20) + &"echo done\n".repeat(40),
+            signatures: vec![],
+        };
+        let ex = cap_excerpt(&c, 1500).expect("excerpt");
+        assert!(!ex.text.contains("s3cr3t"));
+        assert!(ex.text.contains("withheld"));
     }
 
     #[test]

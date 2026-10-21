@@ -305,7 +305,10 @@ async fn run_loop(
             let index_dir = dir.clone();
             tauri::async_runtime::spawn_blocking(move || CodeIndex::build(&index_dir))
                 .await
-                .unwrap_or_else(|_| CodeIndex::empty())
+                .unwrap_or_else(|_| {
+                    push_log(&app, &scan, format!("! source index failed for {}; continuing without excerpts", project.name));
+                    CodeIndex::empty()
+                })
         } else {
             CodeIndex::empty()
         };

@@ -211,6 +211,7 @@ For Missing pieces, Feature gaps and Bloat the model also sees a few short **sou
 definition-sized chunks, fused with a path/signature ranking) — no embedding model, no extra
 download, nothing leaves the computer. The files an axis read are listed in its result as
 `source_files_read`.
+
 ### Feature gaps
 
 Pure model pass over the file tree, README, manifest and a few source excerpts: 2–4 concrete additions that suit what
