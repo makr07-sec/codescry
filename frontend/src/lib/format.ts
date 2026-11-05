@@ -1,3 +1,5 @@
+import type { RunStatus } from "./types";
+
 export function relativeTime(epoch: number | null | undefined): string {
   if (!epoch) return "never";
   const secs = Math.floor(Date.now() / 1000) - epoch;
@@ -15,11 +17,29 @@ export function bytes(n: number | null | undefined): string {
   return `${Math.max(1, Math.round(n / 1e3))} KB`;
 }
 
-export function elapsed(startEpoch: number): string {
-  const secs = Math.max(0, Math.floor(Date.now() / 1000) - startEpoch);
-  const m = Math.floor(secs / 60);
-  const s = secs % 60;
+/** Seconds a run has actually been working: wall time since it started, minus
+ *  every pause, so the clock stands still while paused and resumes without the
+ *  gap. A finished run stays at the time it ended. */
+export function runSeconds(
+  run: Pick<RunStatus, "started_at" | "paused_secs" | "paused_since" | "ended_at">,
+  nowSecs: number = Math.floor(Date.now() / 1000),
+): number {
+  const end = run.ended_at ?? run.paused_since ?? nowSecs;
+  return Math.max(0, end - run.started_at - run.paused_secs);
+}
+
+export function clock(secs: number): string {
+  const total = Math.max(0, Math.floor(secs));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+export function elapsed(
+  run: Pick<RunStatus, "started_at" | "paused_secs" | "paused_since" | "ended_at">,
+  nowSecs?: number,
+): string {
+  return clock(runSeconds(run, nowSecs));
 }
 
 // 0–49 At risk · 50–79 Fair · 80–100 Healthy (spec §7)

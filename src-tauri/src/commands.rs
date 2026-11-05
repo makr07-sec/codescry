@@ -296,10 +296,14 @@ pub async fn start_run(
 }
 
 #[tauri::command]
-pub async fn pause_run(state: State<'_, AppState>, paused: bool) -> Cmd<RunStatus> {
-    state.scan.paused.store(paused, Ordering::SeqCst);
-    let mut st = state.scan.status.lock().expect("status lock");
-    st.paused = paused;
+pub async fn pause_run(app: AppHandle, state: State<'_, AppState>, paused: bool) -> Cmd<RunStatus> {
+    // Nothing to pause outside a run; a stray flag would also pause the next one.
+    if state.scan.active.load(Ordering::SeqCst) {
+        state.scan.set_paused(paused);
+        // Push the new state now: the loop would only report it at its next step.
+        scan::emit_status(&app, &state.scan);
+    }
+    let st = state.scan.status.lock().expect("status lock");
     Ok(st.clone())
 }
 
@@ -307,16 +311,16 @@ pub async fn pause_run(state: State<'_, AppState>, paused: bool) -> Cmd<RunStatu
 pub async fn cancel_run(state: State<'_, AppState>, mode: String) -> Cmd<()> {
     let level = if mode == "hard" { CANCEL_HARD } else { CANCEL_SOFT };
     state.scan.cancel.store(level, Ordering::SeqCst);
-    state.scan.paused.store(false, Ordering::SeqCst);
-    if level == CANCEL_HARD {
-        state.scan.cancel_notify.notify_waiters();
-    }
+    // A paused run could never act on a cancel otherwise.
+    state.scan.set_paused(false);
     Ok(())
 }
 
 #[tauri::command]
 pub async fn skip_axes(state: State<'_, AppState>, project_id: i64) -> Cmd<()> {
     state.scan.skip_axes_for.store(project_id, Ordering::SeqCst);
+    // Wake the run loop: an axis in flight is dropped right away.
+    state.scan.interrupt.notify_waiters();
     Ok(())
 }
 
@@ -328,6 +332,7 @@ pub async fn skip_project(state: State<'_, AppState>, project_id: i64) -> Cmd<()
         .lock()
         .expect("skip lock")
         .insert(project_id);
+    state.scan.interrupt.notify_waiters();
     Ok(())
 }
 

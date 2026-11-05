@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-103**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-105**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -44,7 +44,7 @@ on every OS you ship; the rest on at least one.
 | Installers (`src-tauri/installer/`), `src-tauri/src/update.rs`, `components/WhatsNew.tsx` | TC-001 – TC-009, TC-102 |
 | `screens/Onboarding.tsx`, `src-tauri/src/detect.rs`, `src-tauri/src/model.rs` | TC-010 – TC-020 |
 | `components/Shell.tsx`, `screens/Dashboard.tsx`, `screens/NotFound.tsx`, `components/ErrorBoundary.tsx` | TC-021 – TC-027 |
-| `components/RunPicker.tsx`, `screens/Run.tsx`, `src-tauri/src/scan.rs` | TC-028 – TC-037 |
+| `components/RunPicker.tsx`, `screens/Run.tsx`, `src-tauri/src/scan.rs` | TC-028 – TC-037, TC-103 |
 | `screens/Projects.tsx` | TC-038 – TC-043 |
 | `screens/Report.tsx`, `src-tauri/src/axes.rs`, `src-tauri/src/registry.rs` | TC-044 – TC-055 |
 | `screens/Report.tsx` (resolve, snooze, export), `src-tauri/src/export.rs` | TC-056 – TC-061 |
@@ -53,7 +53,7 @@ on every OS you ship; the rest on at least one.
 | `screens/AboutMe.tsx`, `screens/Ideas.tsx`, `src-tauri/src/ideas.rs` | TC-071 – TC-080 |
 | `screens/Settings.tsx`, `src-tauri/src/store.rs`, `src-tauri/src/logs.rs`, `src-tauri/src/paths.rs` | TC-081 – TC-094 |
 | Privacy and network | TC-095 – TC-098 |
-| Accessibility and layout | TC-099 – TC-101 |
+| Accessibility and layout | TC-099 – TC-101, TC-103 – TC-104 |
 
 ---
 
@@ -108,9 +108,9 @@ on every OS you ship; the rest on at least one.
 | TC-029 | Scope One project (search the list) × one axis | Only that pair runs |
 | TC-030 | Outdated-tech in the picker | Marked "network · opt-in" |
 | TC-031 | A search with no match in the picker | "No matching projects." |
-| TC-032 | **Pause** / **Resume** | Stops between units, keeps what is done; resumes |
+| TC-032 | **Pause** / **Resume** during a long axis | The button shows "Pausing…" and, within a moment, "Resume"; the "paused" chip appears and the focus card reads "Paused — *axis* restarts when you resume". The model stops working at once (Ollama's CPU/GPU load drops), finished results are kept, and after **Resume** the interrupted axis starts over |
 | TC-033 | **Cancel** → **Stop after current project** / **Stop now** | Ends as chosen; finished results kept |
-| TC-034 | **Skip remaining axes on this project** / **Skip project** | That project is marked skipped; the run goes on |
+| TC-034 | **Skip remaining axes on this project** / **Skip project** during a long axis | The clicked link reads "Skipping…" and both are dimmed; the axis in flight is dropped within about a second (no waiting for the model), the run moves to the next project. Skip project marks the project "skipped" in the queue (finished axes are kept) and "Project *n* of *m*" advances; Skip remaining axes keeps the project as done with partial results |
 | TC-035 | A large project | "still working" instead of looking stuck |
 | TC-036 | Run finishes | "Scan complete · *N* done" with a link to the portfolio |
 | TC-037 | A project whose folder was deleted since the last scan | That project fails or is skipped with a reason; the others finish |
@@ -160,7 +160,7 @@ on every OS you ship; the rest on at least one.
 | --- | --- | --- |
 | TC-062 | Portfolio | Analyzed count, average health, total criticals, most common issue |
 | TC-063 | Heatmap (project × axis) | Coloured by worst open severity; sort Worst-first, By name, By score |
-| TC-064 | Click an axis column | The priority list filters to that axis; "— clear axis filter" resets |
+| TC-064 | Click an axis column in the heatmap header (with enough projects that the priority list is below the fold) | The page scrolls to the priority list, which now shows only that axis ("*n* open", "Nothing open on …" when empty); the column header is underlined, the other columns fade and the hint reads "list below shows … only". "— clear axis filter" or a second click on the column resets |
 | TC-065 | Priority list | Ranked across projects; repeated issues tagged "in *N* projects"; **Fix ▸** opens the finding; "Mark resolved: …" resolves it |
 | TC-066 | **Export action list** | `codescry-priorities.md` or `.json` |
 
@@ -223,6 +223,8 @@ on every OS you ship; the rest on at least one.
 | TC-099 | Keyboard only through onboarding, a run and a report | Every control reachable with a visible focus ring |
 | TC-100 | Severity colours | Also carried by text or icon, not by colour alone |
 | TC-101 | Smallest window size | Nothing cut off; panels scroll |
+| TC-103 | Run screen clock: start a scan, **Pause**, wait a minute, **Resume** | "elapsed" stands still while paused and carries on from the same value after Resume; no "~*n* min left" is shown while paused and the estimate afterwards ignores the pause; on the finished run the elapsed time no longer grows |
+| TC-104 | One scrollbar: open Dashboard, Projects, Portfolio Report (with 10+ projects) and Live Scan at the default size and at the smallest window | Exactly one vertical scrollbar, inside the page area; scrolling to the end never reveals an empty dark area under the app |
 
 ---
 

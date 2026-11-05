@@ -291,7 +291,15 @@ export interface RunStatus {
   total_projects: number;
   done_projects: number;
   failed_projects: number;
+  /** Projects the user skipped; counted as handled, not as done. */
+  skipped_projects: number;
   started_at: number;
+  /** Seconds spent paused (closed pauses only); the clock subtracts them. */
+  paused_secs: number;
+  /** When the open pause began; null while running. */
+  paused_since: number | null;
+  /** When the run ended; freezes the clock on the finished screen. */
+  ended_at: number | null;
   current_project_id: number | null;
   current_project_name: number | string | null;
   current_axis: Axis | null;
