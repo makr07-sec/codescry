@@ -1,6 +1,6 @@
 # Deployment — codescry
 
-Project-specific reference. Fleet ground truth: [`00_infra/DEPLOYMENT.md`](../../00_infra/DEPLOYMENT.md).
+Project-specific reference. Fleet ground truth: [`fleet-infra/DEPLOYMENT.md`](../../fleet-infra/DEPLOYMENT.md).
 
 This app ships to **app stores + a desktop release page**, not (primarily) to the VPS. The
 **optional** backend, if used, deploys exactly like web-template (GHCR + compose + `/health`).
