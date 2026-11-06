@@ -325,7 +325,17 @@ pub struct RunStatus {
     pub total_projects: i64,
     pub done_projects: i64,
     pub failed_projects: i64,
+    /// Projects the user skipped (queued or in flight). They count as handled
+    /// for the "Project N of M" position but not as done.
+    pub skipped_projects: i64,
     pub started_at: i64,
+    /// Seconds spent paused so far in this run, closed pauses only. The elapsed
+    /// timer and the ETA subtract it.
+    pub paused_secs: i64,
+    /// When the pause that is still open began; `None` while running.
+    pub paused_since: Option<i64>,
+    /// When the run ended; freezes the elapsed timer on the finished screen.
+    pub ended_at: Option<i64>,
     pub current_project_id: Option<i64>,
     pub current_project_name: Option<String>,
     pub current_axis: Option<String>,

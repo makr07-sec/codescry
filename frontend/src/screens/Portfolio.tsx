@@ -1,7 +1,7 @@
 // Portfolio / Batch Report (spec §5.5, design §08): summary band, project ×
 // axis heatmap, ranked cross-project priority list.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EmptyState, SEV_GLYPH, SeverityBadge } from "../components/ui";
 import { en } from "../i18n/en";
@@ -59,6 +59,7 @@ export function Portfolio() {
   const [axisFilter, setAxisFilter] = useState<Axis | null>(null);
   const [sortMode, setSortMode] = useState<"worst" | "name" | "score">("worst");
   const [checked, setChecked] = useState<number[]>([]);
+  const priorityRef = useRef<HTMLDivElement>(null);
 
   const load = useCallback(() => {
     ipc.getPortfolio().then(setData).catch(() => setData(null));
@@ -92,6 +93,18 @@ export function Portfolio() {
   const columnTotals = AXES.map((axis) =>
     data.heatmap.reduce((acc, r) => acc + (r.cells.find((c) => c.axis === axis)?.count ?? 0), 0),
   );
+
+  // The priority list sits below the heatmap, often off screen, so a column
+  // click used to change nothing the person could see. Selecting a column
+  // brings the filtered list into view; clicking it again clears the filter.
+  const pickAxis = (axis: Axis) => {
+    const next = axisFilter === axis ? null : axis;
+    setAxisFilter(next);
+    if (next) {
+      const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      priorityRef.current?.scrollIntoView({ block: "start", behavior: calm ? "auto" : "smooth" });
+    }
+  };
 
   const resolveItem = async (item: PriorityItem) => {
     try {
@@ -159,7 +172,7 @@ export function Portfolio() {
             <option value="name">By name</option>
             <option value="score">By score</option>
           </select>
-          {" · "}{t.heatmapHint}
+          {" · "}{axisFilter ? t.filteredHint(AXIS_LABELS[axisFilter]) : t.heatmapHint}
         </span>
       </div>
       <div className="card" style={{ padding: 16, overflowX: "auto" }}>
@@ -169,8 +182,13 @@ export function Portfolio() {
             <button
               key={axis}
               className="hcol"
-              style={{ background: "none", border: "none", cursor: "pointer", color: axisFilter === axis ? "var(--accent)" : undefined }}
-              onClick={() => setAxisFilter((prev) => (prev === axis ? null : axis))}
+              style={{
+                background: "none", border: "none", cursor: "pointer",
+                color: axisFilter === axis ? "var(--accent)" : undefined,
+                fontWeight: axisFilter === axis ? 700 : undefined,
+                borderBottom: axisFilter === axis ? "2px solid var(--accent)" : "2px solid transparent",
+              }}
+              onClick={() => pickAxis(axis)}
               aria-pressed={axisFilter === axis}
               aria-label={`Filter priority list to ${AXIS_LABELS[axis]}`}
             >
@@ -190,7 +208,7 @@ export function Portfolio() {
                   <button
                     key={cell.axis}
                     className={className}
-                    style={style}
+                    style={{ ...style, opacity: axisFilter && axisFilter !== cell.axis ? 0.4 : undefined }}
                     aria-label={cellLabel(AXIS_LABELS[cell.axis], row.project_name, cell.state, cell.count)}
                     onClick={() => navigate(`/projects/${row.project_id}?axis=${cell.axis}`)}
                   >
@@ -230,13 +248,16 @@ export function Portfolio() {
         </div>
       </div>
 
-      <div className="lab" style={{ margin: "22px 0 12px" }}>
+      <div className="lab" ref={priorityRef} style={{ margin: "22px 0 12px", scrollMarginTop: 8 }}>
         {t.priority}
         {axisFilter && (
-          <button className="chip" style={{ marginLeft: 8 }} onClick={() => setAxisFilter(null)}>
-            {AXIS_LABELS[axisFilter]} <span aria-hidden>✕</span>
-            <span className="sr-only">— clear axis filter</span>
-          </button>
+          <>
+            <button className="chip" style={{ marginLeft: 8 }} onClick={() => setAxisFilter(null)}>
+              {AXIS_LABELS[axisFilter]} <span aria-hidden>✕</span>
+              <span className="sr-only">— clear axis filter</span>
+            </button>
+            <span role="status" style={{ marginLeft: 8 }}>{t.filteredCount(priority.length)}</span>
+          </>
         )}
       </div>
       <div className="card" style={{ overflow: "hidden" }}>
