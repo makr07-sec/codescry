@@ -49,6 +49,8 @@ export function Shell() {
 
   const modelReady = model?.state === "ready";
   const runActive = run?.active === true;
+  // Skipped projects are as finished as done ones for the position in the queue.
+  const handled = (run?.done_projects ?? 0) + (run?.skipped_projects ?? 0);
 
   return (
     <div className="app">
@@ -140,7 +142,7 @@ export function Shell() {
             onClick={() => navigate("/run")}
             aria-label={
               runActive
-                ? `Scan in progress: ${run?.done_projects ?? 0} of ${run?.total_projects ?? 0} projects done. Open live scan.`
+                ? `Scan in progress: ${handled} of ${run?.total_projects ?? 0} projects processed. Open live scan.`
                 : "No scan running. Open live scan."
             }
           >
@@ -153,7 +155,7 @@ export function Shell() {
               aria-hidden
             />
             {runActive
-              ? `${run?.done_projects ?? 0}/${run?.total_projects ?? 0} · ${run?.current_project_name ?? "scanning"}`
+              ? `${handled}/${run?.total_projects ?? 0} · ${run?.current_project_name ?? "scanning"}${run?.paused ? ` · ${en.run.paused}` : ""}`
               : "Idle"}
           </button>
         </div>

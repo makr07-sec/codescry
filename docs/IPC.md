@@ -80,17 +80,29 @@ and [Settings.tsx:40](frontend/src/screens/Settings.tsx#L40).
 | Command | TS caller | Args | Returns | Events |
 | --- | --- | --- | --- | --- |
 | `start_run` | `ipc.startRun(projectIds, axes)` | `projectIds: number[]` (empty = all), `axes: string[]` (empty = all enabled) | `void` | **`run:status`** (`RunStatus`), **`run:log`** (`string`), **`run:finished`** (`string` — `"complete"` or `"canceled"`) |
-| `pause_run` | `ipc.pauseRun(paused)` | `paused: boolean` | `RunStatus` | — |
+| `pause_run` | `ipc.pauseRun(paused)` | `paused: boolean` | `RunStatus` (the state after the change); rejects with "no scan is running" outside a run | **`run:status`**, emitted at once |
 | `cancel_run` | `ipc.cancelRun(mode)` | `mode: "soft" \| "hard"` | `void` | — (the run loop emits the terminal `run:status` / `run:finished`) |
 | `skip_axes` | `ipc.skipAxes(projectId)` | `projectId: number` | `void` | — |
 | `skip_project` | `ipc.skipProject(projectId)` | `projectId: number` | `void` | — |
 | `get_run_status` | `ipc.getRunStatus()` | — | `RunStatus` (with live `active` flag) | — |
 
 The queue-control commands (`pause_run`, `cancel_run`, `skip_axes`,
-`skip_project`) only set atomics/flags on `ScanState`; the scan loop in
-`src-tauri/src/scan.rs` observes them and emits the resulting status. A cancel is
-therefore acknowledged by a later `run:status`, not by the command's return value.
-`"hard"` additionally wakes in-flight waiters via `cancel_notify`.
+`skip_project`) only set atomics/flags on `ScanState` and wake the scan loop
+through `ScanState::interrupt`; the loop in `src-tauri/src/scan.rs` reacts and
+emits the resulting status. A cancel, skip or resume is therefore acknowledged by
+a later `run:status`, not by the command's return value (`pause_run` also emits
+one itself).
+
+The loop reacts *during* a model call, not only between axes: a pause, a skip or a
+hard cancel drops the axis in flight (which closes its HTTP request, so the engine
+stops generating) within about 200 ms. A paused axis restarts from the beginning
+after Resume; a skipped one is not recorded.
+
+`RunStatus` carries the run's clock: `started_at`, `paused_secs` (closed pauses),
+`paused_since` (the open pause) and `ended_at`. The elapsed time is
+`(ended_at ?? paused_since ?? now) - started_at - paused_secs`
+(`runSeconds` in `frontend/src/lib/format.ts`). `skipped_projects` counts
+projects the user skipped; they advance the queue position like finished ones.
 
 `run:log` is emitted by [scan.rs:69](src-tauri/src/scan.rs#L69) but nothing in
 the frontend subscribes to it today — the run screen reads `log_tail` off
