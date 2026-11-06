@@ -30,9 +30,10 @@ use std::path::{Path, PathBuf};
 const MAX_FILES: usize = 400;
 const MAX_FILE_BYTES: u64 = 200_000;
 const MAX_TOTAL_BYTES: usize = 8_000_000;
-/// Directory entries one walk may look at, matching or not, so a folder of half
-/// a million data files cannot stall the scan either.
-const MAX_ENTRIES: usize = 50_000;
+/// Safety stop for absurd trees. Far above any real project, because the walk is
+/// alphabetical and a lower limit could end it inside `assets/` before `src/`. Plain
+/// files that don't match cost only a name check.
+const MAX_ENTRIES: usize = 1_000_000;
 const MAX_DEPTH: u32 = 8;
 /// Average line length above which a file is treated as minified/generated.
 const MAX_AVG_LINE_LEN: usize = 300;
@@ -64,11 +65,11 @@ pub const FEATURE_QUERY: &str = "main entry point start server listen app router
 pub const BLOAT_QUERY: &str = "deprecated legacy unused old obsolete dead code todo fixme hack workaround \
     remove copied duplicate copy backup tmp temp";
 
-/// Directories that hold dependencies, build output or caches — never the
-/// project's own source. Dot-directories are skipped separately.
+/// Directories that hold dependencies, build output, caches or credentials — never
+/// source worth showing. Dot-directories are skipped separately.
 const SKIP_DIRS: &[&str] = &[
     "node_modules", "target", "dist", "build", "out", "coverage", "vendor", "venv", "__pycache__",
-    "obj", "site-packages", "bower_components",
+    "obj", "site-packages", "bower_components", "secrets", "credentials",
 ];
 
 const SOURCE_EXTS: &[&str] = &[
@@ -82,8 +83,11 @@ const SOURCE_EXTS: &[&str] = &[
 const SKIP_FILES: &[&str] = &["pnpm-lock.yaml", "package-lock.yaml"];
 
 /// Names that say the file holds credentials. This walk does not read `.gitignore`,
-/// which is where such files usually are listed.
-const SENSITIVE_NAME_PARTS: &[&str] = &["secret", "credential", "password", "passwd", "local_settings"];
+/// which is where such files usually are listed. In code files only the exact stems
+/// count: `ForgotPassword.tsx` is application code the model should see.
+const SENSITIVE_STEMS: &[&str] = &["secret", "secrets", "credential", "credentials", "passwords", "local_settings"];
+const SENSITIVE_NAME_PARTS: &[&str] = &["secret", "credential", "password", "passwd"];
+const CONFIG_EXTS: &[&str] = &["yaml", "yml", "toml"];
 /// Parts of a `.sql` name that mean a data dump rather than a schema.
 const DUMP_NAME_PARTS: &[&str] = &["dump", "backup"];
 
@@ -241,16 +245,19 @@ fn is_source_name(name: &str) -> bool {
     if SKIP_FILES.contains(&lower.as_str()) || lower.contains(".min.") || lower.ends_with(".bundle.js") {
         return false;
     }
-    if SENSITIVE_NAME_PARTS.iter().any(|part| lower.contains(part)) {
+    let name = Path::new(&lower);
+    let stem = name.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+    let ext = name.extension().and_then(|e| e.to_str()).unwrap_or("");
+    if SENSITIVE_STEMS.contains(&stem) {
         return false;
     }
-    if lower.ends_with(".sql") && DUMP_NAME_PARTS.iter().any(|part| lower.contains(part)) {
+    if CONFIG_EXTS.contains(&ext) && SENSITIVE_NAME_PARTS.iter().any(|part| stem.contains(part)) {
         return false;
     }
-    Path::new(&lower)
-        .extension()
-        .and_then(|e| e.to_str())
-        .is_some_and(|ext| SOURCE_EXTS.contains(&ext))
+    if ext == "sql" && DUMP_NAME_PARTS.iter().any(|part| stem.contains(part)) {
+        return false;
+    }
+    SOURCE_EXTS.contains(&ext)
 }
 
 // ---------- chunking ----------
@@ -722,8 +729,8 @@ fn names_a_secret(line: &str) -> bool {
 
 const WITHHELD: &str = "[line withheld: looks like a credential]";
 const SECRET_WORDS: &[&str] = &[
-    "password", "passwd", "passphrase", "passcode", "passkey", "pwd", "dbpass", "secret", "token", "api_key",
-    "api-key", "apikey",
+    "password", "passwort", "passwd", "passphrase", "passcode", "passkey", "pwd", "dbpass", "smtppass", "adminpass",
+    "userpass", "secret", "token", "api_key", "api-key", "apikey",
     "private_key", "privatekey", "access_key", "accesskey", "signing_key", "signingkey", "encryption_key",
     "encryptionkey", "credential", "auth_key", "authkey", "authorization",
 ];
@@ -773,13 +780,19 @@ fn secret_name_end(lower: &str) -> Option<usize> {
     [word, bare.map(|i| i + 4)].into_iter().flatten().min()
 }
 
-/// `Authorization: Bearer abc...` as one string, or `curl -u user:password`.
+/// `Authorization: Bearer abc...` as one string, `curl -u user:password`, or a flag
+/// with its value as the next word.
 fn has_auth_value(line: &str) -> bool {
     let words: Vec<&str> =
         line.split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '`')).filter(|w| !w.is_empty()).collect();
     words.windows(2).any(|pair| match pair[0].to_ascii_lowercase().as_str() {
         "bearer" | "basic" => looks_generated(pair[1]),
-        "-u" => pair[1].split_once(':').is_some_and(|(_, password)| is_literal_value(password, MIN_ASSIGNED_VALUE)),
+        "-u" | "--user" => {
+            pair[1].split_once(':').is_some_and(|(_, password)| is_literal_value(password, MIN_ASSIGNED_VALUE))
+        }
+        "--password" | "--token" | "--api-key" => {
+            !pair[1].starts_with('-') && is_literal_value(pair[1], MIN_ASSIGNED_VALUE)
+        }
         _ => false,
     })
 }
@@ -823,13 +836,15 @@ fn is_literal_value(literal: &str, min_chars: usize) -> bool {
         && !SECRET_WORDS.iter().any(|word| literal.eq_ignore_ascii_case(word))
 }
 
-/// `$NAME`, `${X}`, `$(cmd)`, `{{ x }}` or `<%= x %>`. A `$` alone proves nothing:
-/// generated passwords and bcrypt hashes are full of them.
+/// `$NAME`, `$db_password`, `$env:KEY`, `${X}`, `$(cmd)`, `{{ x }}` or `<%= x %>`.
+/// A `$` alone proves nothing: generated passwords and bcrypt hashes are full of
+/// them, so a mixed-case name with a digit counts as a value.
 fn is_reference(literal: &str) -> bool {
-    let env_name = literal
-        .strip_prefix('$')
-        .is_some_and(|name| !name.is_empty() && name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'));
-    env_name || ["${", "$(", "{{", "<%"].iter().any(|reference| literal.contains(reference))
+    let variable = literal.strip_prefix("$env:").or(literal.strip_prefix('$')).is_some_and(|name| {
+        let identifier = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+        identifier && (!name.contains(|c: char| c.is_ascii_digit()) || name == name.to_ascii_uppercase())
+    });
+    variable || ["${", "$(", "{{", "<%"].iter().any(|reference| literal.contains(reference))
 }
 
 /// Does the text after a separator start with a literal, rather than an
@@ -842,11 +857,13 @@ fn is_secret_value(value: &str, config_file: bool) -> bool {
     }
     let word = value.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ')' | '}' | ']')).next();
     let word = word.unwrap_or("");
-    if !config_file && !word.contains(|c: char| c.is_ascii_digit()) {
-        return false;
+    if config_file {
+        return is_literal_value(word, MIN_ASSIGNED_VALUE);
     }
-    // Unquoted, any of these means an expression or a reference.
-    word.chars().count() >= 8 && !word.contains(['(', ')', '$', '{', '}', '[', ']', '<', '>', '&'])
+    // In code, any of these means an expression or a reference.
+    word.contains(|c: char| c.is_ascii_digit())
+        && word.chars().count() >= MIN_LOOSE_VALUE
+        && !word.contains(['(', ')', '$', '{', '}', '[', ']', '<', '>', '&'])
 }
 
 /// A JWT anywhere on the line, also right after `KEY=` or `?token=`. The boundary
@@ -1062,6 +1079,12 @@ mod tests {
             "DB_PASS2 = \"abcd1234efgh\"",
             "wifi_passkey: \"abcd1234efgh\"",
             "user_passcode = \"abcd1234\"",
+            "DB_PASSWORT = \"abcd1234efgh\"",
+            "const smtpPass = \"abcd1234efgh\";",
+            // Long flags.
+            "curl --user admin:abcd1234efgh https://x.test",
+            "docker login --password abcd1234efgh",
+            "tool --token abcd1234efgh",
         ] {
             assert!(looks_like_credential(bad, false), "{bad}");
         }
@@ -1097,11 +1120,19 @@ mod tests {
             "// Bearer authentication is required here",
             "docker run -u 1000:1000 app",
             "git clone ssh://git@github.com/a/b.git",
+            "tool --password --verbose",
+            "tool --token \"$DEPLOY_TOKEN\"",
+            // Lowercase shell variables and PowerShell.
+            "PGPASSWORD=\"$db_password\"",
+            "password = \"$env:DB_PASSWORD\"",
         ] {
             assert!(!looks_like_credential(ok, false), "{ok}");
         }
         // An unquoted word counts as a value in config files, not in code.
         assert!(looks_like_credential("POSTGRES_PASSWORD: correcthorsebattery", true));
+        assert!(looks_like_credential("POSTGRES_PASSWORD: hunter2", true));
+        assert!(looks_like_credential("DB_PASSWORD=Fake$Pass9word12", true));
+        assert!(!looks_like_credential("password: ${DB_PASSWORD}", true));
         assert!(!looks_like_credential("password: PasswordValue,", false));
         let c = Chunk {
             path: "deploy.sh".into(),
@@ -1163,10 +1194,13 @@ mod tests {
 
     #[test]
     fn files_named_like_credentials_or_dumps_stay_out() {
-        for name in ["secrets.yml", "credentials.yaml", "local_settings.py", "dump.sql", "db_backup.sql"] {
+        for name in ["secrets.yml", "credentials.yaml", "secrets.py", "local_settings.py", "db-passwords.toml"] {
             assert!(!is_source_name(name), "{name}");
         }
-        for name in ["main.rs", "schema.sql", "auth.ts"] {
+        for name in ["dump.sql", "db_backup.sql"] {
+            assert!(!is_source_name(name), "{name}");
+        }
+        for name in ["main.rs", "schema.sql", "auth.ts", "ForgotPassword.tsx", "password_reset.py", "useCredentials.ts"] {
             assert!(is_source_name(name), "{name}");
         }
     }
@@ -1221,6 +1255,7 @@ mod tests {
         tmp.file("proj/web/app.min.js", "var a=1;\n");
         tmp.file("proj/img.ts", "binary\0data\n");
         tmp.file("proj/bundle.ts", &format!("{}\n", "x".repeat(5000)));
+        tmp.file("proj/k8s/secrets/prod.yaml", "password: hunter2\n");
         let found: Vec<String> = collect_sources(&root).0.into_iter().map(|f| f.path).collect();
         assert_eq!(found, vec!["src/main.ts".to_string()]);
     }
