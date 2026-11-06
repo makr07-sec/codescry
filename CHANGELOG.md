@@ -1,3 +1,10 @@
+# [1.5.0](https://github.com/makr07-sec/codescry/compare/v1.4.1...v1.5.0) (2026-11-06)
+
+
+### Features
+
+* better on-device code retrieval for the audit axes ([#56](https://github.com/makr07-sec/codescry/issues/56)) ([ce38aae](https://github.com/makr07-sec/codescry/commit/ce38aae3afbadcaea2292c0db4b3ca59cc55f321))
+
 ## [1.4.1](https://github.com/makr07-sec/codescry/compare/v1.4.0...v1.4.1) (2026-11-06)
 
 
