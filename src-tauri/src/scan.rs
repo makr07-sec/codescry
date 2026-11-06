@@ -3,6 +3,7 @@
 //! results persist per completed pair; the UI is fed by streamed events.
 
 use crate::axes::{self, AxisCtx};
+use crate::retrieve::CodeIndex;
 use crate::model::Engine;
 use crate::paths;
 use crate::store;
@@ -136,6 +137,17 @@ impl ScanState {
                 Some(Signal::Stop(stop)) => return Some(stop),
                 Some(Signal::Pause) => self.wait_for_wakeup().await,
             }
+        }
+    }
+
+    /// Resolves as soon as a cancel or skip applies to `project_id`. A pause
+    /// does not count: work that does not use the model may finish first.
+    async fn stopped(&self, project_id: i64) {
+        loop {
+            if let Some(Signal::Stop(_)) = self.pending_signal(project_id) {
+                return;
+            }
+            self.wait_for_wakeup().await;
         }
     }
 }
@@ -421,6 +433,36 @@ async fn run_loop(
         let mut skipped_axes = false;
         let mut project_skipped = false;
 
+        // Source index for the model-graded axes; built once per project, off the
+        // async executor, and only when one of those axes is in this run.
+        let code = if axes.iter().any(|a| matches!(a.as_str(), "missing" | "feature" | "bloat")) {
+            push_log(&app, &scan, format!("› {} — indexing source", project.name));
+            let index_dir = dir.clone();
+            let build = tauri::async_runtime::spawn_blocking(move || CodeIndex::build(&index_dir));
+            // A cancel or skip ends the wait, and the first axis gate below acts on
+            // it. The walk itself is bounded and finishes in the background. A pause
+            // lets it finish: it does not use the model.
+            let built = tokio::select! {
+                res = build => Some(res),
+                _ = scan.stopped(project.id) => None,
+            };
+            match built {
+                None => CodeIndex::empty(),
+                Some(res) => {
+                    let index = res.unwrap_or_else(|_| {
+                        push_log(&app, &scan, format!("! source index failed for {}; continuing without excerpts", project.name));
+                        CodeIndex::empty()
+                    });
+                    if index.partial {
+                        push_log(&app, &scan, format!("› source index of {} is partial: file or size cap reached", project.name));
+                    }
+                    index
+                }
+            }
+        } else {
+            CodeIndex::empty()
+        };
+
         'axes: for axis in &axes {
             let ctx = AxisCtx {
                 engine: &engine,
@@ -428,6 +470,7 @@ async fn run_loop(
                 offline: settings.offline_mode,
                 http: &http,
                 results_dir: &data_dir,
+                code: &code,
             };
             let app_log = app.clone();
             let scan_log = scan.clone();
@@ -827,6 +870,31 @@ mod tests {
             }
         });
         assert_eq!(stop, Some(Stop::SkipProject));
+    }
+
+    #[test]
+    fn the_index_wait_ignores_a_pause_but_ends_on_a_skip() {
+        let scan = Arc::new(ScanState::default());
+        scan.set_paused(true);
+        let (finished_while_paused, ended_on_skip) = block_on({
+            let scan = scan.clone();
+            async move {
+                let finished = tokio::select! {
+                    _ = scan.stopped(4) => false,
+                    _ = tokio::time::sleep(Duration::from_millis(300)) => true,
+                };
+                let s2 = scan.clone();
+                tauri::async_runtime::spawn(async move {
+                    tokio::time::sleep(Duration::from_millis(50)).await;
+                    s2.skip_axes_for.store(4, Ordering::SeqCst);
+                    s2.interrupt.notify_waiters();
+                });
+                let ended = tokio::time::timeout(Duration::from_secs(5), scan.stopped(4)).await.is_ok();
+                (finished, ended)
+            }
+        });
+        assert!(finished_while_paused, "a pause must not end the wait for the index");
+        assert!(ended_on_skip);
     }
 
     #[test]

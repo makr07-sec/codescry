@@ -6,6 +6,7 @@ use crate::detect;
 use crate::model::{findings_schema, parse_findings, Engine, ModelFinding};
 use crate::paths;
 use crate::registry;
+use crate::retrieve::{self, CodeIndex};
 use crate::types::{now_epoch, DependencyCheck};
 use base64::Engine as _;
 use serde_json::{json, Value};
@@ -27,6 +28,9 @@ pub struct AxisCtx<'a> {
     /// App-data results dir. The UI axis reads an attached screenshot from here
     /// and nowhere else — see [`analyze_ui`].
     pub results_dir: &'a Path,
+    /// This project's source index, built once per project per run. The
+    /// model-graded axes pull their source excerpts from it.
+    pub code: &'a CodeIndex,
 }
 
 type LogFn<'a> = &'a (dyn Fn(&str) + Send + Sync);
@@ -37,7 +41,31 @@ fn read_capped(path: &Path, cap: usize) -> String {
         .unwrap_or_default()
 }
 
-fn project_context(dir: &Path, type_id: &str) -> String {
+/// Prompt context for one model-graded axis: the project overview plus the
+/// source excerpts that best match `query`. Also returns the files those
+/// excerpts came from, which the axis stores in its payload as a record of what
+/// the model actually read.
+fn project_context(
+    code: &CodeIndex,
+    dir: &Path,
+    type_id: &str,
+    query: &str,
+    log: LogFn<'_>,
+) -> (String, Vec<String>) {
+    let excerpts = code.excerpts(query);
+    let files = retrieve::excerpt_files(&excerpts);
+    if !excerpts.is_empty() {
+        log(&format!("reading {} source excerpts from {} files", excerpts.len(), files.len()));
+    }
+    let context = format!(
+        "{}\n\n{}",
+        project_overview(dir, type_id),
+        retrieve::render_excerpts(&excerpts)
+    );
+    (context, files)
+}
+
+fn project_overview(dir: &Path, type_id: &str) -> String {
     let tree = detect::file_tree_sample(dir, 120);
     let readme = ["README.md", "README", "readme.md"]
         .iter()
@@ -114,6 +142,7 @@ pub async fn analyze_missing(
     // Model pass for type-specific gaps beyond artifact presence (error
     // handling, env examples, docs) — merged, best-effort.
     log("model reviewing structure for deeper gaps");
+    let (context, mut read_files) = project_context(ctx.code, dir, type_id, retrieve::MISSING_QUERY, log);
     let prompt = format!(
         "You are Codescry, a code auditor. Identify up to 3 MISSING PIECES in this project beyond these already-checked artifacts ({}). Focus on things expected for its type that are absent: error handling around external calls, .env.example, input validation, docs, lockfile. Only report absences you can infer from the context. finding_type must be a short kebab-case slug starting with 'missing-'. primary_target is the missing thing's canonical name.\n\n{}",
         profile
@@ -122,13 +151,13 @@ pub async fn analyze_missing(
             .map(|(_, l, _)| *l)
             .collect::<Vec<_>>()
             .join(", "),
-        project_context(dir, type_id)
+        context
     );
-    if let Ok(v) = ctx
+    let reply = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &findings_schema(), &[], MODEL_TIMEOUT_SECS)
-        .await
-    {
+        .await;
+    if let Ok(v) = reply {
         if let Ok(extra) = parse_findings(&v) {
             for f in extra.into_iter().take(3) {
                 if !findings.iter().any(|x| x.primary_target == f.primary_target) {
@@ -136,10 +165,12 @@ pub async fn analyze_missing(
                 }
             }
         }
+    } else {
+        read_files.clear(); // the model never answered, so it read nothing
     }
     Ok(AxisOutcome {
         findings,
-        payload: Some(json!({ "present": present })),
+        payload: Some(json!({ "present": present, "source_files_read": read_files })),
         dependency_checks: None,
     })
 }
@@ -153,16 +184,21 @@ pub async fn analyze_features(
     log: LogFn<'_>,
 ) -> Result<AxisOutcome, String> {
     log("model inferring fitting feature additions");
+    let (context, read_files) = project_context(ctx.code, dir, type_id, retrieve::FEATURE_QUERY, log);
     let prompt = format!(
         "You are Codescry, a code auditor. Suggest 2-4 FEATURES that would fit what this project actually is — concrete additions with a rationale and an effort hint (mention effort S/M/L inside the explanation). Skew severity toward 'suggested' and 'optional'; use 'critical' only if the project is unusable without it. finding_type must be a short kebab-case slug starting with 'feature-'. primary_target is the feature's short name.\n\n{}",
-        project_context(dir, type_id)
+        context
     );
     let v = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &findings_schema(), &[], MODEL_TIMEOUT_SECS)
         .await?;
     let findings = parse_findings(&v)?;
-    Ok(AxisOutcome { findings, payload: None, dependency_checks: None })
+    Ok(AxisOutcome {
+        findings,
+        payload: Some(json!({ "source_files_read": read_files })),
+        dependency_checks: None,
+    })
 }
 
 // ---------- Axis 3: Outdated tech (deterministic + optional narration) ----------
@@ -512,15 +548,16 @@ pub async fn analyze_bloat(
     }
     // Model pass: dead features / removable cruft the heuristics can't see.
     log("model classifying removable features");
+    let (context, mut read_files) = project_context(ctx.code, dir, type_id, retrieve::BLOAT_QUERY, log);
     let prompt = format!(
         "You are Codescry, auditing for BLOAT. From this context, identify up to 3 removable things (dead code paths, generated artifacts committed to the repo, duplicated assets, legacy configs). Do NOT invent sizes — omit size claims entirely. Severity is 'optional' unless it actively causes harm. finding_type: short kebab-case slug starting with 'bloat-'. primary_target: the file/folder/feature name.\n\n{}",
-        project_context(dir, type_id)
+        context
     );
-    if let Ok(v) = ctx
+    let reply = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &findings_schema(), &[], MODEL_TIMEOUT_SECS)
-        .await
-    {
+        .await;
+    if let Ok(v) = reply {
         if let Ok(extra) = parse_findings(&v) {
             for f in extra.into_iter().take(3) {
                 if !findings.iter().any(|x| x.primary_target == f.primary_target) {
@@ -528,6 +565,8 @@ pub async fn analyze_bloat(
                 }
             }
         }
+    } else {
+        read_files.clear(); // the model never answered, so it read nothing
     }
     let reclaimable: u64 = candidates
         .iter()
@@ -540,6 +579,7 @@ pub async fn analyze_bloat(
             "reclaimable_bytes": reclaimable,
             "reclaimable_human": human_size(reclaimable),
             "unused_deps": unused_deps,
+            "source_files_read": read_files,
         })),
         dependency_checks: None,
     })

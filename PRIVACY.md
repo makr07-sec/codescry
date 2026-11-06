@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Codescry** — local-first portfolio auditor
-Last updated: 2026-09-25 · Applies to all desktop builds (Windows, macOS, Linux)
+Last updated: 2026-11-06 · Applies to all desktop builds (Windows, macOS, Linux)
 and to the codescry.app website
 
 ## The short version
@@ -131,8 +131,12 @@ That folder holds:
   you were on and the app version. It is written for you to read and never sent
   anywhere. Stack traces can contain file paths.
 
-Codescry stores findings *about* your code, never the code itself. File paths and
-file names do appear inside findings and project rows.
+Codescry stores findings *about* your code, not a copy of it. For some checks the
+local model sees a few short source excerpts, and a finding can quote from them, so a
+stored finding or an export can contain a passage of your code. Lines that look like
+credentials are withheld from the excerpts on a best-effort basis, so read an export
+before you share it. File paths and file names also appear inside findings and project
+rows.
 
 Nothing is encrypted at rest beyond whatever full-disk encryption your operating
 system provides — the store is a plain file in your user profile, protected by

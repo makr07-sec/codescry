@@ -1,0 +1,43 @@
+{
+  "about": "Offline retrieval evaluation for src/retrieve.rs. `notes-hub/` is a small invented side project (TypeScript API + React web app + Python worker + Rust CLI). Each case is either a free-text query or one of the axis queries the audit really uses (`axis`), with the files a reviewer would want the model to see. Run with: cargo test retrieval_eval -- --nocapture",
+  "cases": [
+    { "query": "where are passwords hashed", "expected": ["server/src/routes/auth.ts"] },
+    { "query": "stripe webhook signature verification", "expected": ["server/src/routes/billing.ts"] },
+    { "query": "send a welcome email after signup", "expected": ["server/src/services/mailer.ts", "server/src/routes/auth.ts"] },
+    { "query": "database connection pool", "expected": ["server/src/db/pool.ts"] },
+    { "query": "rate limiting per client ip", "expected": ["server/src/middleware/rateLimit.ts"] },
+    { "query": "verify the jwt bearer token on requests", "expected": ["server/src/middleware/requireAuth.ts"] },
+    { "query": "dark mode toggle", "expected": ["web/src/components/ThemeToggle.tsx"] },
+    { "query": "autosave while editing a note", "expected": ["web/src/components/NoteEditor.tsx"] },
+    { "query": "parse yaml front matter", "expected": ["cli/src/frontmatter.rs"] },
+    { "query": "import a folder of markdown files", "expected": ["cli/src/main.rs"] },
+    { "query": "upload the export archive to s3", "expected": ["worker/export_worker.py"] },
+    { "query": "nightly backup schedule", "expected": ["worker/scheduler.py"] },
+    { "query": "environment variables configuration", "expected": ["server/src/config.ts"] },
+    { "query": "run database migrations on startup", "expected": ["server/src/db/migrations.ts", "server/src/index.ts"] },
+    { "query": "full text search over notes", "expected": ["server/src/services/search.ts"] },
+    { "query": "validate the request body when creating a note", "expected": ["server/src/routes/notes.ts"] },
+    { "query": "api client adds the authorization header", "expected": ["web/src/api/client.ts"] },
+    { "query": "generate url slugs from titles", "expected": ["server/src/utils/slugify.ts", "web/src/lib/slug.ts"] },
+    { "query": "seed demo data into the database", "expected": ["scripts/seed.sh"] },
+    { "query": "tests for the notes endpoints", "expected": ["server/tests/notes.test.ts"] },
+    {
+      "axis": "missing",
+      "expected": [
+        "server/src/services/mailer.ts",
+        "server/src/routes/billing.ts",
+        "web/src/api/client.ts",
+        "server/src/routes/notes.ts",
+        "server/src/db/pool.ts"
+      ]
+    },
+    {
+      "axis": "feature",
+      "expected": ["server/src/index.ts", "web/src/App.tsx", "cli/src/main.rs", "worker/scheduler.py"]
+    },
+    {
+      "axis": "bloat",
+      "expected": ["server/src/utils/legacyDate.ts", "web/src/lib/slug.ts"]
+    }
+  ]
+}
