@@ -539,7 +539,10 @@ async fn run_loop(
             // Keep whatever axes finished; the project row leaves "analyzing".
             finalize_scan(&db, scan_id, "partial");
             push_log(&app, &scan, format!("⤻ skipped {}", project.name));
-            mark_skipped_state(&scan, project);
+            // The finished axes changed the stored score; show it and its delta
+            // in the queue like for a finished project.
+            let health = current_health(&db, project.id);
+            mark_skipped_state(&scan, project.id, health, prev_health);
             emit_status(&app, &scan);
             continue;
         }
@@ -623,12 +626,14 @@ fn mark_axis_done(scan: &ScanState, project_id: i64, axis: &str) {
 /// A project the user skipped before it started.
 fn mark_skipped(app: &AppHandle, scan: &ScanState, project: &Project) {
     push_log(app, scan, format!("⤻ skipped {}", project.name));
-    mark_skipped_state(scan, project);
+    mark_skipped_state(scan, project.id, None, None);
     emit_status(app, scan);
 }
 
-fn mark_skipped_state(scan: &ScanState, project: &Project) {
-    set_queue_state(scan, project.id, "skipped", None, None);
+/// Queue bookkeeping for a skipped project. `health` is the stored score after
+/// whatever axes finished before the skip (`None` when nothing ran).
+fn mark_skipped_state(scan: &ScanState, project_id: i64, health: Option<i64>, prev_health: Option<i64>) {
+    set_queue_state(scan, project_id, "skipped", health, prev_health);
     let mut st = scan.status.lock().expect("status lock");
     st.skipped_projects += 1;
 }
@@ -822,6 +827,42 @@ mod tests {
             }
         });
         assert_eq!(stop, Some(Stop::SkipProject));
+    }
+
+    #[test]
+    fn a_skipped_project_keeps_the_score_of_its_finished_axes() {
+        let scan = ScanState::default();
+        scan.status.lock().unwrap().queue = vec![QueueEntry {
+            project_id: 6,
+            name: "p".into(),
+            state: "running".into(),
+            health_score: Some(80),
+            health_delta: None,
+            axes_done: vec!["missing".into()],
+        }];
+        mark_skipped_state(&scan, 6, Some(65), Some(80));
+        let st = scan.status.lock().unwrap();
+        assert_eq!(st.queue[0].state, "skipped");
+        assert_eq!(st.queue[0].health_score, Some(65));
+        assert_eq!(st.queue[0].health_delta, Some(-15));
+        assert_eq!(st.skipped_projects, 1);
+    }
+
+    #[test]
+    fn a_project_skipped_before_it_ran_keeps_its_old_score() {
+        let scan = ScanState::default();
+        scan.status.lock().unwrap().queue = vec![QueueEntry {
+            project_id: 6,
+            name: "p".into(),
+            state: "queued".into(),
+            health_score: Some(80),
+            health_delta: None,
+            axes_done: vec![],
+        }];
+        mark_skipped_state(&scan, 6, None, None);
+        let st = scan.status.lock().unwrap();
+        assert_eq!(st.queue[0].health_score, Some(80));
+        assert_eq!(st.queue[0].health_delta, None);
     }
 
     #[test]

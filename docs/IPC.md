@@ -80,7 +80,7 @@ and [Settings.tsx:40](frontend/src/screens/Settings.tsx#L40).
 | Command | TS caller | Args | Returns | Events |
 | --- | --- | --- | --- | --- |
 | `start_run` | `ipc.startRun(projectIds, axes)` | `projectIds: number[]` (empty = all), `axes: string[]` (empty = all enabled) | `void` | **`run:status`** (`RunStatus`), **`run:log`** (`string`), **`run:finished`** (`string` — `"complete"` or `"canceled"`) |
-| `pause_run` | `ipc.pauseRun(paused)` | `paused: boolean` | `RunStatus` (the state after the change) | **`run:status`**, emitted at once |
+| `pause_run` | `ipc.pauseRun(paused)` | `paused: boolean` | `RunStatus` (the state after the change); rejects with "no scan is running" outside a run | **`run:status`**, emitted at once |
 | `cancel_run` | `ipc.cancelRun(mode)` | `mode: "soft" \| "hard"` | `void` | — (the run loop emits the terminal `run:status` / `run:finished`) |
 | `skip_axes` | `ipc.skipAxes(projectId)` | `projectId: number` | `void` | — |
 | `skip_project` | `ipc.skipProject(projectId)` | `projectId: number` | `void` | — |

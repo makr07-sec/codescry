@@ -68,6 +68,38 @@ describe("pause", () => {
   });
 });
 
+describe("pause: errors", () => {
+  it("does not blame the pause when only the refresh afterwards fails", async () => {
+    state.run = live();
+    vi.spyOn(ipc, "pauseRun").mockResolvedValue(live({ paused: true, paused_since: NOW }));
+    vi.spyOn(ipc, "getRunStatus").mockRejectedValue(new Error("status read failed"));
+    const user = userEvent.setup();
+    renderScreen("/run");
+    vi.mocked(ipc.getRunStatus).mockResolvedValueOnce(state.run);
+
+    await user.click(await screen.findByRole("button", { name: /^⏸ Pause$/ }));
+
+    await waitFor(() => expect(ipc.pauseRun).toHaveBeenCalledWith(true));
+    expect(screen.queryByText(/status read failed/)).not.toBeInTheDocument();
+  });
+});
+
+describe("queue rows of skipped projects", () => {
+  it("shows the score and change of the axes that finished before the skip", async () => {
+    state.run = live({
+      queue: fx.runActive.queue.map((q) =>
+        q.project_id === 3
+          ? { ...q, state: "skipped" as const, health_score: 65, health_delta: -15, axes_done: ["missing"] }
+          : q,
+      ),
+    });
+    renderScreen("/run");
+
+    expect(await screen.findByText("-15")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /tidy-notes/ })).toBeEnabled();
+  });
+});
+
 describe("elapsed time and ETA", () => {
   it("freezes while paused and carries on without the pause after Resume", async () => {
     // 125 s since start, paused for the last 20 s: the clock reads 105 s.
@@ -159,6 +191,21 @@ describe("skip", () => {
     expect(screen.getByRole("button", { name: /Skip remaining axes/ })).toBeEnabled();
     // A skipped project counts as handled: project 1 done + 1 skipped = on the 3rd.
     expect(screen.getAllByText(/Project 3 of 4/).length).toBeGreaterThan(0);
+  });
+
+  it("does not carry a skip over into a new run that reuses the project id", async () => {
+    state.run = live();
+    const user = userEvent.setup();
+    renderScreen("/run");
+    await user.click(await screen.findByRole("button", { name: /Skip project/ }));
+    expect(screen.getByRole("button", { name: /Skipping…/ })).toBeDisabled();
+
+    // A new run starts later and works on the same project id first.
+    state.run = live({ started_at: NOW - 3, skipped_projects: 0 });
+    await user.click(screen.getByRole("button", { name: /^⏸ Pause$/ }));
+
+    expect(await screen.findByRole("button", { name: /Skip project/ })).toBeEnabled();
+    expect(screen.queryByText("Skipping this project…")).not.toBeInTheDocument();
   });
 
   it("re-enables the links and reports the error when the command fails", async () => {

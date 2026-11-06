@@ -297,12 +297,14 @@ pub async fn start_run(
 
 #[tauri::command]
 pub async fn pause_run(app: AppHandle, state: State<'_, AppState>, paused: bool) -> Cmd<RunStatus> {
-    // Nothing to pause outside a run; a stray flag would also pause the next one.
-    if state.scan.active.load(Ordering::SeqCst) {
-        state.scan.set_paused(paused);
-        // Push the new state now: the loop would only report it at its next step.
-        scan::emit_status(&app, &state.scan);
+    // Nothing to pause outside a run, and a stray flag would pause the next one.
+    // Say so instead of pretending: the run may have just ended.
+    if !state.scan.active.load(Ordering::SeqCst) {
+        return Err("no scan is running".into());
     }
+    state.scan.set_paused(paused);
+    // Push the new state now: the loop would only report it at its next step.
+    scan::emit_status(&app, &state.scan);
     let st = state.scan.status.lock().expect("status lock");
     Ok(st.clone())
 }

@@ -24,10 +24,13 @@ export function Run() {
   const [tick, setTick] = useState(0);
   const [stalled, setStalled] = useState(false);
   // What the user just asked for, shown at once while the backend catches up.
-  // Pause is the wanted state; a skip is tied to the project it was asked for,
-  // so it lapses on its own when the queue moves on.
+  // Pause is the wanted state; a skip is tied to the project and the run it was
+  // asked for, so it lapses on its own when the queue moves on or a new run
+  // starts (a new run can reuse the project id, never the start time).
   const [wantPaused, setWantPaused] = useState<boolean | null>(null);
-  const [skipAsked, setSkipAsked] = useState<{ kind: "axes" | "project"; projectId: number } | null>(null);
+  const [skipAsked, setSkipAsked] = useState<
+    { kind: "axes" | "project"; projectId: number; startedAt: number } | null
+  >(null);
   const lastLogAt = useRef(Date.now());
   const logRef = useRef<HTMLDivElement>(null);
 
@@ -76,16 +79,25 @@ export function Run() {
       ? Math.max(1, Math.round(((run.total_projects - handled) * secsPerProject) / 60))
       : null;
   const pausing = wantPaused !== null && wantPaused !== run.paused;
-  const skipping = skipAsked !== null && skipAsked.projectId === run.current_project_id ? skipAsked : null;
+  const skipping =
+    skipAsked !== null &&
+    skipAsked.projectId === run.current_project_id &&
+    skipAsked.startedAt === run.started_at
+      ? skipAsked
+      : null;
 
   const togglePause = async () => {
     const want = !run.paused;
     setWantPaused(want);
     try {
-      await ipc.pauseRun(want);
+      try {
+        await ipc.pauseRun(want);
+      } catch (e) {
+        // Only the command itself reports an error; the refresh below handles
+        // its own failures. Either way, resync with what the backend says.
+        toast({ kind: "err", text: String(e) });
+      }
       await refreshRun();
-    } catch (e) {
-      toast({ kind: "err", text: String(e) });
     } finally {
       setWantPaused(null);
     }
@@ -94,7 +106,7 @@ export function Run() {
   const skip = async (kind: "axes" | "project") => {
     const projectId = run.current_project_id;
     if (projectId == null || skipping) return;
-    setSkipAsked({ kind, projectId });
+    setSkipAsked({ kind, projectId, startedAt: run.started_at });
     try {
       await (kind === "axes" ? ipc.skipAxes(projectId) : ipc.skipProject(projectId));
     } catch (e) {
@@ -229,12 +241,12 @@ export function Run() {
             <button
               className="flink"
               style={{ flex: 1, textAlign: "left", color: q.state === "queued" ? "var(--tx2)" : "var(--tx)", fontWeight: q.state === "running" ? 600 : 500, fontSize: 13 }}
-              disabled={q.state !== "done"}
+              disabled={q.state !== "done" && !(q.state === "skipped" && q.axes_done.length > 0)}
               onClick={() => navigate(`/projects/${q.project_id}`)}
             >
               {typeIcon("")} {q.name}
             </button>
-            {q.state === "done" && q.health_score != null && (
+            {(q.state === "done" || (q.state === "skipped" && q.axes_done.length > 0)) && q.health_score != null && (
               <>
                 <span className="mono" style={{ color: healthColor(q.health_score), fontSize: 12 }}>
                   {q.health_score}
