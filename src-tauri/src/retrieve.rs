@@ -192,7 +192,7 @@ impl Walk<'_> {
         let Ok(meta) = std::fs::metadata(real) else {
             return;
         };
-        if meta.len() > MAX_FILE_BYTES {
+        if !meta.is_file() || meta.len() > MAX_FILE_BYTES {
             return;
         }
         // Non-UTF-8 (binary, or an exotic encoding) fails here and is skipped.
@@ -631,9 +631,13 @@ fn cap_excerpt(c: &Chunk, room: usize) -> Option<Excerpt> {
     let config_file = lang_of(&c.path) == Lang::Plain;
     let mut text = String::new();
     let mut end_line = c.start_line - 1;
+    let mut in_pem_block = false;
     for line in c.text.lines() {
-        // Judged first, so neither branch below can let a credential through.
-        let shown = if looks_like_credential(line, config_file) { WITHHELD } else { line };
+        // Judged first, so neither branch below can show a withheld line. Every
+        // line of a PEM block goes, including its short last line.
+        in_pem_block = in_pem_block || line.contains("-----BEGIN");
+        let shown = if in_pem_block || looks_like_credential(line, config_file) { WITHHELD } else { line };
+        in_pem_block = in_pem_block && !line.contains("-----END");
         if text.len() + shown.len() + 1 > room {
             if text.is_empty() {
                 // One very long first line: keep a char-safe prefix of it.
@@ -662,21 +666,23 @@ fn cap_excerpt(c: &Chunk, room: usize) -> Option<Excerpt> {
 
 const WITHHELD: &str = "[line withheld: looks like a credential]";
 const SECRET_WORDS: &[&str] = &[
-    "password", "passwd", "passphrase", "secret", "token", "api_key", "api-key", "apikey", "private_key",
-    "credential", "auth_key",
+    "password", "passwd", "passphrase", "pwd", "_pass", "secret", "token", "api_key", "api-key", "apikey",
+    "private_key", "access_key", "signing_key", "encryption_key", "credential", "auth_key", "authorization",
 ];
-const SECRET_PREFIXES: &[&str] =
-    &["sk_live_", "sk_test_", "ghp_", "gho_", "github_pat_", "AKIA", "xoxb-", "-----BEGIN", "-----END"];
+const SECRET_PREFIXES: &[&str] = &[
+    "sk_live_", "sk_test_", "rk_live_", "rk_test_", "whsec_", "sk-proj-", "sk-ant-", "ghp_", "gho_", "ghs_", "ghu_",
+    "github_pat_", "glpat-", "AKIA", "AIza", "xoxb-", "xoxp-", "xoxa-", "eyJ", "-----BEGIN", "-----END",
+];
 
 /// True when a line looks like it carries a literal credential: a secret-ish
 /// name assigned a literal value, a well-known key prefix, a password in a URL,
-/// or a long key-like blob. Such lines are replaced in excerpts so a hard-coded
-/// key does not reach the prompt (and from there a stored finding or an export).
-/// It is a heuristic, and it leans towards withholding: a false hit costs one
-/// line of context. `config_file` also counts plain unquoted words as values,
-/// which in code would mostly be identifiers.
+/// or a long key-like blob. Such lines are replaced in excerpts to keep hard-coded
+/// keys out of the prompt (and from there out of stored findings and exports).
+/// It is a heuristic and will miss some formats, so it leans towards withholding:
+/// a false hit costs one line of context. `config_file` also counts plain unquoted
+/// words as values, which in code would mostly be identifiers.
 fn looks_like_credential(line: &str, config_file: bool) -> bool {
-    if SECRET_PREFIXES.iter().any(|p| line.contains(p)) || is_key_material(line) || has_url_password(line) {
+    if SECRET_PREFIXES.iter().any(|p| line.contains(p)) || has_key_material(line) || has_url_password(line) {
         return true;
     }
     let lower = line.to_ascii_lowercase();
@@ -685,7 +691,37 @@ fn looks_like_credential(line: &str, config_file: bool) -> bool {
     };
     // Every separator counts: `KEY: &str = "..."`, `f(api_key="...")`, `{ token: "...", a: 1 }`.
     let rest = &line[after_name..];
-    rest.match_indices([':', '=']).any(|(i, _)| is_secret_value(&rest[i + 1..], config_file))
+    rest.match_indices([':', '=']).any(|(i, _)| is_secret_value(&rest[i + 1..], config_file)) || has_quoted_value(rest)
+}
+
+/// No separator at all: `define('DB_PASSWORD', '...')`, `setPassword("...")`,
+/// `getenv("JWT_SECRET", "...")`. Any quoted word after the name counts as a value.
+fn has_quoted_value(after_name: &str) -> bool {
+    // Past the rest of the name (`_pass` also matches inside `DB_PASSWORD`) and its closing quote.
+    let name_end = after_name.trim_start_matches(|c: char| c.is_ascii_alphanumeric() || c == '_');
+    let mut rest = name_end.trim_start_matches(['"', '\'', '`']);
+    while let Some(open) = rest.find(['"', '\'', '`']) {
+        let quote = &rest[open..open + 1];
+        let after_open = &rest[open + 1..];
+        let Some(close) = after_open.find(quote) else {
+            return false;
+        };
+        let literal = &after_open[..close];
+        if is_literal_value(literal) && !literal.contains(char::is_whitespace) {
+            return true;
+        }
+        rest = &after_open[close + 1..];
+    }
+    false
+}
+
+/// Long enough to be a value, and no reference such as `$X`, `${X}`, `$(cmd)`,
+/// `{{ x }}` or `<%= x %>`. A stray `$` inside is left to count: generated
+/// passwords are full of them.
+fn is_literal_value(literal: &str) -> bool {
+    literal.chars().count() >= 8
+        && !literal.starts_with('$')
+        && !["${", "$(", "{{", "<%"].iter().any(|reference| literal.contains(reference))
 }
 
 /// Does the text after a separator start with a literal, rather than an
@@ -693,27 +729,28 @@ fn looks_like_credential(line: &str, config_file: bool) -> bool {
 fn is_secret_value(value: &str, config_file: bool) -> bool {
     let value = value.trim_start().trim_start_matches(['=', '>']).trim_start();
     let mut chars = value.chars();
-    let literal = match chars.next() {
-        Some(quote @ ('"' | '\'' | '`')) => chars.as_str().split(quote).next().unwrap_or(""),
-        _ => {
-            let word = value.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ')' | '}' | ']')).next();
-            let word = word.unwrap_or("");
-            if !config_file && !word.contains(|c: char| c.is_ascii_digit()) {
-                return false;
-            }
-            word
-        }
-    };
-    literal.chars().count() >= 8 && !literal.contains(['(', ')', '$', '{', '}', '[', ']', '<', '>', '&'])
+    if let Some(quote @ ('"' | '\'' | '`')) = chars.next() {
+        return is_literal_value(chars.as_str().split(quote).next().unwrap_or(""));
+    }
+    let word = value.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ')' | '}' | ']')).next();
+    let word = word.unwrap_or("");
+    if !config_file && !word.contains(|c: char| c.is_ascii_digit()) {
+        return false;
+    }
+    // Unquoted, any of these means an expression or a reference.
+    word.chars().count() >= 8 && !word.contains(['(', ')', '$', '{', '}', '[', ']', '<', '>', '&'])
 }
 
-/// A long unbroken run of base64 or hex characters: a line of a PEM block, a
-/// bare token. Needing a digit keeps `-----` dividers and plain paths out.
-fn is_key_material(line: &str) -> bool {
-    let t = line.trim().trim_matches(|c| matches!(c, '"' | '\'' | '`' | ',' | ';'));
-    t.len() >= 40
-        && t.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=' | b'_' | b'-'))
-        && t.bytes().any(|b| b.is_ascii_digit())
+/// A long unbroken run of base64 or hex characters anywhere on the line: a line
+/// of a PEM block, a bare token, `client-key-data: LS0t...`. Needing a digit keeps
+/// `-----` dividers and plain paths out.
+fn has_key_material(line: &str) -> bool {
+    line.split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '`' | ',' | ';' | ':')).any(|token| {
+        let t = token.strip_suffix("\\n").unwrap_or(token);
+        t.len() >= 40
+            && t.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=' | b'_' | b'-'))
+            && t.bytes().any(|b| b.is_ascii_digit())
+    })
 }
 
 /// `scheme://user:password@host`
@@ -840,12 +877,12 @@ mod tests {
     }
 
     #[test]
-    fn credential_lines_never_reach_an_excerpt() {
+    fn credential_lines_are_withheld_from_excerpts() {
         for bad in [
             "const apiKey = \"abcd1234efgh5678\";",
             "  password: \"hunter2hunter2\"",
-            "STRIPE = 'sk_live_abcdefghijkl'",
-            "-----BEGIN RSA PRIVATE KEY-----",
+            "STRIPE = 'sk_live_abcdefghijkl'", // product-check: ok (invented test value)
+            "-----BEGIN RSA PRIVATE KEY-----", // product-check: ok (invented test value)
             "-----END RSA PRIVATE KEY-----",
             // Typed declarations, keyword arguments, inline objects.
             "const API_KEY: &str = \"abcd1234efgh5678\";",
@@ -860,6 +897,24 @@ mod tests {
             "DATABASE_URL=postgres://app:hunter2@db.example.com/main",
             // The body of a PEM block, line by line.
             "MIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun",
+            "\"MIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun\\n\" +",
+            // Key material behind a name, as in a kubeconfig.
+            "client-key-data: LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUM=",
+            // A name and a value with no separator between them.
+            "define('DB_PASSWORD', 'abcd1234efgh');",
+            "conn.setPassword(\"abcd1234efgh\");",
+            "ALTER ROLE app WITH PASSWORD 'abcd1234efgh';",
+            "const secret = process.env.JWT_SECRET || \"abcd1234efgh\";",
+            // Generated passwords use the characters a reference would.
+            "password = \"Fake$Pass9word12\"",
+            "password = \"Fake(Pass)<9>word\"",
+            // Short names and other well-known formats.
+            "DB_PASS=s3cr3t-value-123",
+            "Authorization: \"Bearer abcd1234efgh\"",
+            "key = \"sk-proj-abc\"",
+            "secretless = whsec_abc",
+            "glpat-abc",
+            "AIzaabc",
         ] {
             assert!(looks_like_credential(bad, false), "{bad}");
         }
@@ -875,6 +930,15 @@ mod tests {
             "// ----------------------------------------------------",
             "const url = \"https://example.com/a:b@c\";",
             "src/components/dashboard/widgets/charts/index",
+            // References, not values.
+            "PGPASSWORD=\"$DB_PASSWORD\"",
+            "password: \"${DB_PASSWORD}\"",
+            "token: \"{{ secrets.DEPLOY_TOKEN }}\"",
+            "API_KEY=\"$(cat key.txt)\"",
+            "db.run(\"UPDATE users SET password = $1 WHERE id = $2\");",
+            // Prose around the word.
+            "// the user's password isn't stored here, it's hashed",
+            "throw new Error('the password is too short');",
         ] {
             assert!(!looks_like_credential(ok, false), "{ok}");
         }
@@ -900,9 +964,11 @@ mod tests {
     #[test]
     fn a_whole_pem_block_stays_out_of_an_excerpt() {
         let body = "MIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun";
-        let text = format!("key: |\n  -----BEGIN RSA PRIVATE KEY-----\n  {body}\n  {body}\n  -----END RSA PRIVATE KEY-----\n");
+        let text = format!("key: |\n  -----BEGIN RSA PRIVATE KEY-----\n  {body}\n  {body}\n  shortend==\n  -----END RSA PRIVATE KEY-----\nname: kept\n"); // product-check: ok (invented test value)
         let ex = cap_excerpt(&chunk("deploy.yaml", text), 1500).expect("excerpt");
         assert!(!ex.text.contains("MIIE"), "{}", ex.text);
+        assert!(!ex.text.contains("shortend"), "{}", ex.text);
+        assert!(ex.text.contains("name: kept"), "{}", ex.text);
     }
 
     #[test]

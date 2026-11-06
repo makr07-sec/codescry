@@ -75,8 +75,12 @@ authoritative description of what leaves the machine; this document is about how
 - **What it reads.** Only directories the user explicitly picks through the OS folder
   picker. Scanning walks a bounded depth and skips dot-directories, `node_modules`,
   `__pycache__` and `target`. What actually reaches the model prompt is narrow: a two-level
-  file tree, a truncated README, and a truncated manifest (`package.json`, `pyproject.toml`
-  and friends). Source files are not bulk-read into prompts.
+  file tree, a truncated README, a truncated manifest (`package.json`, `pyproject.toml`
+  and friends) and, for the Missing pieces, Feature gaps and Bloat checks, a few short source
+  excerpts (about 6 KB per check) picked by a keyword ranking on the device. Lines that look
+  like credentials are withheld from the excerpts on a best-effort basis, so a format the
+  filter misses can reach the local model. Source files are read into memory for that ranking
+  during a scan, but they are not bulk-read into prompts.
 - **What it writes.** Two places, both intentional: the SQLite results database in the
   app-data directory (see [docs/USER_GUIDE.md](docs/USER_GUIDE.md) for the per-OS path), and
   Markdown/JSON exports to a path chosen in a save dialog. **Codescry never writes into the
