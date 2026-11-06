@@ -722,7 +722,8 @@ fn names_a_secret(line: &str) -> bool {
 
 const WITHHELD: &str = "[line withheld: looks like a credential]";
 const SECRET_WORDS: &[&str] = &[
-    "password", "passwd", "passphrase", "pwd", "dbpass", "secret", "token", "api_key", "api-key", "apikey",
+    "password", "passwd", "passphrase", "passcode", "passkey", "pwd", "dbpass", "secret", "token", "api_key",
+    "api-key", "apikey",
     "private_key", "privatekey", "access_key", "accesskey", "signing_key", "signingkey", "encryption_key",
     "encryptionkey", "credential", "auth_key", "authkey", "authorization",
 ];
@@ -745,6 +746,7 @@ const MIN_LOOSE_VALUE: usize = 8;
 fn looks_like_credential(line: &str, config_file: bool) -> bool {
     if SECRET_PREFIXES.iter().any(|p| line.contains(p))
         || has_key_material(line)
+        || has_jwt(line)
         || has_url_password(line)
         || has_auth_value(line)
     {
@@ -755,26 +757,20 @@ fn looks_like_credential(line: &str, config_file: bool) -> bool {
     };
     // Every separator counts: `KEY: &str = "..."`, `f(api_key="...")`, `{ token: "...", a: 1 }`.
     let rest = &line[after_name..];
-    rest.match_indices([':', '=']).any(|(i, _)| is_secret_value(&rest[i + 1..], config_file))
-        || (!is_import(line) && has_quoted_value(rest))
+    rest.match_indices([':', '=']).any(|(i, _)| is_secret_value(&rest[i + 1..], config_file)) || has_quoted_value(rest)
 }
 
 /// Where the first secret-ish name on an already lowercased line ends.
 fn secret_name_end(lower: &str) -> Option<usize> {
     let word = SECRET_WORDS.iter().filter_map(|w| lower.find(w).map(|i| i + w.len())).min();
     // `pass` counts only as a whole word, unlike the `pass` in `bypass` or `compass`.
+    // A digit may follow: `DB_PASS2`.
     let bytes = lower.as_bytes();
     let bare = lower.match_indices("pass").map(|(i, _)| i).find(|&i| {
         let open = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
-        open && !bytes.get(i + 4).is_some_and(|b| b.is_ascii_alphanumeric())
+        open && !bytes.get(i + 4).is_some_and(|b| b.is_ascii_alphabetic())
     });
     [word, bare.map(|i| i + 4)].into_iter().flatten().min()
-}
-
-/// Lines that name a module, where a quoted word is a path and not a value.
-fn is_import(line: &str) -> bool {
-    let line = line.trim_start();
-    ["import ", "from ", "use ", "export {"].iter().any(|k| line.starts_with(k)) || line.contains("require(")
 }
 
 /// `Authorization: Bearer abc...` as one string, or `curl -u user:password`.
@@ -809,7 +805,9 @@ fn has_quoted_value(after_name: &str) -> bool {
             return false;
         };
         let literal = &after_open[..close];
-        if is_literal_value(literal, MIN_LOOSE_VALUE) && !literal.contains(char::is_whitespace) {
+        // `from "../lib/auth"`, `require("../lib/auth")`: a module path, not a value.
+        let names_a_module = ["from", "import", "require("].iter().any(|k| rest[..open].trim_end().ends_with(k));
+        if !names_a_module && is_literal_value(literal, MIN_LOOSE_VALUE) && !literal.contains(char::is_whitespace) {
             return true;
         }
         rest = &after_open[close + 1..];
@@ -851,15 +849,23 @@ fn is_secret_value(value: &str, config_file: bool) -> bool {
     word.chars().count() >= 8 && !word.contains(['(', ')', '$', '{', '}', '[', ']', '<', '>', '&'])
 }
 
-/// A JWT, or a long unbroken run of base64 or hex characters anywhere on the line:
-/// a line of a PEM block, a bare token, `client-key-data: LS0t...`. Needing a digit
-/// keeps `-----` dividers and plain paths out.
+/// A JWT anywhere on the line, also right after `KEY=` or `?token=`. The boundary
+/// check keeps words like `keyJson` out.
+fn has_jwt(line: &str) -> bool {
+    let bytes = line.as_bytes();
+    line.match_indices("eyJ").any(|(i, _)| {
+        let open = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
+        let run = bytes[i..].iter().take_while(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.')).count();
+        open && run >= 20
+    })
+}
+
+/// A long unbroken run of base64 or hex characters anywhere on the line: a line
+/// of a PEM block, a bare token, `client-key-data: LS0t...`. Needing a digit keeps
+/// `-----` dividers and plain paths out.
 fn has_key_material(line: &str) -> bool {
     line.split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '`' | ',' | ';' | ':')).any(|token| {
         let t = token.strip_suffix("\\n").unwrap_or(token);
-        if t.starts_with("eyJ") && t.len() >= 20 {
-            return true;
-        }
         t.len() >= 40
             && t.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=' | b'_' | b'-'))
             && t.bytes().any(|b| b.is_ascii_digit())
@@ -1043,6 +1049,19 @@ mod tests {
             "Authorization: Basic dXNlcjpwYXNz",
             "curl -u admin:abcd1234efgh https://api.example.com",
             "git clone https://abcd1234efgh5678@github.com/a/b.git",
+            // A JWT with no space before it.
+            "SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.fakeSig123",
+            "Cookie: session=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.fakeSig123",
+            "const u = \"https://x.test/cb?token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.fakeSig123&user=1\";",
+            // A value on a line that also names a module.
+            "const token = require('jsonwebtoken').sign(claims, 'hunter2hunter2');",
+            "require(token.equals(\"hunter2hunter2\"))",
+            "from users where api_key in ('abcd1234efgh')",
+            "import x; setPassword(\"hunter2hunter2\")",
+            // More forms of `pass`.
+            "DB_PASS2 = \"abcd1234efgh\"",
+            "wifi_passkey: \"abcd1234efgh\"",
+            "user_passcode = \"abcd1234\"",
         ] {
             assert!(looks_like_credential(bad, false), "{bad}");
         }
