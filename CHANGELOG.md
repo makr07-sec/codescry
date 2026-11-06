@@ -1,3 +1,10 @@
+## [1.5.1](https://github.com/makr07-sec/codescry/compare/v1.5.0...v1.5.1) (2026-11-06)
+
+
+### Bug Fixes
+
+* **retrieve:** close the review findings in the source excerpts ([#61](https://github.com/makr07-sec/codescry/issues/61)) ([2931595](https://github.com/makr07-sec/codescry/commit/29315959ef5a45e70366d5523c6f7d946ab33112))
+
 # [1.5.0](https://github.com/makr07-sec/codescry/compare/v1.4.1...v1.5.0) (2026-11-06)
 
 
