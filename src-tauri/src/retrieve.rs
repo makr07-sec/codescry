@@ -30,6 +30,9 @@ use std::path::{Path, PathBuf};
 const MAX_FILES: usize = 400;
 const MAX_FILE_BYTES: u64 = 200_000;
 const MAX_TOTAL_BYTES: usize = 8_000_000;
+/// Directory entries one walk may look at, matching or not, so a folder of half
+/// a million data files cannot stall the scan either.
+const MAX_ENTRIES: usize = 50_000;
 const MAX_DEPTH: u32 = 8;
 /// Average line length above which a file is treated as minified/generated.
 const MAX_AVG_LINE_LEN: usize = 300;
@@ -51,10 +54,11 @@ const BM25_K1: f64 = 1.2;
 const BM25_B: f64 = 0.75;
 
 /// What each model-graded axis asks the index for. Phrased as bags of the words
-/// that code relevant to the axis tends to contain, not as prose.
+/// that code relevant to the axis tends to contain, not as prose. No `secret` or
+/// `password` here: those words would rank exactly the chunks that hold credentials.
 pub const MISSING_QUERY: &str = "error handling try catch except raise throw external call fetch http request \
     response client api send upload stripe smtp mail payment webhook timeout retry input validation validate \
-    sanitize request body params schema environment variable env config secret token password database query";
+    sanitize request body params schema environment variable env config database query";
 pub const FEATURE_QUERY: &str = "main entry point start server listen app router routes page screen command \
     line cli args handler job worker schedule";
 pub const BLOAT_QUERY: &str = "deprecated legacy unused old obsolete dead code todo fixme hack workaround \
@@ -76,6 +80,12 @@ const SOURCE_EXTS: &[&str] = &[
 
 /// Lockfiles and other machine-written files that share a source extension.
 const SKIP_FILES: &[&str] = &["pnpm-lock.yaml", "package-lock.yaml"];
+
+/// Names that say the file holds credentials. This walk does not read `.gitignore`,
+/// which is where such files usually are listed.
+const SENSITIVE_NAME_PARTS: &[&str] = &["secret", "credential", "password", "passwd", "local_settings"];
+/// Parts of a `.sql` name that mean a data dump rather than a schema.
+const DUMP_NAME_PARTS: &[&str] = &["dump", "backup"];
 
 #[derive(Debug, Clone)]
 pub struct SourceFile {
@@ -123,16 +133,18 @@ impl Default for Options {
 
 // ---------- walking ----------
 
-/// Read the project's source files, bounded by the caps above. Entries that
-/// resolve outside `dir` are skipped, exactly like every other walker.
-pub fn collect_sources(dir: &Path) -> Vec<SourceFile> {
+/// Read the project's source files, bounded by the caps above, and say whether
+/// a cap stopped the walk. Entries that resolve outside `dir` are skipped, exactly
+/// like every other walker.
+pub fn collect_sources(dir: &Path) -> (Vec<SourceFile>, bool) {
     let Ok(base) = std::fs::canonicalize(dir) else {
-        return Vec::new();
+        return (Vec::new(), false);
     };
-    let mut walk = Walk { base: &base, out: Vec::new(), seen: HashSet::new(), bytes: 0 };
+    let mut walk = Walk { base: &base, out: Vec::new(), seen: HashSet::new(), bytes: 0, entries: 0 };
     walk.seen.insert(base.clone());
     walk.dir(&base, "", MAX_DEPTH);
-    walk.out
+    let capped = walk.full();
+    (walk.out, capped)
 }
 
 struct Walk<'a> {
@@ -142,11 +154,12 @@ struct Walk<'a> {
     /// same folder or file twice.
     seen: HashSet<PathBuf>,
     bytes: usize,
+    entries: usize,
 }
 
 impl Walk<'_> {
     fn full(&self) -> bool {
-        self.out.len() >= MAX_FILES || self.bytes >= MAX_TOTAL_BYTES
+        self.out.len() >= MAX_FILES || self.bytes >= MAX_TOTAL_BYTES || self.entries >= MAX_ENTRIES
     }
 
     fn dir(&mut self, dir: &Path, rel: &str, depth: u32) {
@@ -162,8 +175,13 @@ impl Walk<'_> {
             if self.full() {
                 return;
             }
+            self.entries += 1;
             let name = entry.file_name().to_string_lossy().to_string();
             if name.starts_with('.') {
+                continue;
+            }
+            // Before the costly resolve: a plain file is judged by its name alone.
+            if entry.file_type().is_ok_and(|t| t.is_file()) && !is_source_name(&name) {
                 continue;
             }
             let Some(real) = paths::resolve_child(self.base, &entry.path()) else {
@@ -182,7 +200,7 @@ impl Walk<'_> {
                 if !SKIP_DIRS.contains(&name.as_str()) {
                     self.dir(&real, &child_rel, depth - 1);
                 }
-            } else if is_source_name(&name) {
+            } else if is_source_name(&name) && real.file_name().is_some_and(|n| is_source_name(&n.to_string_lossy())) {
                 self.file(&real, child_rel);
             }
         }
@@ -218,14 +236,15 @@ fn is_skipped_path(rel: &Path) -> bool {
     })
 }
 
-/// True when the walk stopped at a cap, so the index covers only part of the project.
-fn reached_caps(files: &[SourceFile]) -> bool {
-    files.len() >= MAX_FILES || files.iter().map(|f| f.text.len()).sum::<usize>() >= MAX_TOTAL_BYTES
-}
-
 fn is_source_name(name: &str) -> bool {
     let lower = name.to_ascii_lowercase();
     if SKIP_FILES.contains(&lower.as_str()) || lower.contains(".min.") || lower.ends_with(".bundle.js") {
+        return false;
+    }
+    if SENSITIVE_NAME_PARTS.iter().any(|part| lower.contains(part)) {
+        return false;
+    }
+    if lower.ends_with(".sql") && DUMP_NAME_PARTS.iter().any(|part| lower.contains(part)) {
         return false;
     }
     Path::new(&lower)
@@ -504,7 +523,10 @@ impl Bm25 {
     fn rank(&self, query: &[String]) -> Vec<(usize, f64)> {
         let n = self.doc_len.len() as f64;
         let mut scores: HashMap<usize, f64> = HashMap::new();
-        let unique: HashSet<&String> = query.iter().collect();
+        // Sorted, because the float sums below depend on the order of the terms.
+        let mut unique: Vec<&String> = query.iter().collect();
+        unique.sort();
+        unique.dedup();
         for term in unique {
             let Some(list) = self.postings.get(term) else {
                 continue;
@@ -538,9 +560,9 @@ pub struct CodeIndex {
 impl CodeIndex {
     /// Index the project at `dir` with the production settings.
     pub fn build(dir: &Path) -> Self {
-        let files = collect_sources(dir);
+        let (files, partial) = collect_sources(dir);
         let mut index = Self::from_files(&files, Options::default());
-        index.partial = reached_caps(&files);
+        index.partial = partial;
         index
     }
 
@@ -629,15 +651,28 @@ fn cap_excerpt(c: &Chunk, room: usize) -> Option<Excerpt> {
         return None;
     }
     let config_file = lang_of(&c.path) == Lang::Plain;
+    let lines: Vec<&str> = c.text.lines().collect();
     let mut text = String::new();
     let mut end_line = c.start_line - 1;
-    let mut in_pem_block = false;
-    for line in c.text.lines() {
+    let mut in_pem_block = starts_inside_pem_block(&lines);
+    let mut after_secret_name = false;
+    let mut last_withheld = false;
+    for line in lines {
         // Judged first, so neither branch below can show a withheld line. Every
         // line of a PEM block goes, including its short last line.
-        in_pem_block = in_pem_block || line.contains("-----BEGIN");
-        let shown = if in_pem_block || looks_like_credential(line, config_file) { WITHHELD } else { line };
-        in_pem_block = in_pem_block && !line.contains("-----END");
+        in_pem_block = in_pem_block || is_pem_marker(line, "-----BEGIN");
+        let withheld = in_pem_block
+            || (after_secret_name && line.trim_start().starts_with("value:"))
+            || looks_like_credential(line, config_file);
+        in_pem_block = in_pem_block && !is_pem_marker(line, "-----END");
+        after_secret_name = names_a_secret(line);
+        // A run of withheld lines says the same thing once.
+        if withheld && last_withheld {
+            end_line += 1;
+            continue;
+        }
+        last_withheld = withheld;
+        let shown = if withheld { WITHHELD } else { line };
         if text.len() + shown.len() + 1 > room {
             if text.is_empty() {
                 // One very long first line: keep a char-safe prefix of it.
@@ -664,15 +699,41 @@ fn cap_excerpt(c: &Chunk, room: usize) -> Option<Excerpt> {
     Some(Excerpt { path: c.path.clone(), start_line: c.start_line, end_line, text })
 }
 
+/// A real `-----BEGIN ... -----` line, not code that only mentions the marker.
+fn is_pem_marker(line: &str, marker: &str) -> bool {
+    line.split_once(marker).is_some_and(|(_, after)| after.contains("-----"))
+}
+
+/// A chunk can start in the middle of a block: its end marker then comes first.
+fn starts_inside_pem_block(lines: &[&str]) -> bool {
+    let position = |marker: &str| lines.iter().position(|l| is_pem_marker(l, marker));
+    match (position("-----END"), position("-----BEGIN")) {
+        (Some(end), Some(begin)) => end < begin,
+        (Some(_), None) => true,
+        _ => false,
+    }
+}
+
+/// `- name: DB_PASSWORD`, whose value sits on the next line in Kubernetes env lists.
+fn names_a_secret(line: &str) -> bool {
+    let line = line.trim_start().trim_start_matches("- ");
+    line.starts_with("name:") && secret_name_end(&line.to_ascii_lowercase()).is_some()
+}
+
 const WITHHELD: &str = "[line withheld: looks like a credential]";
 const SECRET_WORDS: &[&str] = &[
-    "password", "passwd", "passphrase", "pwd", "_pass", "secret", "token", "api_key", "api-key", "apikey",
-    "private_key", "access_key", "signing_key", "encryption_key", "credential", "auth_key", "authorization",
+    "password", "passwd", "passphrase", "pwd", "dbpass", "secret", "token", "api_key", "api-key", "apikey",
+    "private_key", "privatekey", "access_key", "accesskey", "signing_key", "signingkey", "encryption_key",
+    "encryptionkey", "credential", "auth_key", "authkey", "authorization",
 ];
 const SECRET_PREFIXES: &[&str] = &[
     "sk_live_", "sk_test_", "rk_live_", "rk_test_", "whsec_", "sk-proj-", "sk-ant-", "ghp_", "gho_", "ghs_", "ghu_",
-    "github_pat_", "glpat-", "AKIA", "AIza", "xoxb-", "xoxp-", "xoxa-", "eyJ", "-----BEGIN", "-----END",
+    "github_pat_", "glpat-", "AKIA", "AIza", "xoxb-", "xoxp-", "xoxa-", "-----BEGIN", "-----END",
 ];
+/// Shortest quoted value that counts right after a secret name. Anywhere else on
+/// the line a value has to be longer, because it is less likely to be one.
+const MIN_ASSIGNED_VALUE: usize = 6;
+const MIN_LOOSE_VALUE: usize = 8;
 
 /// True when a line looks like it carries a literal credential: a secret-ish
 /// name assigned a literal value, a well-known key prefix, a password in a URL,
@@ -682,16 +743,57 @@ const SECRET_PREFIXES: &[&str] = &[
 /// a false hit costs one line of context. `config_file` also counts plain unquoted
 /// words as values, which in code would mostly be identifiers.
 fn looks_like_credential(line: &str, config_file: bool) -> bool {
-    if SECRET_PREFIXES.iter().any(|p| line.contains(p)) || has_key_material(line) || has_url_password(line) {
+    if SECRET_PREFIXES.iter().any(|p| line.contains(p))
+        || has_key_material(line)
+        || has_url_password(line)
+        || has_auth_value(line)
+    {
         return true;
     }
-    let lower = line.to_ascii_lowercase();
-    let Some(after_name) = SECRET_WORDS.iter().filter_map(|w| lower.find(w).map(|i| i + w.len())).min() else {
+    let Some(after_name) = secret_name_end(&line.to_ascii_lowercase()) else {
         return false;
     };
     // Every separator counts: `KEY: &str = "..."`, `f(api_key="...")`, `{ token: "...", a: 1 }`.
     let rest = &line[after_name..];
-    rest.match_indices([':', '=']).any(|(i, _)| is_secret_value(&rest[i + 1..], config_file)) || has_quoted_value(rest)
+    rest.match_indices([':', '=']).any(|(i, _)| is_secret_value(&rest[i + 1..], config_file))
+        || (!is_import(line) && has_quoted_value(rest))
+}
+
+/// Where the first secret-ish name on an already lowercased line ends.
+fn secret_name_end(lower: &str) -> Option<usize> {
+    let word = SECRET_WORDS.iter().filter_map(|w| lower.find(w).map(|i| i + w.len())).min();
+    // `pass` counts only as a whole word, unlike the `pass` in `bypass` or `compass`.
+    let bytes = lower.as_bytes();
+    let bare = lower.match_indices("pass").map(|(i, _)| i).find(|&i| {
+        let open = i == 0 || !bytes[i - 1].is_ascii_alphanumeric();
+        open && !bytes.get(i + 4).is_some_and(|b| b.is_ascii_alphanumeric())
+    });
+    [word, bare.map(|i| i + 4)].into_iter().flatten().min()
+}
+
+/// Lines that name a module, where a quoted word is a path and not a value.
+fn is_import(line: &str) -> bool {
+    let line = line.trim_start();
+    ["import ", "from ", "use ", "export {"].iter().any(|k| line.starts_with(k)) || line.contains("require(")
+}
+
+/// `Authorization: Bearer abc...` as one string, or `curl -u user:password`.
+fn has_auth_value(line: &str) -> bool {
+    let words: Vec<&str> =
+        line.split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '`')).filter(|w| !w.is_empty()).collect();
+    words.windows(2).any(|pair| match pair[0].to_ascii_lowercase().as_str() {
+        "bearer" | "basic" => looks_generated(pair[1]),
+        "-u" => pair[1].split_once(':').is_some_and(|(_, password)| is_literal_value(password, MIN_ASSIGNED_VALUE)),
+        _ => false,
+    })
+}
+
+/// Mixed enough to be a generated value rather than the next word of a sentence.
+fn looks_generated(word: &str) -> bool {
+    let has = |test: fn(&char) -> bool| word.chars().any(|c| test(&c));
+    word.chars().count() >= MIN_LOOSE_VALUE
+        && !word.contains(['$', '{', '}', '<', '>', '(', ')'])
+        && (has(char::is_ascii_digit) || (has(char::is_ascii_uppercase) && has(char::is_ascii_lowercase)))
 }
 
 /// No separator at all: `define('DB_PASSWORD', '...')`, `setPassword("...")`,
@@ -707,7 +809,7 @@ fn has_quoted_value(after_name: &str) -> bool {
             return false;
         };
         let literal = &after_open[..close];
-        if is_literal_value(literal) && !literal.contains(char::is_whitespace) {
+        if is_literal_value(literal, MIN_LOOSE_VALUE) && !literal.contains(char::is_whitespace) {
             return true;
         }
         rest = &after_open[close + 1..];
@@ -715,13 +817,21 @@ fn has_quoted_value(after_name: &str) -> bool {
     false
 }
 
-/// Long enough to be a value, and no reference such as `$X`, `${X}`, `$(cmd)`,
-/// `{{ x }}` or `<%= x %>`. A stray `$` inside is left to count: generated
-/// passwords are full of them.
-fn is_literal_value(literal: &str) -> bool {
-    literal.chars().count() >= 8
-        && !literal.starts_with('$')
-        && !["${", "$(", "{{", "<%"].iter().any(|reference| literal.contains(reference))
+/// Long enough to be a value, not a reference, and not just the name of the
+/// thing, as in `type="password"`.
+fn is_literal_value(literal: &str, min_chars: usize) -> bool {
+    literal.chars().count() >= min_chars
+        && !is_reference(literal)
+        && !SECRET_WORDS.iter().any(|word| literal.eq_ignore_ascii_case(word))
+}
+
+/// `$NAME`, `${X}`, `$(cmd)`, `{{ x }}` or `<%= x %>`. A `$` alone proves nothing:
+/// generated passwords and bcrypt hashes are full of them.
+fn is_reference(literal: &str) -> bool {
+    let env_name = literal
+        .strip_prefix('$')
+        .is_some_and(|name| !name.is_empty() && name.chars().all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_'));
+    env_name || ["${", "$(", "{{", "<%"].iter().any(|reference| literal.contains(reference))
 }
 
 /// Does the text after a separator start with a literal, rather than an
@@ -730,7 +840,7 @@ fn is_secret_value(value: &str, config_file: bool) -> bool {
     let value = value.trim_start().trim_start_matches(['=', '>']).trim_start();
     let mut chars = value.chars();
     if let Some(quote @ ('"' | '\'' | '`')) = chars.next() {
-        return is_literal_value(chars.as_str().split(quote).next().unwrap_or(""));
+        return is_literal_value(chars.as_str().split(quote).next().unwrap_or(""), MIN_ASSIGNED_VALUE);
     }
     let word = value.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ')' | '}' | ']')).next();
     let word = word.unwrap_or("");
@@ -741,30 +851,33 @@ fn is_secret_value(value: &str, config_file: bool) -> bool {
     word.chars().count() >= 8 && !word.contains(['(', ')', '$', '{', '}', '[', ']', '<', '>', '&'])
 }
 
-/// A long unbroken run of base64 or hex characters anywhere on the line: a line
-/// of a PEM block, a bare token, `client-key-data: LS0t...`. Needing a digit keeps
-/// `-----` dividers and plain paths out.
+/// A JWT, or a long unbroken run of base64 or hex characters anywhere on the line:
+/// a line of a PEM block, a bare token, `client-key-data: LS0t...`. Needing a digit
+/// keeps `-----` dividers and plain paths out.
 fn has_key_material(line: &str) -> bool {
     line.split(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '`' | ',' | ';' | ':')).any(|token| {
         let t = token.strip_suffix("\\n").unwrap_or(token);
+        if t.starts_with("eyJ") && t.len() >= 20 {
+            return true;
+        }
         t.len() >= 40
             && t.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=' | b'_' | b'-'))
             && t.bytes().any(|b| b.is_ascii_digit())
     })
 }
 
-/// `scheme://user:password@host`
+/// `scheme://user:password@host`, or a long token as the user: `https://token@host`.
 fn has_url_password(line: &str) -> bool {
     line.match_indices("://").any(|(i, _)| {
         let authority = line[i + 3..].split(['/', ' ', '"', '\'', '`']).next().unwrap_or("");
-        authority.rsplit_once('@').is_some_and(|(userinfo, _)| userinfo.contains(':'))
+        authority.rsplit_once('@').is_some_and(|(userinfo, _)| userinfo.contains(':') || userinfo.len() >= 16)
     })
 }
 
 /// The prompt section for a set of excerpts.
 pub fn render_excerpts(excerpts: &[Excerpt]) -> String {
     if excerpts.is_empty() {
-        return "Source excerpts: none (no readable source files matched this check).".into();
+        return "Source excerpts: none for this check. That says nothing about what the project contains.".into();
     }
     let mut out = String::from(
         "Source excerpts (picked on this machine by keyword ranking for this check; partial, not the whole project):\n",
@@ -915,6 +1028,21 @@ mod tests {
             "secretless = whsec_abc",
             "glpat-abc",
             "AIzaabc",
+            "pass: hunter2hunter2",
+            "dbpass = \"abcd1234efgh\"",
+            "const privateKey = \"abcd1234efgh5678\";",
+            "const accessKey = \"abcd1234efgh5678\";",
+            "jwt = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc",
+            // Short values, and values that only look like a reference.
+            "password = \"hunter2\"",
+            "password: \"admin1\"",
+            "password = \"$ecretPass9\"",
+            "password_hash = \"$2b$12$abcdefghijklmnopqrstuu\"",
+            // Header values in one string, and values on a command line.
+            "-H \"Authorization: Bearer abcd1234efgh\" \\",
+            "Authorization: Basic dXNlcjpwYXNz",
+            "curl -u admin:abcd1234efgh https://api.example.com",
+            "git clone https://abcd1234efgh5678@github.com/a/b.git",
         ] {
             assert!(looks_like_credential(bad, false), "{bad}");
         }
@@ -939,6 +1067,17 @@ mod tests {
             // Prose around the word.
             "// the user's password isn't stored here, it's hashed",
             "throw new Error('the password is too short');",
+            // A module path, a name that only contains the letters, the word itself.
+            "import { token } from \"../lib/auth\";",
+            "const token = require(\"../lib/auth\");",
+            "const keyJson = load();",
+            "const compass = bypass(\"northwest\");",
+            "<input type=\"password\" name=\"password\" />",
+            // Near misses for the header and command line rules.
+            "headers: { Authorization: `Bearer ${token}` }",
+            "// Bearer authentication is required here",
+            "docker run -u 1000:1000 app",
+            "git clone ssh://git@github.com/a/b.git",
         ] {
             assert!(!looks_like_credential(ok, false), "{ok}");
         }
@@ -972,6 +1111,48 @@ mod tests {
     }
 
     #[test]
+    fn a_pem_block_cut_by_the_chunk_start_stays_out_too() {
+        let text = "  shortend==\n  -----END RSA PRIVATE KEY-----\nname: kept\n".to_string();
+        let ex = cap_excerpt(&chunk("deploy.yaml", text), 1500).expect("excerpt");
+        assert!(!ex.text.contains("shortend"), "{}", ex.text);
+        assert!(ex.text.contains("name: kept"), "{}", ex.text);
+    }
+
+    #[test]
+    fn code_that_mentions_a_pem_marker_loses_only_that_line() {
+        let text = "if (pem.startsWith(\"-----BEGIN\")) {\n  parse(pem);\n}\n".to_string();
+        let ex = cap_excerpt(&chunk("pem.ts", text), 1500).expect("excerpt");
+        assert!(ex.text.contains("parse(pem);"), "{}", ex.text);
+    }
+
+    #[test]
+    fn a_value_under_a_secret_name_stays_out() {
+        let text = "env:\n  - name: DB_PASSWORD\n    value: \"s3cr3t-value-123\"\n  - name: LOG_LEVEL\n    value: debug\n";
+        let ex = cap_excerpt(&chunk("deploy.yaml", text.to_string()), 1500).expect("excerpt");
+        assert!(!ex.text.contains("s3cr3t"), "{}", ex.text);
+        assert!(ex.text.contains("value: debug"), "{}", ex.text);
+    }
+
+    #[test]
+    fn a_run_of_withheld_lines_is_shown_once() {
+        let text = "password = \"hunter2hunter2\"\n".repeat(5) + "name: kept\n";
+        let ex = cap_excerpt(&chunk("a.yaml", text), 1500).expect("excerpt");
+        assert_eq!(ex.text.matches(WITHHELD).count(), 1, "{}", ex.text);
+        assert!(ex.text.contains("name: kept"), "{}", ex.text);
+        assert_eq!(ex.end_line, 6);
+    }
+
+    #[test]
+    fn files_named_like_credentials_or_dumps_stay_out() {
+        for name in ["secrets.yml", "credentials.yaml", "local_settings.py", "dump.sql", "db_backup.sql"] {
+            assert!(!is_source_name(name), "{name}");
+        }
+        for name in ["main.rs", "schema.sql", "auth.ts"] {
+            assert!(is_source_name(name), "{name}");
+        }
+    }
+
+    #[test]
     fn a_very_long_first_line_is_filtered_too_and_keeps_to_the_budget() {
         let secret = format!("\"private_key\": \"{}\"", "x".repeat(4000));
         let ex = cap_excerpt(&chunk("sa.yaml", secret), 1497).expect("excerpt");
@@ -989,10 +1170,14 @@ mod tests {
 
     #[test]
     fn hitting_a_cap_marks_the_index_partial() {
-        let few = vec![src("a.ts", "x"); 3];
-        assert!(!reached_caps(&few));
-        assert!(reached_caps(&vec![src("a.ts", "x"); MAX_FILES]));
-        assert!(reached_caps(&[src("big.ts", &"x".repeat(MAX_TOTAL_BYTES))]));
+        let base = PathBuf::from(".");
+        let walk = |out: Vec<SourceFile>, bytes: usize, entries: usize| {
+            Walk { base: &base, out, seen: HashSet::new(), bytes, entries }.full()
+        };
+        assert!(!walk(vec![src("a.ts", "x"); 3], 3, 3));
+        assert!(walk(vec![src("a.ts", "x"); MAX_FILES], 0, 0));
+        assert!(walk(Vec::new(), MAX_TOTAL_BYTES, 0));
+        assert!(walk(Vec::new(), 0, MAX_ENTRIES));
     }
 
     #[test]
@@ -1017,7 +1202,7 @@ mod tests {
         tmp.file("proj/web/app.min.js", "var a=1;\n");
         tmp.file("proj/img.ts", "binary\0data\n");
         tmp.file("proj/bundle.ts", &format!("{}\n", "x".repeat(5000)));
-        let found: Vec<String> = collect_sources(&root).into_iter().map(|f| f.path).collect();
+        let found: Vec<String> = collect_sources(&root).0.into_iter().map(|f| f.path).collect();
         assert_eq!(found, vec!["src/main.ts".to_string()]);
     }
 
@@ -1034,7 +1219,7 @@ mod tests {
             eprintln!("skipping: platform refused to create a directory symlink");
             return;
         }
-        let found: Vec<String> = collect_sources(&project).into_iter().map(|f| f.path).collect();
+        let found: Vec<String> = collect_sources(&project).0.into_iter().map(|f| f.path).collect();
         assert_eq!(found, vec!["main.py".to_string()]);
     }
 
@@ -1051,7 +1236,7 @@ mod tests {
             eprintln!("skipping: platform refused to create a directory symlink");
             return;
         }
-        let found: Vec<String> = collect_sources(&project).into_iter().map(|f| f.path).collect();
+        let found: Vec<String> = collect_sources(&project).0.into_iter().map(|f| f.path).collect();
         assert_eq!(found, vec!["main.py".to_string()]);
     }
 
@@ -1101,7 +1286,7 @@ mod tests {
             serde_json::from_str(&std::fs::read_to_string(root.join("queries.json")).expect("queries.json"))
                 .expect("valid json");
         let cases = spec["cases"].as_array().expect("cases").clone();
-        let files = collect_sources(&root.join("notes-hub"));
+        let (files, _) = collect_sources(&root.join("notes-hub"));
         assert!(files.len() >= 20, "fixture project not found or incomplete: {} files", files.len());
 
         // Today's prompts carry README + manifest and no source file at all.
