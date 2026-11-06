@@ -302,13 +302,29 @@ async fn run_loop(
         // Source index for the model-graded axes; built once per project, off the
         // async executor, and only when one of those axes is in this run.
         let code = if axes.iter().any(|a| matches!(a.as_str(), "missing" | "feature" | "bloat")) {
+            push_log(&app, &scan, format!("› {} — indexing source", project.name));
             let index_dir = dir.clone();
-            tauri::async_runtime::spawn_blocking(move || CodeIndex::build(&index_dir))
-                .await
-                .unwrap_or_else(|_| {
-                    push_log(&app, &scan, format!("! source index failed for {}; continuing without excerpts", project.name));
-                    CodeIndex::empty()
-                })
+            let build = tauri::async_runtime::spawn_blocking(move || CodeIndex::build(&index_dir));
+            // Hard cancel aborts here too. The walk itself is bounded and ends on its own.
+            let built = tokio::select! {
+                res = build => Some(res),
+                _ = scan.cancel_notify.notified() => None,
+            };
+            let Some(built) = built else {
+                outcome = "canceled".into();
+                finalize_scan(&db, scan_id, "canceled");
+                set_queue_state(&scan, project.id, "done", current_health(&db, project.id), prev_health);
+                emit_status(&app, &scan);
+                break 'projects;
+            };
+            let index = built.unwrap_or_else(|_| {
+                push_log(&app, &scan, format!("! source index failed for {}; continuing without excerpts", project.name));
+                CodeIndex::empty()
+            });
+            if index.partial {
+                push_log(&app, &scan, format!("› source index of {} is partial: file or size cap reached", project.name));
+            }
+            index
         } else {
             CodeIndex::empty()
         };

@@ -43,8 +43,8 @@ fn read_capped(path: &Path, cap: usize) -> String {
 
 /// Prompt context for one model-graded axis: the project overview plus the
 /// source excerpts that best match `query`. Also returns the files those
-/// excerpts came from, which the axis stores in its payload so the report can
-/// say what the model actually read.
+/// excerpts came from, which the axis stores in its payload as a record of what
+/// the model actually read.
 fn project_context(
     code: &CodeIndex,
     dir: &Path,
@@ -142,7 +142,7 @@ pub async fn analyze_missing(
     // Model pass for type-specific gaps beyond artifact presence (error
     // handling, env examples, docs) — merged, best-effort.
     log("model reviewing structure for deeper gaps");
-    let (context, read_files) = project_context(ctx.code, dir, type_id, retrieve::MISSING_QUERY, log);
+    let (context, mut read_files) = project_context(ctx.code, dir, type_id, retrieve::MISSING_QUERY, log);
     let prompt = format!(
         "You are Codescry, a code auditor. Identify up to 3 MISSING PIECES in this project beyond these already-checked artifacts ({}). Focus on things expected for its type that are absent: error handling around external calls, .env.example, input validation, docs, lockfile. Only report absences you can infer from the context. finding_type must be a short kebab-case slug starting with 'missing-'. primary_target is the missing thing's canonical name.\n\n{}",
         profile
@@ -153,11 +153,11 @@ pub async fn analyze_missing(
             .join(", "),
         context
     );
-    if let Ok(v) = ctx
+    let reply = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &findings_schema(), &[], MODEL_TIMEOUT_SECS)
-        .await
-    {
+        .await;
+    if let Ok(v) = reply {
         if let Ok(extra) = parse_findings(&v) {
             for f in extra.into_iter().take(3) {
                 if !findings.iter().any(|x| x.primary_target == f.primary_target) {
@@ -165,6 +165,8 @@ pub async fn analyze_missing(
                 }
             }
         }
+    } else {
+        read_files.clear(); // the model never answered, so it read nothing
     }
     Ok(AxisOutcome {
         findings,
@@ -546,16 +548,16 @@ pub async fn analyze_bloat(
     }
     // Model pass: dead features / removable cruft the heuristics can't see.
     log("model classifying removable features");
-    let (context, read_files) = project_context(ctx.code, dir, type_id, retrieve::BLOAT_QUERY, log);
+    let (context, mut read_files) = project_context(ctx.code, dir, type_id, retrieve::BLOAT_QUERY, log);
     let prompt = format!(
         "You are Codescry, auditing for BLOAT. From this context, identify up to 3 removable things (dead code paths, generated artifacts committed to the repo, duplicated assets, legacy configs). Do NOT invent sizes — omit size claims entirely. Severity is 'optional' unless it actively causes harm. finding_type: short kebab-case slug starting with 'bloat-'. primary_target: the file/folder/feature name.\n\n{}",
         context
     );
-    if let Ok(v) = ctx
+    let reply = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &findings_schema(), &[], MODEL_TIMEOUT_SECS)
-        .await
-    {
+        .await;
+    if let Ok(v) = reply {
         if let Ok(extra) = parse_findings(&v) {
             for f in extra.into_iter().take(3) {
                 if !findings.iter().any(|x| x.primary_target == f.primary_target) {
@@ -563,6 +565,8 @@ pub async fn analyze_bloat(
                 }
             }
         }
+    } else {
+        read_files.clear(); // the model never answered, so it read nothing
     }
     let reclaimable: u64 = candidates
         .iter()

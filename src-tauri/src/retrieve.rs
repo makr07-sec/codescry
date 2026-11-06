@@ -169,6 +169,11 @@ impl Walk<'_> {
             let Some(real) = paths::resolve_child(self.base, &entry.path()) else {
                 continue;
             };
+            // The name may be a link: judge what it resolves to as well, so
+            // `libs -> node_modules` or `conf -> .secrets` stays out.
+            if real.strip_prefix(self.base).is_ok_and(is_skipped_path) {
+                continue;
+            }
             if !self.seen.insert(real.clone()) {
                 continue;
             }
@@ -204,6 +209,18 @@ impl Walk<'_> {
         self.bytes += text.len();
         self.out.push(SourceFile { path: rel, text });
     }
+}
+
+fn is_skipped_path(rel: &Path) -> bool {
+    rel.components().any(|c| {
+        let name = c.as_os_str().to_string_lossy();
+        name.starts_with('.') || SKIP_DIRS.contains(&name.as_ref())
+    })
+}
+
+/// True when the walk stopped at a cap, so the index covers only part of the project.
+fn reached_caps(files: &[SourceFile]) -> bool {
+    files.len() >= MAX_FILES || files.iter().map(|f| f.text.len()).sum::<usize>() >= MAX_TOTAL_BYTES
 }
 
 fn is_source_name(name: &str) -> bool {
@@ -447,7 +464,7 @@ fn tokenize(text: &str, code_tokens: bool) -> Vec<String> {
                 continue;
             }
             match ABBREVIATIONS.iter().find(|(from, _)| *from == lower) {
-                Some((_, to)) => out.push((*to).to_string()),
+                Some((_, to)) => out.push(stem(to)),
                 None => out.push(stem(&lower)),
             }
         }
@@ -514,12 +531,17 @@ pub struct CodeIndex {
     content: Bm25,
     names: Option<Bm25>,
     opts: Options,
+    /// The walk stopped at a cap, so this index covers only part of the project.
+    pub partial: bool,
 }
 
 impl CodeIndex {
     /// Index the project at `dir` with the production settings.
     pub fn build(dir: &Path) -> Self {
-        Self::from_files(&collect_sources(dir), Options::default())
+        let files = collect_sources(dir);
+        let mut index = Self::from_files(&files, Options::default());
+        index.partial = reached_caps(&files);
+        index
     }
 
     /// An index with nothing in it — used when no model-graded axis runs.
@@ -539,7 +561,7 @@ impl CodeIndex {
                 t
             }))
         });
-        Self { chunks, content, names, opts }
+        Self { chunks, content, names, opts, partial: false }
     }
 
     /// Chunk ids, best first. With the names ranker on, the two rankings are
@@ -606,14 +628,20 @@ fn cap_excerpt(c: &Chunk, room: usize) -> Option<Excerpt> {
     if room < 200 {
         return None;
     }
+    let config_file = lang_of(&c.path) == Lang::Plain;
     let mut text = String::new();
     let mut end_line = c.start_line - 1;
     for line in c.text.lines() {
-        let cost = line.len() + 1;
-        if text.len() + cost > room {
+        // Judged first, so neither branch below can let a credential through.
+        let shown = if looks_like_credential(line, config_file) { WITHHELD } else { line };
+        if text.len() + shown.len() + 1 > room {
             if text.is_empty() {
                 // One very long first line: keep a char-safe prefix of it.
-                text = line.chars().take(room.saturating_sub(2)).collect();
+                let mut cut = room;
+                while !shown.is_char_boundary(cut) {
+                    cut -= 1;
+                }
+                text.push_str(&shown[..cut]);
                 text.push('…');
                 end_line += 1;
             } else {
@@ -621,11 +649,7 @@ fn cap_excerpt(c: &Chunk, room: usize) -> Option<Excerpt> {
             }
             break;
         }
-        if looks_like_credential(line) {
-            text.push_str("[line withheld: looks like a credential]");
-        } else {
-            text.push_str(line);
-        }
+        text.push_str(shown);
         text.push('\n');
         end_line += 1;
     }
@@ -636,32 +660,68 @@ fn cap_excerpt(c: &Chunk, room: usize) -> Option<Excerpt> {
     Some(Excerpt { path: c.path.clone(), start_line: c.start_line, end_line, text })
 }
 
-const SECRET_WORDS: &[&str] =
-    &["password", "passwd", "secret", "token", "api_key", "apikey", "private_key", "credential", "auth_key"];
-const SECRET_PREFIXES: &[&str] = &["sk_live_", "sk_test_", "ghp_", "gho_", "github_pat_", "AKIA", "xoxb-", "-----BEGIN"];
+const WITHHELD: &str = "[line withheld: looks like a credential]";
+const SECRET_WORDS: &[&str] = &[
+    "password", "passwd", "passphrase", "secret", "token", "api_key", "api-key", "apikey", "private_key",
+    "credential", "auth_key",
+];
+const SECRET_PREFIXES: &[&str] =
+    &["sk_live_", "sk_test_", "ghp_", "gho_", "github_pat_", "AKIA", "xoxb-", "-----BEGIN", "-----END"];
 
 /// True when a line looks like it carries a literal credential: a secret-ish
-/// name assigned a long quoted value, or a well-known key prefix. Such lines
-/// are replaced in excerpts so a hard-coded key never reaches the prompt (and
-/// from there a stored finding or an export).
-fn looks_like_credential(line: &str) -> bool {
-    if SECRET_PREFIXES.iter().any(|p| line.contains(p)) {
+/// name assigned a literal value, a well-known key prefix, a password in a URL,
+/// or a long key-like blob. Such lines are replaced in excerpts so a hard-coded
+/// key does not reach the prompt (and from there a stored finding or an export).
+/// It is a heuristic, and it leans towards withholding: a false hit costs one
+/// line of context. `config_file` also counts plain unquoted words as values,
+/// which in code would mostly be identifiers.
+fn looks_like_credential(line: &str, config_file: bool) -> bool {
+    if SECRET_PREFIXES.iter().any(|p| line.contains(p)) || is_key_material(line) || has_url_password(line) {
         return true;
     }
     let lower = line.to_ascii_lowercase();
-    if !SECRET_WORDS.iter().any(|w| lower.contains(w)) {
-        return false;
-    }
-    let Some(pos) = line.find([':', '=']) else {
+    let Some(after_name) = SECRET_WORDS.iter().filter_map(|w| lower.find(w).map(|i| i + w.len())).min() else {
         return false;
     };
-    let value = line[pos + 1..].trim().trim_start_matches(['=', '>']).trim();
-    let quoted = value.starts_with(['"', '\'', '`']);
-    let literal = value.trim_matches(|c| matches!(c, '"' | '\'' | '`' | ',' | ';'));
-    // A literal, not an expression: no call, no interpolation, no whitespace.
-    quoted
-        && literal.chars().count() >= 8
-        && !literal.contains(|c: char| c.is_whitespace() || matches!(c, '(' | ')' | '$' | '{' | '}'))
+    // Every separator counts: `KEY: &str = "..."`, `f(api_key="...")`, `{ token: "...", a: 1 }`.
+    let rest = &line[after_name..];
+    rest.match_indices([':', '=']).any(|(i, _)| is_secret_value(&rest[i + 1..], config_file))
+}
+
+/// Does the text after a separator start with a literal, rather than an
+/// expression, a type or an environment reference?
+fn is_secret_value(value: &str, config_file: bool) -> bool {
+    let value = value.trim_start().trim_start_matches(['=', '>']).trim_start();
+    let mut chars = value.chars();
+    let literal = match chars.next() {
+        Some(quote @ ('"' | '\'' | '`')) => chars.as_str().split(quote).next().unwrap_or(""),
+        _ => {
+            let word = value.split(|c: char| c.is_whitespace() || matches!(c, ',' | ';' | ')' | '}' | ']')).next();
+            let word = word.unwrap_or("");
+            if !config_file && !word.contains(|c: char| c.is_ascii_digit()) {
+                return false;
+            }
+            word
+        }
+    };
+    literal.chars().count() >= 8 && !literal.contains(['(', ')', '$', '{', '}', '[', ']', '<', '>', '&'])
+}
+
+/// A long unbroken run of base64 or hex characters: a line of a PEM block, a
+/// bare token. Needing a digit keeps `-----` dividers and plain paths out.
+fn is_key_material(line: &str) -> bool {
+    let t = line.trim().trim_matches(|c| matches!(c, '"' | '\'' | '`' | ',' | ';'));
+    t.len() >= 40
+        && t.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'+' | b'/' | b'=' | b'_' | b'-'))
+        && t.bytes().any(|b| b.is_ascii_digit())
+}
+
+/// `scheme://user:password@host`
+fn has_url_password(line: &str) -> bool {
+    line.match_indices("://").any(|(i, _)| {
+        let authority = line[i + 3..].split(['/', ' ', '"', '\'', '`']).next().unwrap_or("");
+        authority.rsplit_once('@').is_some_and(|(userinfo, _)| userinfo.contains(':'))
+    })
 }
 
 /// The prompt section for a set of excerpts.
@@ -708,6 +768,10 @@ mod tests {
         assert_eq!(tokenize("validation validate validator", true), vec!["valida"; 3]);
         assert_eq!(tokenize("authentication", true), vec!["auth"]);
         assert_eq!(tokenize("Database DB", true), vec!["db", "db"]);
+        // An abbreviation must land on the same token as its spelled-out form.
+        for (short, long) in [("req", "request"), ("pwd", "password"), ("msg", "message"), ("ctx", "context")] {
+            assert_eq!(tokenize(short, true), tokenize(long, true), "{short}");
+        }
         // The plain tokenizer is what the evaluation's baseline uses.
         assert_eq!(tokenize("sendWelcomeEmail now", false), vec!["sendwelcomeemail", "now"]);
     }
@@ -782,17 +846,41 @@ mod tests {
             "  password: \"hunter2hunter2\"",
             "STRIPE = 'sk_live_abcdefghijkl'",
             "-----BEGIN RSA PRIVATE KEY-----",
+            "-----END RSA PRIVATE KEY-----",
+            // Typed declarations, keyword arguments, inline objects.
+            "const API_KEY: &str = \"abcd1234efgh5678\";",
+            "const apiKey: string = \"abcd1234efgh5678\";",
+            "client = Client(api_key=\"abcd1234efgh5678\")",
+            "{ name: \"x\", token: \"abcd1234efgh5678\" }",
+            // Unquoted values and trailing comments.
+            "export DB_PASSWORD=s3cr3t-value-123",
+            "POSTGRES_PASSWORD: hunter2hunter2",
+            "password = \"abc123def\" # prod",
+            // A password in a URL, without any secret-ish name.
+            "DATABASE_URL=postgres://app:hunter2@db.example.com/main",
+            // The body of a PEM block, line by line.
+            "MIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun",
         ] {
-            assert!(looks_like_credential(bad), "{bad}");
+            assert!(looks_like_credential(bad, false), "{bad}");
         }
         for ok in [
             "const hash = await bcrypt.hash(password, 12);",
             "password: string;",
+            "password: Option<String>,",
             "const token = req.headers.authorization;",
+            "const token = process.env.API_TOKEN;",
             "if (!password) throw new Error('missing');",
+            "DB_PASSWORD=${DB_PASSWORD}",
+            "password: \"\",",
+            "// ----------------------------------------------------",
+            "const url = \"https://example.com/a:b@c\";",
+            "src/components/dashboard/widgets/charts/index",
         ] {
-            assert!(!looks_like_credential(ok), "{ok}");
+            assert!(!looks_like_credential(ok, false), "{ok}");
         }
+        // An unquoted word counts as a value in config files, not in code.
+        assert!(looks_like_credential("POSTGRES_PASSWORD: correcthorsebattery", true));
+        assert!(!looks_like_credential("password: PasswordValue,", false));
         let c = Chunk {
             path: "deploy.sh".into(),
             start_line: 1,
@@ -803,6 +891,42 @@ mod tests {
         let ex = cap_excerpt(&c, 1500).expect("excerpt");
         assert!(!ex.text.contains("s3cr3t"));
         assert!(ex.text.contains("withheld"));
+    }
+
+    fn chunk(path: &str, text: String) -> Chunk {
+        Chunk { path: path.into(), start_line: 1, end_line: 60, text, signatures: vec![] }
+    }
+
+    #[test]
+    fn a_whole_pem_block_stays_out_of_an_excerpt() {
+        let body = "MIIEowIBAAKCAQEAu1SU1LfVLPHCozMxH2Mo4lgOEePzNm0tRgeLezV6ffAt0gun";
+        let text = format!("key: |\n  -----BEGIN RSA PRIVATE KEY-----\n  {body}\n  {body}\n  -----END RSA PRIVATE KEY-----\n");
+        let ex = cap_excerpt(&chunk("deploy.yaml", text), 1500).expect("excerpt");
+        assert!(!ex.text.contains("MIIE"), "{}", ex.text);
+    }
+
+    #[test]
+    fn a_very_long_first_line_is_filtered_too_and_keeps_to_the_budget() {
+        let secret = format!("\"private_key\": \"{}\"", "x".repeat(4000));
+        let ex = cap_excerpt(&chunk("sa.yaml", secret), 1497).expect("excerpt");
+        assert_eq!(ex.text, WITHHELD);
+        // Multi-byte text: the cap counts bytes, and the cut stays on a char boundary.
+        let ex = cap_excerpt(&chunk("a.ts", "字".repeat(4000)), 1497).expect("excerpt");
+        assert!(ex.text.len() <= 1500, "{}", ex.text.len());
+    }
+
+    #[test]
+    fn withheld_lines_count_against_the_budget() {
+        let ex = cap_excerpt(&chunk("a.yaml", "-----END KEY-----\n".repeat(200)), 1000).expect("excerpt");
+        assert!(ex.text.len() <= 1003, "{}", ex.text.len());
+    }
+
+    #[test]
+    fn hitting_a_cap_marks_the_index_partial() {
+        let few = vec![src("a.ts", "x"); 3];
+        assert!(!reached_caps(&few));
+        assert!(reached_caps(&vec![src("a.ts", "x"); MAX_FILES]));
+        assert!(reached_caps(&[src("big.ts", &"x".repeat(MAX_TOTAL_BYTES))]));
     }
 
     #[test]
@@ -841,6 +965,23 @@ mod tests {
         let outside = tmp.dir("outside");
         tmp.file("outside/secret.py", "API_KEY = 'do-not-read'\n");
         if symlink_dir(&outside, &project.join("linked")).is_none() {
+            eprintln!("skipping: platform refused to create a directory symlink");
+            return;
+        }
+        let found: Vec<String> = collect_sources(&project).into_iter().map(|f| f.path).collect();
+        assert_eq!(found, vec!["main.py".to_string()]);
+    }
+
+    #[test]
+    fn a_link_cannot_pull_a_skipped_folder_in_under_another_name() {
+        let tmp = TmpDir::new("retrieve-link-skip");
+        let project = tmp.dir("project");
+        tmp.file("project/main.py", "def main():\n    pass\n");
+        tmp.file("project/.secrets/keys.py", "KEY = 1\n");
+        tmp.file("project/node_modules/lib/index.ts", "export const n = 1;\n");
+        if symlink_dir(&project.join(".secrets"), &project.join("conf")).is_none()
+            || symlink_dir(&project.join("node_modules"), &project.join("libs")).is_none()
+        {
             eprintln!("skipping: platform refused to create a directory symlink");
             return;
         }

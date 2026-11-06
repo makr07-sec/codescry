@@ -209,8 +209,9 @@ lockfile, undocumented setup.
 For Missing pieces, Feature gaps and Bloat the model also sees a few short **source excerpts**
 (about 6 KB in total). Codescry picks them on your machine with a keyword ranking (BM25 over
 definition-sized chunks, fused with a path/signature ranking) — no embedding model, no extra
-download, nothing leaves the computer. The files an axis read are listed in its result as
-`source_files_read`.
+download, nothing leaves the computer. Lines that look like credentials are withheld from the
+excerpts on a best-effort basis, and the files the model read are stored with the axis result
+(`source_files_read`).
 
 ### Feature gaps
 
