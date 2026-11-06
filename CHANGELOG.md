@@ -1,3 +1,10 @@
+## [1.4.1](https://github.com/makr07-sec/codescry/compare/v1.4.0...v1.4.1) (2026-11-06)
+
+
+### Bug Fixes
+
+* skip, pause, timer, axis filter and second scrollbar ([#60](https://github.com/makr07-sec/codescry/issues/60)) ([807ad2d](https://github.com/makr07-sec/codescry/commit/807ad2dcde15378021a64ff0f3e2ea5b18807c66))
+
 # [1.4.0](https://github.com/makr07-sec/codescry/compare/v1.3.1...v1.4.0) (2026-10-08)
 
 
