@@ -454,7 +454,7 @@ async fn run_loop(
                         CodeIndex::empty()
                     });
                     if index.partial {
-                        push_log(&app, &scan, format!("› source index of {} is partial: file or size cap reached", project.name));
+                        push_log(&app, &scan, format!("› source index of {} is partial: a walk limit was reached", project.name));
                     }
                     index
                 }
