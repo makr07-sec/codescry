@@ -1055,7 +1055,7 @@ mod tests {
             "dbpass = \"abcd1234efgh\"",
             "const privateKey = \"abcd1234efgh5678\";",
             "const accessKey = \"abcd1234efgh5678\";",
-            "jwt = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc",
+            "jwt = eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abc", // product-check: ok (invented test value)
             // Short values, and values that only look like a reference.
             "password = \"hunter2\"",
             "password: \"admin1\"",
@@ -1067,9 +1067,9 @@ mod tests {
             "curl -u admin:abcd1234efgh https://api.example.com",
             "git clone https://abcd1234efgh5678@github.com/a/b.git",
             // A JWT with no space before it.
-            "SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.fakeSig123",
-            "Cookie: session=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.fakeSig123",
-            "const u = \"https://x.test/cb?token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.fakeSig123&user=1\";",
+            "SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.fakeSig123", // product-check: ok (invented test value)
+            "Cookie: session=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.fakeSig123", // product-check: ok (invented test value)
+            "const u = \"https://x.test/cb?token=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.fakeSig123&user=1\";", // product-check: ok (invented test value)
             // A value on a line that also names a module.
             "const token = require('jsonwebtoken').sign(claims, 'hunter2hunter2');",
             "require(token.equals(\"hunter2hunter2\"))",
