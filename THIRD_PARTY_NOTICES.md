@@ -384,12 +384,12 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `rusqlite` | 0.41.1 | MIT | <https://crates.io/crates/rusqlite/0.41.1> |
 | `rustc-hash` | 2.1.3 | Apache-2.0 OR MIT | <https://crates.io/crates/rustc-hash/2.1.3> |
 | `rustix` | 1.1.4 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | <https://crates.io/crates/rustix/1.1.4> |
-| `rustls` | 0.23.41 | Apache-2.0 OR ISC OR MIT | <https://crates.io/crates/rustls/0.23.41> |
+| `rustls` | 0.23.46 | Apache-2.0 OR ISC OR MIT | <https://crates.io/crates/rustls/0.23.46> |
 | `rustls-native-certs` | 0.8.4 | Apache-2.0 OR ISC OR MIT | <https://crates.io/crates/rustls-native-certs/0.8.4> |
 | `rustls-pki-types` | 1.15.0 | MIT OR Apache-2.0 | <https://crates.io/crates/rustls-pki-types/1.15.0> |
 | `rustls-platform-verifier` | 0.7.0 | MIT OR Apache-2.0 | <https://crates.io/crates/rustls-platform-verifier/0.7.0> |
 | `rustls-platform-verifier-android` | 0.1.1 | MIT OR Apache-2.0 | <https://crates.io/crates/rustls-platform-verifier-android/0.1.1> |
-| `rustls-webpki` | 0.103.13 | ISC | <https://crates.io/crates/rustls-webpki/0.103.13> |
+| `rustls-webpki` | 0.103.16 | ISC | <https://crates.io/crates/rustls-webpki/0.103.16> |
 | `rustversion` | 1.0.22 | MIT OR Apache-2.0 | <https://crates.io/crates/rustversion/1.0.22> |
 | `ryu` | 1.0.23 | Apache-2.0 OR BSL-1.0 | <https://crates.io/crates/ryu/1.0.23> |
 | `same-file` | 1.0.6 | Unlicense/MIT | <https://crates.io/crates/same-file/1.0.6> |
