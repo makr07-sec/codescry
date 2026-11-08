@@ -121,6 +121,22 @@ describe("inlineParts", () => {
     expect(inlineParts("a ** b")).toEqual([{ text: "a ** b", bold: false }]);
   });
 
+  it("leaves stray and triple asterisks, and bold around nothing, as typed", () => {
+    expect(inlineParts("***breaking*** drop v1")).toEqual([{ text: "***breaking*** drop v1", bold: false }]);
+    expect(inlineParts("use ** ** as separator")).toEqual([{ text: "use ** ** as separator", bold: false }]);
+  });
+
+  it("never reads bold inside a code span", () => {
+    expect(inlineParts("**ci:** glob `**/*.ts` now matches **all** files")).toEqual([
+      { text: "ci:", bold: true },
+      { text: " glob ", bold: false },
+      { text: "**/*.ts", bold: false, code: true },
+      { text: " now matches ", bold: false },
+      { text: "all", bold: true },
+      { text: " files", bold: false },
+    ]);
+  });
+
   it("handles bold in the middle and at the end", () => {
     expect(inlineParts("one **two** three **four**")).toEqual([
       { text: "one ", bold: false },

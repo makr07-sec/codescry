@@ -70,8 +70,8 @@ on every OS you ship; the rest on at least one.
 | TC-007 | The same with the network off | "Couldn't reach GitHub — try again later" |
 | TC-008 | The same in offline mode | "Skipped — offline mode is on" |
 | TC-009 | First launch after updating | "What's new in Codescry *version*" with the notes (or "This build shipped without release notes.") and **Got it**; not shown again |
-| TC-105 | First launch after an update whose notes name a scope (e.g. 1.5.1, "**retrieve:** close the review findings…") | The scope reads in bold ("**retrieve:**"); no asterisks are shown anywhere in the notes |
 | TC-102 | Windows installer look (`.msi`, and the NSIS `-setup.exe`) | Welcome and finish pages show the dark Codescry panel with the teal gem on the left; inner pages show the gem tab at the right of the white banner (NSIS: the Codescry badge on the left of the header, and "© Codescry, a HelveticLabs project" above the buttons instead of "Nullsoft Install System"); no stock WiX/NSIS art; all installer text readable at 100 % and 150 % display scale |
+| TC-105 | First launch after an update whose notes name a scope (e.g. 1.5.1, "**retrieve:** close the review findings…") | The scope reads in bold ("**retrieve:**"); no asterisks are shown anywhere in the notes |
 
 ## 2. Onboarding
 

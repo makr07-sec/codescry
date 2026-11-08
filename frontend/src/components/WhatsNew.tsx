@@ -20,6 +20,27 @@ interface Shown {
   releases: ReleaseEntry[];
 }
 
+/** One release-note bullet: the commit scope in bold, code as code, no markdown left showing. */
+export function NoteText({ item }: { item: string }) {
+  return (
+    <>
+      {inlineParts(item).map((part, j) =>
+        part.code ? (
+          <code key={j} className="mono" style={{ fontSize: "0.92em" }}>
+            {part.text}
+          </code>
+        ) : part.bold ? (
+          <strong key={j} style={{ color: "var(--tx)", fontWeight: 600 }}>
+            {part.text}
+          </strong>
+        ) : (
+          <span key={j}>{part.text}</span>
+        ),
+      )}
+    </>
+  );
+}
+
 export function WhatsNew() {
   const { settings, setSettings } = useApp();
   const [shown, setShown] = useState<Shown | null>(null);
@@ -91,15 +112,7 @@ export function WhatsNew() {
                 <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 13.5, color: "var(--tx2)" }}>
                   {section.items.map((item, i) => (
                     <li key={i} style={{ marginBottom: 2 }}>
-                      {inlineParts(item).map((part, j) =>
-                        part.bold ? (
-                          <strong key={j} style={{ color: "var(--tx)", fontWeight: 600 }}>
-                            {part.text}
-                          </strong>
-                        ) : (
-                          <span key={j}>{part.text}</span>
-                        ),
-                      )}
+                      <NoteText item={item} />
                     </li>
                   ))}
                 </ul>

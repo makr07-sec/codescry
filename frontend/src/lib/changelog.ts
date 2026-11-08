@@ -77,23 +77,44 @@ export function parseChangelog(raw: string): ReleaseEntry[] {
 export interface InlinePart {
   text: string;
   bold: boolean;
+  /** A `code span`: shown as code, nothing inside it is read as markup. */
+  code?: boolean;
+}
+
+// **bold**: the markers touch text on the inside and have no third asterisk on the
+// outside, so "***x***", "** **" and a lone "**" stay as typed. (The outside check is done
+// by hand: a regex lookbehind fails to parse in older macOS web views.)
+const BOLD = /\*\*(?=[^\s*])([^]*?[^\s*])\*\*/g;
+const CODE = /`([^`]+)`/g;
+
+function boldRuns(text: string, parts: InlinePart[]): void {
+  let last = 0;
+  for (const match of text.matchAll(BOLD)) {
+    const at = match.index ?? 0;
+    const end = at + match[0].length;
+    if (text[at - 1] === "*" || text[end] === "*") continue;
+    if (at > last) parts.push({ text: text.slice(last, at), bold: false });
+    parts.push({ text: match[1], bold: true });
+    last = end;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last), bold: false });
 }
 
 /**
- * Splits a bullet into plain and bold runs. semantic-release writes the commit
- * scope as `**retrieve:**`; shown as text, the asterisks read as noise. An
- * unpaired `**` stays as typed.
+ * Splits a bullet into plain, bold and code runs. semantic-release writes the
+ * commit scope as `**retrieve:**`; shown as text, the asterisks read as noise.
+ * Code spans are taken out first, so a glob in backticks is never read as bold.
  */
 export function inlineParts(item: string): InlinePart[] {
   const parts: InlinePart[] = [];
-  const BOLD = /\*\*(.+?)\*\*/g;
   let last = 0;
-  for (let match = BOLD.exec(item); match; match = BOLD.exec(item)) {
-    if (match.index > last) parts.push({ text: item.slice(last, match.index), bold: false });
-    parts.push({ text: match[1], bold: true });
-    last = match.index + match[0].length;
+  for (const match of item.matchAll(CODE)) {
+    const at = match.index ?? 0;
+    boldRuns(item.slice(last, at), parts);
+    parts.push({ text: match[1], bold: false, code: true });
+    last = at + match[0].length;
   }
-  if (last < item.length) parts.push({ text: item.slice(last), bold: false });
+  boldRuns(item.slice(last), parts);
   return parts;
 }
 
