@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareVersions, isNewVersion, parseChangelog, releasesSince } from "./changelog";
+import { compareVersions, inlineParts, isNewVersion, parseChangelog, releasesSince } from "./changelog";
 
 // Shaped exactly like the semantic-release output in CHANGELOG.md.
 const SAMPLE = `# [1.1.0](https://github.com/o/r/compare/v1.0.0...v1.1.0) (2026-06-13)
@@ -105,5 +105,44 @@ describe("releasesSince", () => {
 
   it("returns nothing rather than throwing when notes are missing for the jump", () => {
     expect(releasesSince(entries, "1.1.0", "1.2.0")).toEqual([]);
+  });
+});
+
+describe("inlineParts", () => {
+  it("turns the commit scope into a bold run", () => {
+    expect(inlineParts("**retrieve:** close the review findings")).toEqual([
+      { text: "retrieve:", bold: true },
+      { text: " close the review findings", bold: false },
+    ]);
+  });
+
+  it("keeps plain text and an unpaired marker as typed", () => {
+    expect(inlineParts("plain text")).toEqual([{ text: "plain text", bold: false }]);
+    expect(inlineParts("a ** b")).toEqual([{ text: "a ** b", bold: false }]);
+  });
+
+  it("leaves stray and triple asterisks, and bold around nothing, as typed", () => {
+    expect(inlineParts("***breaking*** drop v1")).toEqual([{ text: "***breaking*** drop v1", bold: false }]);
+    expect(inlineParts("use ** ** as separator")).toEqual([{ text: "use ** ** as separator", bold: false }]);
+  });
+
+  it("never reads bold inside a code span", () => {
+    expect(inlineParts("**ci:** glob `**/*.ts` now matches **all** files")).toEqual([
+      { text: "ci:", bold: true },
+      { text: " glob ", bold: false },
+      { text: "**/*.ts", bold: false, code: true },
+      { text: " now matches ", bold: false },
+      { text: "all", bold: true },
+      { text: " files", bold: false },
+    ]);
+  });
+
+  it("handles bold in the middle and at the end", () => {
+    expect(inlineParts("one **two** three **four**")).toEqual([
+      { text: "one ", bold: false },
+      { text: "two", bold: true },
+      { text: " three ", bold: false },
+      { text: "four", bold: true },
+    ]);
   });
 });
