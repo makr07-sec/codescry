@@ -74,6 +74,29 @@ export function parseChangelog(raw: string): ReleaseEntry[] {
   return entries.filter((e) => e.sections.some((s) => s.items.length > 0));
 }
 
+export interface InlinePart {
+  text: string;
+  bold: boolean;
+}
+
+/**
+ * Splits a bullet into plain and bold runs. semantic-release writes the commit
+ * scope as `**retrieve:**`; shown as text, the asterisks read as noise. An
+ * unpaired `**` stays as typed.
+ */
+export function inlineParts(item: string): InlinePart[] {
+  const parts: InlinePart[] = [];
+  const BOLD = /\*\*(.+?)\*\*/g;
+  let last = 0;
+  for (let match = BOLD.exec(item); match; match = BOLD.exec(item)) {
+    if (match.index > last) parts.push({ text: item.slice(last, match.index), bold: false });
+    parts.push({ text: match[1], bold: true });
+    last = match.index + match[0].length;
+  }
+  if (last < item.length) parts.push({ text: item.slice(last), bold: false });
+  return parts;
+}
+
 /** Semver-ish compare: numeric core, then prerelease (a release outranks its prereleases). */
 export function compareVersions(a: string, b: string): number {
   const [coreA, preA = ""] = a.split("-", 2);

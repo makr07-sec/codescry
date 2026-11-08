@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { en } from "../i18n/en";
 import { appVersion } from "../lib/ipc";
-import { isNewVersion, releasesSince, type ReleaseEntry } from "../lib/changelog";
+import { inlineParts, isNewVersion, releasesSince, type ReleaseEntry } from "../lib/changelog";
 import { useApp } from "../state/AppContext";
 import { Modal } from "./ui";
 
@@ -90,7 +90,17 @@ export function WhatsNew() {
                 </div>
                 <ul style={{ margin: "4px 0 0", paddingLeft: 18, fontSize: 13.5, color: "var(--tx2)" }}>
                   {section.items.map((item, i) => (
-                    <li key={i} style={{ marginBottom: 2 }}>{item}</li>
+                    <li key={i} style={{ marginBottom: 2 }}>
+                      {inlineParts(item).map((part, j) =>
+                        part.bold ? (
+                          <strong key={j} style={{ color: "var(--tx)", fontWeight: 600 }}>
+                            {part.text}
+                          </strong>
+                        ) : (
+                          <span key={j}>{part.text}</span>
+                        ),
+                      )}
+                    </li>
                   ))}
                 </ul>
               </div>
