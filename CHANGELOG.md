@@ -1,3 +1,10 @@
+## [1.5.2](https://github.com/makr07-sec/codescry/compare/v1.5.1...v1.5.2) (2026-11-08)
+
+
+### Bug Fixes
+
+* release-note scopes read bold in What's new, footer opens the rendered notes ([#62](https://github.com/makr07-sec/codescry/issues/62)) ([398e58c](https://github.com/makr07-sec/codescry/commit/398e58cf3b7d9d2c69c6c280972aeae2b4d799be))
+
 ## [1.5.1](https://github.com/makr07-sec/codescry/compare/v1.5.0...v1.5.1) (2026-11-06)
 
 
