@@ -1,3 +1,10 @@
+## [1.6.1](https://github.com/makr07-sec/codescry/compare/v1.6.0...v1.6.1) (2026-11-10)
+
+
+### Bug Fixes
+
+* **installer:** msi closes a running Codescry; site offers .exe first ([#65](https://github.com/makr07-sec/codescry/issues/65)) ([46e7772](https://github.com/makr07-sec/codescry/commit/46e777212a97e305f067d699babde3804613f21a))
+
 # [1.6.0](https://github.com/makr07-sec/codescry/compare/v1.5.2...v1.6.0) (2026-11-10)
 
 
