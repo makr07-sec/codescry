@@ -265,6 +265,35 @@ mod tests {
     }
 
     #[test]
+    fn the_msi_closes_the_app_by_its_real_image_name() {
+        // installer/close-app.wxs names the executable literally (WiX fragments see no
+        // Tauri variables). Without a mainBinaryName override the executable is the Cargo
+        // package name; a rename would silently turn the close into a no-op.
+        let fragment = include_str!("../installer/close-app.wxs");
+        let name = env!("CARGO_PKG_NAME");
+        for needle in [
+            format!("Get-Process {name} "),
+            format!("'[INSTALLDIR]{name}.exe'"),
+        ] {
+            assert!(fragment.contains(&needle), "close-app.wxs must contain {needle}");
+        }
+        assert!(fragment.contains("<ComponentGroup Id=\"CloseRunningApp\" />"));
+
+        let conf: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert!(conf.get("mainBinaryName").is_none());
+        let wix = &conf["bundle"]["windows"]["wix"];
+        assert!(wix["fragmentPaths"]
+            .as_array()
+            .unwrap()
+            .contains(&"installer/close-app.wxs".into()));
+        assert!(wix["componentGroupRefs"]
+            .as_array()
+            .unwrap()
+            .contains(&"CloseRunningApp".into()));
+    }
+
+    #[test]
     fn progress_is_reported_in_steps_and_at_the_end() {
         // Small chunks below the step stay quiet …
         assert!(!should_report(0, 16 * 1024, Some(10 * 1024 * 1024)));

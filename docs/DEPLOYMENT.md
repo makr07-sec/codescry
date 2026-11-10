@@ -358,9 +358,21 @@ artifacts — until then the app keeps reporting "up to date".
 A version from before this feature (1.5.2 and older) has no install button: it links to the
 download page, and that one update is installed by hand.
 
-The NSIS setup (`Codescry-windows-x64-setup.exe`) closes a running Codescry by itself
-(`src-tauri/installer/hooks.nsh`). The `.msi` — the Windows download on the website — has no
-such hook; it relies on Windows Installer's own files-in-use handling.
+Both Windows installers close a running Codescry by themselves before they copy files: the
+NSIS setup (`Codescry-windows-x64-setup.exe`) through `src-tauri/installer/hooks.nsh`, the
+`.msi` through the WiX fragment `src-tauri/installer/close-app.wxs`. Both touch only the copy in
+their own install folder, ask it to close and end it after a few seconds. The `.msi` does this in
+an immediate custom action before `InstallValidate`, where Windows Installer would otherwise stop
+at its files-in-use dialog; it runs as the installing user, so a copy another signed-in user has
+open still gets that dialog. `.github/workflows/installer.yml` builds the fragment into a small
+test package and checks it on a real upgrade over a running copy whenever the installer files
+change; its fit with Tauri's own `main.wxs` is checked by the release build.
+
+The website offers the `.exe` setup first: it installs per user, needs no admin rights and no
+UAC prompt on in-app updates. The `.msi` (per machine, admin rights) is the alternative below
+it. The NSIS setup finds an earlier `.msi` install of Codescry and uninstalls it first; the
+data folder is not touched. An `.msi` from 1.6.0 or older has no close action, so if Codescry is
+open during that switch, Windows' own dialog asks to close it.
 
 One source: `tauri-plugin-updater` reads the signed manifest configured in
 `src-tauri/tauri.conf.json` → `plugins.updater.endpoints`

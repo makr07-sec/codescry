@@ -69,7 +69,7 @@ Grab the build for your OS from the
 | OS      | File            |
 | ------- | --------------- |
 | macOS   | `.dmg`          |
-| Windows | `.msi`          |
+| Windows | `.exe` setup, or `.msi` to install for all users |
 | Linux   | `.AppImage` / `.deb` |
 
 ## Model requirements

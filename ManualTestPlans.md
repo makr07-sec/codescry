@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-114**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-117**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -28,7 +28,7 @@ check per launch.
 
 | What | Value |
 | --- | --- |
-| App | The installer for each OS from <https://www.codescry.app> (files from the public `codescry-downloads` releases): `.msi` (Windows), `.dmg` (macOS), `.AppImage` / `.deb` (Linux) |
+| App | The installer for each OS from <https://www.codescry.app> (files from the public `codescry-downloads` releases): `.exe` setup or `.msi` (Windows), `.dmg` (macOS), `.AppImage` / `.deb` (Linux) |
 | Model engine | [Ollama](https://ollama.com) installed and running; 8 GB RAM for the default model `gemma3:4b` |
 | Test folder | A root folder with at least: a Node project with old dependencies, a Python project, a Rust project, a folder with no recognisable type, a project with a file over 10 MB, and one project you can change between scans |
 | Screenshot | Any PNG of a web app, for the UI axis |
@@ -41,7 +41,7 @@ on every OS you ship; the rest on at least one.
 
 | File | Cases |
 | --- | --- |
-| Installers (`src-tauri/installer/`), `src-tauri/src/update.rs`, `components/WhatsNew.tsx`, `components/UpdateFlow.tsx` | TC-001 – TC-009, TC-102, TC-105 – TC-113 |
+| Installers (`src-tauri/installer/`), `src-tauri/src/update.rs`, `components/WhatsNew.tsx`, `components/UpdateFlow.tsx`, `frontend/landing.html` (download rows) | TC-001 – TC-009, TC-102, TC-105 – TC-116 |
 | `screens/Onboarding.tsx`, `src-tauri/src/detect.rs`, `src-tauri/src/model.rs` | TC-010 – TC-020 |
 | `components/Shell.tsx`, `screens/Dashboard.tsx`, `screens/NotFound.tsx`, `components/ErrorBoundary.tsx` | TC-021 – TC-027 |
 | `components/RunPicker.tsx`, `screens/Run.tsx`, `src-tauri/src/scan.rs` | TC-028 – TC-037, TC-103 |
@@ -80,6 +80,9 @@ on every OS you ship; the rest on at least one.
 | TC-111 | **Install update** with the network cut just after clicking | "The update couldn't be installed" with the reason, **Try again** and **Download manually**; Codescry keeps running, and a run it paused carries on by itself |
 | TC-112 | Offline mode on, launch with an older version installed | No update check and no **Install update** toast; Settings → **Check for updates** says "Skipped — offline mode is on" |
 | TC-113 | Windows: run `Codescry-windows-x64-setup.exe` by hand while Codescry is open | The setup closes Codescry by itself — no "close the app" box and no failed install — and installs |
+| TC-114 | Windows: run `Codescry-windows-x64.msi` by hand while Codescry is open, click **Install** | Codescry closes by itself — no "Files in Use" box, no "restart required" — and the install finishes; on the next launch no scan is stuck as running. A Codescry started from another folder (e.g. a per-user `.exe` install) keeps running |
+| TC-115 | codescry.app → Get Codescry, Windows row, at 1280 px and at 320 px | **↓ DOWNLOAD** gets `Codescry-windows-x64-setup.exe`; the link below it gets the `.msi` ("installs for all users, needs admin rights"); the Unsigned-on-Windows note names both; nothing is cut off at 320 px |
+| TC-116 | Windows with Codescry installed from the `.msi`: run the `.exe` setup `[REQUIRES: an .msi install]` | The setup removes the `.msi` install first (Windows asks to confirm; if Codescry is open and the `.msi` is 1.6.0 or older, Windows also offers to close it), then installs; Apps lists one Codescry; projects, scans and settings are still there |
 
 ## 2. Onboarding
 

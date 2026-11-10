@@ -1,0 +1,27 @@
+name: Windows installer
+
+# The .msi closes a running Codescry through a WiX fragment (src-tauri/installer/close-app.wxs).
+# Full bundles are built only on release tags, so this checks the fragment itself on a real
+# upgrade of a small stand-in package whenever the installer files change. Its fit with Tauri's
+# own main.wxs (after a Tauri upgrade, say) is checked by the release build, not here.
+on:
+  pull_request:
+    paths:
+      - "src-tauri/installer/**"
+      - "src-tauri/tauri.conf.json"
+      - "scripts/check-msi-close-app.ps1"
+      - ".github/workflows/installer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  msi-close-app:
+    name: MSI closes a running app
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build, install and upgrade a test package with the fragment
+        shell: pwsh
+        run: ./scripts/check-msi-close-app.ps1

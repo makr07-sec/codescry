@@ -45,7 +45,9 @@
     "windows": {
       "wix": {
         "bannerPath": "installer/wix-banner.bmp",
-        "dialogImagePath": "installer/wix-dialog.bmp"
+        "dialogImagePath": "installer/wix-dialog.bmp",
+        "fragmentPaths": ["installer/close-app.wxs"],
+        "componentGroupRefs": ["CloseRunningApp"]
       },
       "nsis": {
         "headerImage": "installer/nsis-header.bmp",

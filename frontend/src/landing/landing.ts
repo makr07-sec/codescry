@@ -26,7 +26,7 @@ const DOWNLOADS: Record<string, string | undefined> = {
 };
 
 const BUILD_META: Record<Exclude<Os, null>, string> = {
-  Windows: ".msi",
+  Windows: ".exe",
   Linux: ".AppImage / .deb",
   macOS: ".dmg",
 };

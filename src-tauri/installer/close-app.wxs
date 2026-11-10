@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Closes a running Codescry before Windows Installer checks for files in use.
+
+  Without this, installing the .msi over an open Codescry stops at Windows' "Files in Use"
+  dialog. It mirrors installer/hooks.nsh for the NSIS setup: only the copy in this install
+  folder is touched (a per-user setup install or a dev build keeps running), it is asked to close
+  first and ended after five seconds if it is still there. A scan in progress stops; the next
+  launch marks it canceled (store::recover_interrupted_runs). The in-app "Install update" button
+  never gets here with the app open: it pauses the run, saves what is left and lets the app exit
+  before the installer starts.
+
+  The action runs immediate, as the installing user, because a deferred one would come after
+  InstallValidate. A Codescry another signed-in user has open is out of its reach; Windows then
+  shows its own dialog, which offers to close the app.
+
+  tauri.conf.json links this fragment through bundle.windows.wix.componentGroupRefs: referencing
+  the empty component group pulls the whole fragment, custom action and schedule included, into
+  the package. The image name is the Cargo package name (no mainBinaryName override); a test in
+  src/update.rs keeps the two equal.
+-->
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <ComponentGroup Id="CloseRunningApp" />
+
+    <!-- WixQuietExec runs the command without a console window. Plain pipelines only: braces and
+         brackets carry meaning in an MSI formatted string. A failure (no PowerShell, a locked-down
+         machine) is ignored and leaves Windows' own files-in-use dialog as the fallback. -->
+    <Property Id="WixQuietExec64CmdLine" Value="&quot;[System64Folder]WindowsPowerShell\v1.0\powershell.exe&quot; -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command &quot;$p = @(Get-Process codescry -ErrorAction SilentlyContinue | Where-Object Path -eq '[INSTALLDIR]codescry.exe'); $p | ForEach-Object CloseMainWindow | Out-Null; $p | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue; $p | Stop-Process -Force -ErrorAction SilentlyContinue&quot;" />
+    <CustomAction Id="CloseRunningCodescry" BinaryKey="WixCA" DllEntry="WixQuietExec64" Execute="immediate" Return="ignore" />
+
+    <InstallExecuteSequence>
+      <!-- InstallValidate is where Windows Installer looks for files in use and shows the dialog.
+           Unconditional: install, upgrade, repair and uninstall all replace or remove files the
+           running app holds. -->
+      <Custom Action="CloseRunningCodescry" Before="InstallValidate" />
+    </InstallExecuteSequence>
+  </Fragment>
+</Wix>
