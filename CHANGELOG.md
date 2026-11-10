@@ -1,3 +1,10 @@
+# [1.6.0](https://github.com/makr07-sec/codescry/compare/v1.5.2...v1.6.0) (2026-11-10)
+
+
+### Features
+
+* install updates in-app and continue the paused run afterwards ([#64](https://github.com/makr07-sec/codescry/issues/64)) ([6961124](https://github.com/makr07-sec/codescry/commit/69611247623e8439d9e9727f93920b15b3369049))
+
 ## [1.5.2](https://github.com/makr07-sec/codescry/compare/v1.5.1...v1.5.2) (2026-11-08)
 
 
