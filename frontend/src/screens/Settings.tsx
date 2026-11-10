@@ -15,7 +15,8 @@ const a = en.about;
 const u = en.updates;
 
 export function Settings() {
-  const { settings, flags, setSettings, refreshSettings, model, refreshModel, toast, bumpData } = useApp();
+  const { settings, flags, setSettings, refreshSettings, model, refreshModel, toast, bumpData, updateInstall, installUpdate } =
+    useApp();
   const navigate = useNavigate();
   const [group, setGroup] = useState(0);
   const [models, setModels] = useState<ModelInfo[]>([]);
@@ -77,7 +78,8 @@ export function Settings() {
     return () => un?.();
   }, [refreshModel, toast]);
 
-  // Manual re-run of the launch check (features.md §13). Still check-only.
+  // Manual re-run of the launch check (features.md §13). The check downloads
+  // nothing; "Install update" below is what fetches and installs.
   const checkUpdate = async () => {
     setCheckingUpdate(true);
     try {
@@ -568,8 +570,13 @@ export function Settings() {
                     ⟳ {checkingUpdate ? u.checking : u.check}
                   </button>
                   {updateMsg && <span style={{ color: "var(--tx2)" }}>{updateMsg}</span>}
+                  {update?.available && (
+                    <button className="btn pri" onClick={installUpdate} disabled={updateInstall.phase !== "idle"}>
+                      ↓ {u.installCta}
+                    </button>
+                  )}
                   {update?.available && update.release_url && (
-                    <button className="btn pri" onClick={() => openRelease(update.release_url as string)}>↓ {u.download}</button>
+                    <button className="btn ghost" onClick={() => openRelease(update.release_url as string)}>↗ {u.download}</button>
                   )}
                 </dd>
               </dl>

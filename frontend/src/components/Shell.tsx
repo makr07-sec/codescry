@@ -6,6 +6,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { en } from "../i18n/en";
 import { useApp } from "../state/AppContext";
 import { RunPicker } from "./RunPicker";
+import { UpdateInstaller, UpdateResumeBar } from "./UpdateFlow";
 import { WhatsNew } from "./WhatsNew";
 
 const TITLES: Array<[RegExp, string]> = [
@@ -160,11 +161,13 @@ export function Shell() {
           </button>
         </div>
         <div className="content">
+          <UpdateResumeBar />
           <Outlet />
         </div>
       </main>
       <RunPicker />
       <WhatsNew />
+      <UpdateInstaller />
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.kind === "err" ? "err" : t.kind === "good" ? "good" : ""}`}>

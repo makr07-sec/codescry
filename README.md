@@ -52,8 +52,8 @@ Settings — stops both**:
 - The **Outdated** axis looks up latest package versions on public registries
   (npm · PyPI · NuGet). It sends package names, never your code.
 - Once per launch it asks GitHub whether a newer release exists. It sends nothing about you or
-  your projects, and never downloads or installs anything on its own — you get a link to the
-  release page.
+  your projects, and never downloads or installs anything on its own — an update is fetched
+  and installed only when you click "Install update".
 
 Full detail, endpoint by endpoint: [PRIVACY.md](PRIVACY.md) and
 [TERMS.md §4](TERMS.md#4-data-and-network-use).

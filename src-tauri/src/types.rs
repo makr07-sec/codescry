@@ -12,6 +12,20 @@ pub fn now_epoch() -> i64 {
         .unwrap_or(0)
 }
 
+/// A run the in-app update interrupted, kept across the restart so it can be
+/// offered again (features.md §13). Written right before an update is
+/// downloaded — with no projects when nothing was running, so the next launch
+/// can still say that the update went in.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PendingRun {
+    /// Projects the run had not finished, in queue order.
+    pub project_ids: Vec<i64>,
+    pub axes: Vec<String>,
+    /// The version that was running when the update started.
+    pub from_version: String,
+    pub saved_at: i64,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Project {
     pub id: i64,

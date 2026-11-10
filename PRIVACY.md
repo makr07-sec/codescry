@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Codescry** — local-first portfolio auditor
-Last updated: 2026-11-06 · Applies to all desktop builds (Windows, macOS, Linux)
+Last updated: 2026-11-10 · Applies to all desktop builds (Windows, macOS, Linux)
 and to the codescry.app website
 
 ## The short version
@@ -68,6 +68,9 @@ When either is set, the axis reports "offline" and no request is made.
 
 ### 2. Update check
 
+<!-- The heading keeps its name so existing links to this section still work;
+     it covers the check and the update you install from inside the app. -->
+
 Once per launch, Codescry fetches one file —
 `https://github.com/makr07-sec/codescry-downloads/releases/latest/download/latest.json`
 — to see whether a newer version exists. It sends no data about you or your
@@ -76,12 +79,26 @@ reveals is what any web request reveals, namely your IP address and the fact
 that a Codescry install checked for updates, to GitHub (the download host —
 see [the website's processors](#the-websites-processors)).
 
-The manifest is signed, and Codescry verifies that signature before believing a
-word of it. Codescry never downloads or installs an update on its own; the
-notification links to the download page on codescry.app and you go get it
-yourself. There is no second request and no fallback to any other host.
+The check downloads nothing else. Codescry never downloads or installs an
+update on its own: the notification offers **Install update**, and nothing
+further happens until you click it.
 
-Disabled by: **"Go fully offline"**.
+**When you click "Install update"**, Codescry downloads the installer for your
+system itself, from the same public `codescry-downloads` repository on GitHub
+(GitHub serves the file from `release-assets.githubusercontent.com`) and from
+nowhere else. Like the check, this is an ordinary, unauthenticated download of a
+public file: it sends nothing about you or your projects, and reveals your IP
+address and the fact that a Codescry install fetched an update to GitHub. The
+installer is signed, and Codescry verifies that signature before it runs it — a
+file that was swapped or altered on the way is refused and nothing is installed.
+Codescry then installs the update and restarts. A scan that was running is paused
+first and offered again after the restart; that note is kept in the local
+database and nowhere else.
+
+If you would rather fetch the installer yourself, "Download manually" opens the
+download page on codescry.app in your browser instead.
+
+Disabled by: **"Go fully offline"** — no check, and no download.
 
 ### Not a network request: the local model
 

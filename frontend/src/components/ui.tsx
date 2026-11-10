@@ -186,11 +186,14 @@ export function Modal({
   onClose,
   children,
   footer,
+  locked = false,
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer?: ReactNode;
+  /** Cannot be dismissed: no close button, and Escape or a click outside do nothing. */
+  locked?: boolean;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -208,7 +211,7 @@ export function Modal({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        if (!locked) onClose();
         return;
       }
       if (e.key !== "Tab") return;
@@ -233,10 +236,10 @@ export function Modal({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, locked]);
 
   return (
-    <div className="scrim" onClick={onClose} role="presentation">
+    <div className="scrim" onClick={locked ? undefined : onClose} role="presentation">
       <div
         ref={dialogRef}
         className="modal"
@@ -248,7 +251,7 @@ export function Modal({
       >
         <div className="mhead">
           <h2 id={titleId} className="mtitle">{title}</h2>
-          <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>
+          {!locked && <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>}
         </div>
         <div className="mbody">{children}</div>
         {footer && <div className="mfoot">{footer}</div>}

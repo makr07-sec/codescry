@@ -111,8 +111,14 @@ export const ipc = {
     call<void>("favorite_idea", { idea, favorite }),
   getFavorites: () => call<T.Idea[]>("get_favorites"),
 
-  // updates (check-only — never downloads; see src-tauri/src/update.rs)
+  // updates — the check downloads nothing; installUpdate runs only after a
+  // click, and on success the app restarts instead of resolving
+  // (src-tauri/src/update.rs)
   checkForUpdate: () => call<T.UpdateCheck>("check_for_update"),
+  installUpdate: () => call<void>("install_update"),
+  getUpdateResume: () => call<T.UpdateResume | null>("get_update_resume"),
+  resumePendingRun: () => call<void>("resume_pending_run"),
+  discardPendingRun: () => call<void>("discard_pending_run"),
   openReleasePage: (url: string) => call<void>("open_release_page", { url }),
 
   // feedback — opens a blank GitHub issue; nothing is attached to it.

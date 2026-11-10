@@ -69,6 +69,10 @@ pub enum Signal {
 /// flag is set between a check and the next await.
 const SIGNAL_POLL: std::time::Duration = std::time::Duration::from_millis(200);
 
+/// How long `stop_for_exit` waits for the run loop to wind down: 100 × 50 ms.
+const EXIT_WAIT_STEP: std::time::Duration = std::time::Duration::from_millis(50);
+const EXIT_WAIT_STEPS: u32 = 100;
+
 impl ScanState {
     /// Switch the pause flag and keep the paused-time bookkeeping in step. The
     /// elapsed timer and the ETA read `paused_secs` / `paused_since` from the
@@ -92,6 +96,45 @@ impl ScanState {
         }
         self.paused.store(paused, Ordering::SeqCst);
         self.interrupt.notify_waiters();
+    }
+
+    /// What an active run still has to do: the projects that are queued or in
+    /// flight (minus the ones the user already asked to skip) and the run's
+    /// axes. `None` outside a run. The in-app update stores this before the app
+    /// restarts, so the run can be offered again afterwards (features.md §13).
+    pub fn remaining(&self) -> Option<(Vec<i64>, Vec<String>)> {
+        if !self.active.load(Ordering::SeqCst) {
+            return None;
+        }
+        let skipped = self.skip_projects.lock().expect("skip lock").clone();
+        let st = self.status.lock().expect("status lock");
+        let ids: Vec<i64> = st
+            .queue
+            .iter()
+            .filter(|q| matches!(q.state.as_str(), "queued" | "running"))
+            .map(|q| q.project_id)
+            .filter(|id| !skipped.contains(id))
+            .collect();
+        Some((ids, st.axes.clone()))
+    }
+
+    /// End the run before the app exits for an update: a hard cancel, then wait
+    /// (bounded) for the loop to close its scan row, so no project is left on
+    /// "analyzing" across the restart. Returns whether the run has ended.
+    pub async fn stop_for_exit(&self) -> bool {
+        if !self.active.load(Ordering::SeqCst) {
+            return true;
+        }
+        self.cancel.store(CANCEL_HARD, Ordering::SeqCst);
+        // A paused run could never act on the cancel otherwise.
+        self.set_paused(false);
+        for _ in 0..EXIT_WAIT_STEPS {
+            if !self.active.load(Ordering::SeqCst) {
+                return true;
+            }
+            tokio::time::sleep(EXIT_WAIT_STEP).await;
+        }
+        !self.active.load(Ordering::SeqCst)
     }
 
     /// The control flag that applies to `project_id` right now, if any.
@@ -931,6 +974,70 @@ mod tests {
         let st = scan.status.lock().unwrap();
         assert_eq!(st.queue[0].health_score, Some(80));
         assert_eq!(st.queue[0].health_delta, None);
+    }
+
+    fn entry(project_id: i64, state: &str) -> QueueEntry {
+        QueueEntry {
+            project_id,
+            name: format!("p{project_id}"),
+            state: state.into(),
+            health_score: None,
+            health_delta: None,
+            axes_done: vec![],
+        }
+    }
+
+    #[test]
+    fn remaining_lists_what_a_run_has_not_finished() {
+        let scan = ScanState::default();
+        assert_eq!(scan.remaining(), None, "no run, nothing to remember");
+
+        scan.active.store(true, Ordering::SeqCst);
+        {
+            let mut st = scan.status.lock().unwrap();
+            st.axes = vec!["missing".into(), "bloat".into()];
+            st.queue = vec![
+                entry(1, "done"),
+                entry(2, "failed"),
+                entry(3, "skipped"),
+                entry(4, "running"),
+                entry(5, "queued"),
+                entry(6, "queued"),
+            ];
+        }
+        // Asked to be skipped, but the loop has not reached it yet.
+        scan.skip_projects.lock().unwrap().insert(6);
+        assert_eq!(
+            scan.remaining(),
+            Some((vec![4, 5], vec!["missing".to_string(), "bloat".to_string()]))
+        );
+    }
+
+    #[test]
+    fn stop_for_exit_cancels_a_paused_run_and_waits_for_it() {
+        let scan = Arc::new(ScanState::default());
+        assert!(block_on(scan.stop_for_exit()), "idle: nothing to wait for");
+
+        scan.active.store(true, Ordering::SeqCst);
+        scan.set_paused(true);
+        let ended = block_on({
+            let scan = scan.clone();
+            async move {
+                let looped = scan.clone();
+                // Stand-in for the run loop: parked at the pause gate, it ends
+                // as soon as the cancel reaches it.
+                let run = tauri::async_runtime::spawn(async move {
+                    let stop = looped.gate(1).await;
+                    looped.active.store(false, Ordering::SeqCst);
+                    stop
+                });
+                let ended = scan.stop_for_exit().await;
+                assert_eq!(run.await.unwrap(), Some(Stop::Cancel));
+                ended
+            }
+        });
+        assert!(ended);
+        assert!(!scan.paused.load(Ordering::SeqCst));
     }
 
     #[test]

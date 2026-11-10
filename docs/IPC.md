@@ -148,13 +148,32 @@ long-running local model calls with no progress events — the UI shows a spinne
 | Command | TS caller | Args | Returns | Events |
 | --- | --- | --- | --- | --- |
 | `check_for_update` | `ipc.checkForUpdate()` | — | `UpdateCheck` | — |
+| `install_update` | `ipc.installUpdate()` | — | never resolves on success (the app restarts); rejects with the reason otherwise | **`update:progress`** (`UpdateProgress` — `downloading` with byte counts, then `installing`) |
+| `get_update_resume` | `ipc.getUpdateResume()` | — | `UpdateResume \| null` | — |
+| `resume_pending_run` | `ipc.resumePendingRun()` | — | `void` | the `start_run` events |
+| `discard_pending_run` | `ipc.discardPendingRun()` | — | `void` | — |
 | `open_release_page` | `ipc.openReleasePage(url)` | `url: string` | `void` | — |
 
-Check-only: the app never downloads or installs an update. `check_for_update`
-does not reject on a network failure — it resolves with `UpdateCheck` carrying
-`error`, or `skipped_offline: true` when offline mode is on. `open_release_page`
-rejects any URL not under `https://github.com/makr07-sec/codescry/releases`
-(`update::is_release_url`) and hands the rest to the system browser.
+The check downloads nothing. `check_for_update` does not reject on a network
+failure — it resolves with `UpdateCheck` carrying `error`, or
+`skipped_offline: true` when offline mode is on.
+
+`install_update` runs only after the user clicks "Install update" and is refused
+in offline mode. It pauses a run in flight, writes what the run still had to do
+to the store (`pending_run`), downloads the installer from the
+`codescry-downloads` release assets only (`update::is_trusted_download`),
+verifies its signature, installs it and restarts. If the download fails, the
+note is dropped and the run carries on; if the install fails, the run has
+already ended and the note stays.
+
+`get_update_resume` returns that note on the next launch: `updated` says whether
+the running version differs from the one that started the update, `projects` how
+many of the run's projects still exist. `resume_pending_run` starts them on the
+same axes and drops the note; `discard_pending_run` only drops it.
+
+`open_release_page` accepts exactly one URL, the download page
+`https://www.codescry.app/#get` (`update::is_release_url`), and hands it to the
+system browser.
 
 ## Export & data
 

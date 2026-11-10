@@ -273,8 +273,11 @@ Codescry is local by default. Exactly two things ever leave the machine, both op
 1. **Registry version lookups** for the Outdated-tech axis (npm · PyPI · NuGet) — package names
    only, no code, nothing about you.
 2. **One update check per launch** against GitHub, asking whether a newer release exists.
-   Codescry never downloads or installs an update on its own; the link opens the release page
-   in your browser.
+   Codescry never downloads or installs an update on its own. Click **Install update** and it
+   downloads the signed installer from its download repository on GitHub, installs it and
+   restarts — a scan that is running is paused first, and after the restart Codescry asks
+   whether to continue it. **Download manually** opens the download page in your browser
+   instead.
 
 **Settings → Data & privacy → "Go fully offline"** stops both. The Outdated-tech axis then
 lists your installed versions with no comparison; everything else — all four other axes, the

@@ -49,7 +49,7 @@ export const en = {
     axesNote:
       "All five are on by default — change anytime in Settings.",
     networkNote:
-      "Outdated-tech may reach public package registries (npm · PyPI · NuGet). That plus a once-per-launch update check against GitHub is the app's only network use — \"Go fully offline\" stops both.",
+      "Outdated-tech may reach public package registries (npm · PyPI · NuGet). That, a once-per-launch update check against GitHub and an update you choose to install are the app's only network use — \"Go fully offline\" stops all of it.",
     finish: "Finish & go to dashboard",
     back: "Back",
     next: "Continue",
@@ -322,7 +322,7 @@ export const en = {
     goOffline: "Go fully offline",
     goOnline: "Re-enable registry checks",
     privacyLine:
-      "No account. No telemetry. Nothing leaves the machine except opt-in registry version checks and the once-per-launch update check — both disabled by \"Go fully offline\".",
+      "No account. No telemetry. Nothing leaves the machine except opt-in registry version checks and the once-per-launch update check — both disabled by \"Go fully offline\". An update is downloaded only when you click \"Install update\".",
     testPass: "pass",
     testFail: "fail",
     flagsNote:
@@ -367,7 +367,7 @@ export const en = {
     copied: "Link copied",
     copyFailed: "Could not copy — select the URL manually.",
     localLine:
-      "Runs entirely on this device. No account, no telemetry, no cloud. Prompts, code and results never leave your machine — the only network traffic is the opt-in registry version check used by the Outdated-tech axis and the once-per-launch update check against GitHub.",
+      "Runs entirely on this device. No account, no telemetry, no cloud. Prompts, code and results never leave your machine — the only network traffic is the opt-in registry version check used by the Outdated-tech axis, the once-per-launch update check against GitHub and the download of an update you choose to install.",
   },
 
   whatsNew: {
@@ -384,10 +384,32 @@ export const en = {
     checking: "Checking…",
     upToDate: (v: string) => `Up to date — v${v} is the latest release`,
     available: (v: string) => `Update available — v${v}`,
-    download: "Download",
+    installCta: "Install update",
+    download: "Download manually",
+    downloadPage: "https://www.codescry.app/#get",
     offline: "Skipped — offline mode is on",
     failed: "Couldn't reach GitHub — try again later",
-    note: "Checked once at launch (never in offline mode). Codescry never downloads or installs an update on its own — the link opens the release page in your browser.",
+    note: "Checked once at launch (never in offline mode). Nothing is downloaded until you click \"Install update\": Codescry then fetches the signed installer from its public download repository on GitHub, installs it and restarts. A run in progress is paused first and offered again afterwards.",
+    install: {
+      title: "Updating Codescry",
+      downloading: "Downloading the update…",
+      installing: "Installing the update…",
+      progress: (done: string, total: string) => `${done} of ${total}`,
+      restartNote: "Codescry closes and reopens on its own when the update is ready — nothing else to do.",
+      runPaused: "Your run is paused. After the restart Codescry offers to continue it.",
+      failedTitle: "The update couldn't be installed",
+      failedHint: "Nothing was changed. Try again, or download the installer from the website.",
+      retry: "Try again",
+    },
+    installed: (v: string) => `Update installed — Codescry is now v${v}`,
+    resume: {
+      installed: (v: string, n: number) =>
+        `Update installed — Codescry is now v${v}. Your run was paused for it: ${n} ${n === 1 ? "project" : "projects"} left.`,
+      notInstalled: (n: number) =>
+        `The update was not installed. Your run was stopped for it: ${n} ${n === 1 ? "project" : "projects"} left.`,
+      cta: "Continue run",
+      discard: "Discard",
+    },
   },
 
   crash: {

@@ -117,9 +117,11 @@ Three properties worth being explicit about:
   to what it can determine locally. Turning the Outdated axis off alone also stops the
   registry lookups.
 - **The updater never self-installs.** The update check reads release metadata only. Codescry
-  does not download or execute a new version on its own; it opens the release page in your
-  system browser and you install it yourself. The URL it will open is validated against this
-  repository's releases prefix first.
+  does not download or execute a new version on its own: that happens only after you click
+  "Install update". The installer is then fetched from the public `codescry-downloads`
+  repository on GitHub and nowhere else, and its signature is verified against the key built
+  into the app before it is run — a file that fails the check is refused. "Download manually"
+  opens the download page in your system browser instead; that is the only URL the app opens.
 
 **There is no telemetry, analytics, crash reporting or account system, and none is planned.**
 Any observed outbound connection to a host not in the table above is a vulnerability — please

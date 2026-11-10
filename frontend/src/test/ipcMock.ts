@@ -108,6 +108,10 @@ export const ipc = {
     skipped_offline: false,
     error: null,
   }),
+  installUpdate: async () => {},
+  getUpdateResume: async (): Promise<T.UpdateResume | null> => null,
+  resumePendingRun: async () => {},
+  discardPendingRun: async () => {},
   openReleasePage: async () => {},
   openFeedbackPage: async () => {},
 

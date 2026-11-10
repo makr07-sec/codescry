@@ -25,7 +25,8 @@ fn main() {
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init());
-    // Updater is desktop-only and check-only — see update.rs / commands::check_for_update.
+    // Updater is desktop-only. It checks at launch and installs only after a
+    // click — see update.rs / commands::install_update.
     #[cfg(desktop)]
     {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
@@ -48,6 +49,7 @@ fn main() {
                 db: Arc::new(Mutex::new(conn)),
                 scan: Arc::new(scan::ScanState::default()),
                 data_dir,
+                updating: std::sync::atomic::AtomicBool::new(false),
             });
             Ok(())
         })
@@ -97,6 +99,10 @@ fn main() {
             commands::reveal_logs,
             commands::get_logs_dir,
             commands::check_for_update,
+            commands::install_update,
+            commands::get_update_resume,
+            commands::resume_pending_run,
+            commands::discard_pending_run,
             commands::open_release_page,
             commands::open_feedback_page,
         ])
