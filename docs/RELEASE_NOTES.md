@@ -1,0 +1,139 @@
+# Codescry release notes
+
+What changed in each version of Codescry, newest first. The app shows the new entries once
+after an update ("What's new"), and each download on the public download page carries its
+entry.
+
+## 1.5.2 (2026-11-08)
+
+### Fixed
+
+- "What's new" shows headings in bold instead of with stray asterisks.
+- The Changelog link on codescry.app opens readable release notes.
+
+## 1.5.1 (2026-11-06)
+
+### Improved
+
+- Code excerpts given to the on-device model leave out more kinds of passwords and keys, and skip folders and files that usually hold them. This is a best-effort filter.
+- Scanning the same code twice picks the same excerpts, so results no longer vary between runs.
+- Security improvements.
+
+## 1.5.0 (2026-11-06)
+
+### New
+
+- Missing pieces, Feature gaps and Bloat now read short excerpts of your source code, chosen on your machine, instead of only the list of files and the project description. Findings are more specific and can quote the code they are about.
+- Lines that look like passwords or keys are left out of the excerpts (best effort). Excerpts never leave your machine.
+
+## 1.4.1 (2026-11-06)
+
+### Fixed
+
+- Skip stops the current project or axis right away. A skipped project keeps its last score.
+- Pause and Resume take effect at once, and the run timer stops while a scan is paused or finished.
+- The axis filter in the portfolio view scrolls to the list and highlights its column.
+- The window no longer shows a second scrollbar.
+
+## 1.4.0 (2026-10-08)
+
+### Improved
+
+- The Windows installers (`.msi` and `-setup.exe`) show Codescry artwork.
+
+## 1.3.1 (2026-10-04)
+
+### Fixed
+
+- The download section on codescry.app says it correctly: macOS builds are signed and notarized, only the Windows builds are unsigned.
+
+## 1.3.0 (2026-10-01)
+
+### Fixed
+
+- Long text wraps instead of being cut off, in the app and on codescry.app.
+- The app finds new versions on the public download page.
+- Every page of codescry.app fits a small phone screen.
+
+### Improved
+
+- Clearer page titles and security improvements on codescry.app.
+
+## 1.2.7 (2026-09-22)
+
+### Fixed
+
+- Links on codescry.app point to the public download page.
+
+## 1.2.6 (2026-09-22)
+
+### Changes
+
+- Behind-the-scenes improvements; nothing changes for you.
+
+## 1.2.5 (2026-09-22)
+
+### Changes
+
+- Behind-the-scenes improvements; nothing changes for you.
+
+## 1.2.4 (2026-09-22)
+
+### New
+
+- First version on the public download page. The macOS builds are signed and notarized.
+
+## 1.2.3 (2026-09-22)
+
+### Fixed
+
+- The macOS disk image is notarized too, so macOS opens it without a warning.
+
+## 1.2.2 (2026-09-22)
+
+### Changes
+
+- Behind-the-scenes improvements to the macOS build.
+
+## 1.2.1 (2026-09-22)
+
+### Changes
+
+- Behind-the-scenes improvements; nothing changes for you.
+
+## 1.2.0 (2026-09-21)
+
+### Improved
+
+- Support moves to email: write to support@codescry.app.
+
+## 1.1.1 (2026-09-18)
+
+### Changes
+
+- Behind-the-scenes improvements; nothing changes for you.
+
+## 1.1.0 (2026-09-18)
+
+### New
+
+- Codescry tells you when a newer version is out and shows what changed.
+- Every screen works with the keyboard and with a screen reader.
+- Settings: delete all local data and start over, switch preview features on or off, and see details while a model downloads.
+- Errors in the app are written to a log file on your machine, which helps when you contact support.
+- codescry.app has status, contact and legal pages, and serves the downloads and the user guide.
+
+### Improved
+
+- Codescry reads only inside the projects folder you choose.
+- A model download is checked before use; one that cannot be checked counts as failed.
+- Security improvements.
+
+## 1.0.0 (2026-07-06)
+
+### New
+
+- First version. Codescry points an on-device model at a folder of projects and grades each one on five axes: missing pieces, feature gaps, outdated tech, UI quality and bloat.
+- Health score, portfolio view, history, resolve and snooze, export and offline mode.
+- Idea generator: turn an "About Me" profile into personal project ideas.
+- No account and no server: scans, results and your profile stay on this machine.

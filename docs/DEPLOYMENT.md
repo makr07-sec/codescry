@@ -251,7 +251,8 @@ Because the repo is private, every `github.com/<repo>/blob/...` link on the site
 404 for a visitor. The site therefore serves its own copies — `/LICENSE.txt`,
 `/PRIVACY.md`, `/TERMS.md`, `/CHANGELOG.md`, `/USER_GUIDE.md`, `/REQUIREMENTS.md` — copied
 from the canonical repo files at build time by `vite.site.config.ts`, so they cannot
-drift. `check-site-assets.mjs` fails the build if one is linked but missing.
+drift. `/CHANGELOG.md` is the hand-written `docs/RELEASE_NOTES.md`, not the root
+semantic-release log. `check-site-assets.mjs` fails the build if one is linked but missing.
 
 ### Downloads — the public mirror repo
 

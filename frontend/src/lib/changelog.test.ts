@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { compareVersions, inlineParts, isNewVersion, parseChangelog, releasesSince } from "./changelog";
+import {
+  compareVersions,
+  inlineParts,
+  isNewVersion,
+  parseChangelog,
+  releasesSince,
+} from "./changelog";
 
 // Shaped exactly like the semantic-release output in CHANGELOG.md.
 const SAMPLE = `# [1.1.0](https://github.com/o/r/compare/v1.0.0...v1.1.0) (2026-06-13)
@@ -52,12 +58,18 @@ describe("parseChangelog", () => {
   });
 
   it("ignores the non-version preamble heading", () => {
-    expect(entries.some((e) => e.sections.some((s) => s.items.some((i) => i.includes("Maintained"))))).toBe(false);
+    expect(
+      entries.some((e) =>
+        e.sections.some((s) => s.items.some((i) => i.includes("Maintained"))),
+      ),
+    ).toBe(false);
   });
 
   it("survives an empty or note-less changelog", () => {
     expect(parseChangelog("")).toEqual([]);
-    expect(parseChangelog("# Changelog\n\nNothing released yet.\n")).toEqual([]);
+    expect(parseChangelog("# Changelog\n\nNothing released yet.\n")).toEqual(
+      [],
+    );
   });
 });
 
@@ -91,11 +103,15 @@ describe("releasesSince", () => {
   const entries = parseChangelog(SAMPLE);
 
   it("includes every release between last-seen (exclusive) and current (inclusive)", () => {
-    expect(releasesSince(entries, "1.0.0", "1.1.0").map((e) => e.version)).toEqual(["1.1.0", "1.0.1"]);
+    expect(
+      releasesSince(entries, "1.0.0", "1.1.0").map((e) => e.version),
+    ).toEqual(["1.1.0", "1.0.1"]);
   });
 
   it("stops at the running version — unreleased future entries stay hidden", () => {
-    expect(releasesSince(entries, "1.0.0", "1.0.1").map((e) => e.version)).toEqual(["1.0.1"]);
+    expect(
+      releasesSince(entries, "1.0.0", "1.0.1").map((e) => e.version),
+    ).toEqual(["1.0.1"]);
   });
 
   it("returns nothing when the version did not move", () => {
@@ -117,17 +133,25 @@ describe("inlineParts", () => {
   });
 
   it("keeps plain text and an unpaired marker as typed", () => {
-    expect(inlineParts("plain text")).toEqual([{ text: "plain text", bold: false }]);
+    expect(inlineParts("plain text")).toEqual([
+      { text: "plain text", bold: false },
+    ]);
     expect(inlineParts("a ** b")).toEqual([{ text: "a ** b", bold: false }]);
   });
 
   it("leaves stray and triple asterisks, and bold around nothing, as typed", () => {
-    expect(inlineParts("***breaking*** drop v1")).toEqual([{ text: "***breaking*** drop v1", bold: false }]);
-    expect(inlineParts("use ** ** as separator")).toEqual([{ text: "use ** ** as separator", bold: false }]);
+    expect(inlineParts("***breaking*** drop v1")).toEqual([
+      { text: "***breaking*** drop v1", bold: false },
+    ]);
+    expect(inlineParts("use ** ** as separator")).toEqual([
+      { text: "use ** ** as separator", bold: false },
+    ]);
   });
 
   it("never reads bold inside a code span", () => {
-    expect(inlineParts("**ci:** glob `**/*.ts` now matches **all** files")).toEqual([
+    expect(
+      inlineParts("**ci:** glob `**/*.ts` now matches **all** files"),
+    ).toEqual([
       { text: "ci:", bold: true },
       { text: " glob ", bold: false },
       { text: "**/*.ts", bold: false, code: true },
@@ -144,5 +168,61 @@ describe("inlineParts", () => {
       { text: " three ", bold: false },
       { text: "four", bold: true },
     ]);
+  });
+});
+
+// Shaped like the hand-written docs/RELEASE_NOTES.md the app ships.
+const USER_NOTES = `# Codescry release notes
+
+What changed in each version of Codescry, newest first.
+
+## 1.5.2 (2026-11-08)
+
+### Fixed
+
+- "What's new" shows headings in bold.
+
+## 1.5.1 (2026-11-06)
+
+### Changes
+
+- Behind-the-scenes improvements; nothing changes for you.
+`;
+
+describe("parseChangelog on the hand-written release notes", () => {
+  it("reads plain version headings, dates and sections", () => {
+    expect(parseChangelog(USER_NOTES)).toEqual([
+      {
+        version: "1.5.2",
+        date: "2026-11-08",
+        sections: [
+          { title: "Fixed", items: ['"What\'s new" shows headings in bold.'] },
+        ],
+      },
+      {
+        version: "1.5.1",
+        date: "2026-11-06",
+        sections: [
+          {
+            title: "Changes",
+            items: ["Behind-the-scenes improvements; nothing changes for you."],
+          },
+        ],
+      },
+    ]);
+  });
+
+  it("ships docs/RELEASE_NOTES.md as dated entries with notes, newest first", () => {
+    const shipped = __RELEASE_NOTES__;
+    expect(shipped.length).toBeGreaterThan(0);
+    for (const entry of shipped) {
+      expect(entry.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(entry.sections.flatMap((s) => s.items).length).toBeGreaterThan(0);
+    }
+    const versions = shipped.map((e) => e.version);
+    expect([...versions].sort((a, b) => compareVersions(b, a))).toEqual(
+      versions,
+    );
+    expect(new Set(versions).size).toBe(versions.length);
   });
 });
