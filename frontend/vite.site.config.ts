@@ -83,12 +83,19 @@ function siteRoot(): Plugin {
       // the site instead, copied from the one canonical copy in the repo so they
       // cannot drift. check-site-assets.mjs fails the build if a page links one
       // of these and the copy is missing.
-      for (const doc of ["CHANGELOG.md", "docs/USER_GUIDE.md", "docs/REQUIREMENTS.md"]) {
+      // /CHANGELOG.md serves the hand-written user notes, never the root
+      // CHANGELOG.md (semantic-release's developer log).
+      const docs: [string, string][] = [
+        ["docs/RELEASE_NOTES.md", "CHANGELOG.md"],
+        ["docs/USER_GUIDE.md", "USER_GUIDE.md"],
+        ["docs/REQUIREMENTS.md", "REQUIREMENTS.md"],
+      ];
+      for (const [doc, served] of docs) {
         const from = resolve(__dirname, "..", doc);
         if (!existsSync(from)) {
           throw new Error(`site build: ${doc} is linked from the site but missing from the repo`);
         }
-        copyFileSync(from, resolve(out, doc.split("/").pop() as string));
+        copyFileSync(from, resolve(out, served));
       }
     },
   };

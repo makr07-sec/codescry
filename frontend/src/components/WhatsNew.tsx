@@ -1,5 +1,5 @@
 // "What's new" modal: shown once after the app version changes. Notes come from
-// the repo CHANGELOG.md, sliced into the bundle at build time (__RELEASE_NOTES__);
+// docs/RELEASE_NOTES.md, sliced into the bundle at build time (__RELEASE_NOTES__);
 // the version last shown is remembered in AppSettings.last_seen_version.
 
 import { useEffect, useRef, useState } from "react";

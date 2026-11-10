@@ -1,4 +1,4 @@
-// CHANGELOG.md → structured release notes for the "What's new" modal.
+// docs/RELEASE_NOTES.md → structured release notes for the "What's new" modal.
 // The parser runs at BUILD time (changelog.build.ts injects the sliced result as
 // __RELEASE_NOTES__), so nothing here may import node APIs — it stays pure so the
 // same module can be unit-tested and imported by the app bundle.
@@ -14,8 +14,8 @@ export interface ReleaseEntry {
   sections: ReleaseSection[];
 }
 
-// semantic-release writes "# [1.1.0](compare-url) (2026-06-13)" for minor/major
-// and "## [1.0.1](...) (date)" for patches; "### Features" groups the bullets.
+// docs/RELEASE_NOTES.md uses "## 1.5.2 (2026-11-08)" and "### Fixed" groups; the
+// semantic-release form "# [1.1.0](compare-url) (2026-06-13)" parses the same way.
 const VERSION_HEADING = /^#{1,2}\s+.*?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/;
 const TOP_HEADING = /^#{1,2}\s+/;
 const SECTION_HEADING = /^#{3,}\s+(.*\S)/;

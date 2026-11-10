@@ -60,6 +60,13 @@ Push to `main` → `release.yml` (semantic-release) tags `vX.Y.Z` + CHANGELOG + 
 The tag triggers `desktop-release.yml` (Tauri bundles) and, once a Release is published,
 `dl-publish.yml` (assets → the public mirror repo `codescry-downloads`). See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
+**User release notes** live in `docs/RELEASE_NOTES.md`, written by hand: one entry per
+released version (the number this PR releases, today's date), plain words, nothing internal
+(no admin tools, security specifics, repo files, private links or issue numbers). They feed
+"What's new", the site's `/CHANGELOG.md` and the public download release notes. The root
+`CHANGELOG.md` is semantic-release's developer log and never reaches users. Check with the
+user-changelog skill before every PR.
+
 ## Conventions
 
 - **Text is never cut off.** No `text-overflow: ellipsis`, `nowrap` or clipping on anything a
