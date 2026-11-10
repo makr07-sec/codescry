@@ -123,6 +123,12 @@ pub fn open(path: &Path) -> rusqlite::Result<Connection> {
             id INTEGER PRIMARY KEY CHECK (id = 1),
             data TEXT NOT NULL
         );
+
+        -- The run an in-app update interrupted (types::PendingRun).
+        CREATE TABLE IF NOT EXISTS pending_run (
+            id INTEGER PRIMARY KEY CHECK (id = 1),
+            data TEXT NOT NULL
+        );
         "#,
     )?;
     Ok(conn)

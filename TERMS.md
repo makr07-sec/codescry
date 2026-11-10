@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Codescry** — last updated 2026-09-04
+**Codescry** — last updated 2026-11-10
 
 These terms cover your use of the Codescry desktop application ("Codescry", "the
 Software"). The Software's source code is licensed separately under the MIT License
@@ -112,8 +112,10 @@ Notes on this request:
   transmitted, and we operate no server that receives it. GitHub is a third party
   under its own terms and privacy policy, and it may log the request.
 - **Codescry never downloads or installs an update on its own.** If a newer release
-  exists, the app shows a notice with a link that opens the release page in your
-  browser; obtaining and installing the update is your action.
+  exists, the app shows a notice. Only when you click "Install update" does it download
+  the signed installer from its public download repository on GitHub, verify it, install
+  it and restart; you can also get the installer yourself from the download page.
+  Installing the update is your action either way.
 - It is **revocable**: turning on "Go fully offline" in Settings stops it, as does
   running the app without network access. You can also trigger the check manually from
   Settings.

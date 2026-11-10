@@ -342,11 +342,25 @@ that needs writing: the table shape and every screen above already exist.
 ## Update checks (in-app)
 
 The app checks for a newer release **once at launch** (`AppContext`) and from
-**Settings → Updates → Check for updates**, and shows a toast with a link to the release
-page when there is one. It is check-only: Codescry never downloads or installs an update
-by itself, and the check is skipped entirely when offline mode is on — `check_for_update`
-returns `skipped_offline: true` without touching the network
+**Settings → Updates → Check for updates**, and shows a toast with **Install update** when
+there is one. The check downloads nothing, and it is skipped entirely when offline mode is
+on — `check_for_update` returns `skipped_offline: true` without touching the network
 (`src-tauri/src/update.rs`, `commands::check_for_update`).
+
+**Install update** (`commands::install_update`) is the only thing that downloads: the
+updater artifact for the platform, from the `codescry-downloads` release named in
+`latest.json`, verified against `plugins.updater.pubkey`. Windows runs the installer in
+passive mode (`plugins.updater.windows.installMode`) and the installer relaunches the app;
+macOS and Linux replace the bundle and restart. So an update reaches users only once the
+release draft is published and `dl-publish.yml` has mirrored `latest.json` and the
+artifacts — until then the app keeps reporting "up to date".
+
+A version from before this feature (1.5.2 and older) has no install button: it links to the
+download page, and that one update is installed by hand.
+
+The NSIS setup (`Codescry-windows-x64-setup.exe`) closes a running Codescry by itself
+(`src-tauri/installer/hooks.nsh`). The `.msi` — the Windows download on the website — has no
+such hook; it relies on Windows Installer's own files-in-use handling.
 
 One source: `tauri-plugin-updater` reads the signed manifest configured in
 `src-tauri/tauri.conf.json` → `plugins.updater.endpoints`

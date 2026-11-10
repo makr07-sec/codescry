@@ -25,7 +25,8 @@ fn main() {
     let mut builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init());
-    // Updater is desktop-only and check-only — see update.rs / commands::check_for_update.
+    // Updater is desktop-only. It checks at launch and installs only after a
+    // click — see update.rs / commands::install_update.
     #[cfg(desktop)]
     {
         builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
@@ -38,6 +39,9 @@ fn main() {
                 .expect("app data dir unavailable");
             std::fs::create_dir_all(&data_dir).ok();
             let conn = db::open(&data_dir.join("codescry.db")).expect("local store failed to open");
+            // A run the app closed in the middle of (an update, a crash) left
+            // its rows open; nothing is running yet, so close them now.
+            store::recover_interrupted_runs(&conn).ok();
             // Results storage path is user-visible (Settings → Data & privacy).
             let mut settings = store::get_settings(&conn);
             if settings.results_path.is_empty() {
@@ -48,6 +52,7 @@ fn main() {
                 db: Arc::new(Mutex::new(conn)),
                 scan: Arc::new(scan::ScanState::default()),
                 data_dir,
+                updating: std::sync::atomic::AtomicBool::new(false),
             });
             Ok(())
         })
@@ -97,6 +102,10 @@ fn main() {
             commands::reveal_logs,
             commands::get_logs_dir,
             commands::check_for_update,
+            commands::install_update,
+            commands::get_update_resume,
+            commands::resume_pending_run,
+            commands::discard_pending_run,
             commands::open_release_page,
             commands::open_feedback_page,
         ])

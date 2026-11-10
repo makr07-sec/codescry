@@ -20,7 +20,9 @@ import {
   type FeatureFlags,
   type ModelStatus,
   type RunStatus,
+  type UpdateResume,
 } from "../lib/types";
+import { useUpdateFlow, type UpdateInstall } from "./useUpdateFlow";
 
 export interface Toast {
   id: number;
@@ -56,6 +58,14 @@ interface AppCtx {
   closePicker: () => void;
   dataVersion: number;
   bumpData: () => void;
+  /** In-app update (features.md §13): progress of the install the user started. */
+  updateInstall: UpdateInstall;
+  installUpdate: () => void;
+  closeUpdate: () => void;
+  /** A run an update interrupted, waiting for "continue" or "discard". */
+  updateResume: UpdateResume | null;
+  resumeRun: () => Promise<boolean>;
+  discardRun: () => Promise<void>;
 }
 
 const defaultSettings: AppSettings = {
@@ -170,9 +180,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [refreshSettings, refreshModel, refreshRun]);
 
+  const { updateInstall, installUpdate, closeUpdate, updateResume, resumeRun, discardRun } = useUpdateFlow(
+    ready,
+    run?.active === true,
+    toast,
+  );
+
   // Update check (features.md §13): once per launch, desktop only, skipped while
-  // offline mode is on. Check-only — the toast links to the release page; nothing
-  // is ever downloaded or installed without the user going to get it.
+  // offline mode is on. The check downloads nothing — the toast offers the
+  // install, and only that click fetches the update.
   const updateChecked = useRef(false);
   useEffect(() => {
     if (!ready || !isTauri || updateChecked.current) return;
@@ -181,22 +197,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ipc
       .checkForUpdate()
       .then((u) => {
-        if (!u.available || !u.latest_version || !u.release_url) return;
-        const url = u.release_url;
+        if (!u.available || !u.latest_version) return;
         toast({
           kind: "info",
           sticky: true,
           text: en.toasts.updateAvailable(u.latest_version),
-          actionLabel: en.updates.download,
-          onAction: () => {
-            ipc.openReleasePage(url).catch(() => {});
-          },
+          actionLabel: en.updates.installCta,
+          onAction: () => installRef.current(),
         });
       })
       .catch(() => {
         // offline / rate-limited / no releases yet — stay silent at launch.
       });
   }, [ready, settings.offline_mode, toast]);
+  // The toast outlives the render it was made in; it must start the install with
+  // the run state of the moment it is clicked.
+  const installRef = useRef(installUpdate);
+  useEffect(() => {
+    installRef.current = installUpdate;
+  }, [installUpdate]);
 
   // System theme follows OS changes.
   useEffect(() => {
@@ -227,8 +246,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
       closePicker: () => setPicker(null),
       dataVersion,
       bumpData,
+      updateInstall,
+      installUpdate,
+      closeUpdate,
+      updateResume,
+      resumeRun,
+      discardRun,
     }),
-    [ready, settings, setSettings, refreshSettings, model, refreshModel, run, refreshRun, toasts, toast, dismissToast, picker, dataVersion, bumpData],
+    [
+      ready, settings, setSettings, refreshSettings, model, refreshModel, run, refreshRun, toasts, toast, dismissToast,
+      picker, dataVersion, bumpData, updateInstall, installUpdate, closeUpdate, updateResume, resumeRun, discardRun,
+    ],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

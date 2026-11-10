@@ -9,7 +9,7 @@ use crate::{detect, export, ideas, logs, scan, update};
 use rusqlite::Connection;
 use serde::Serialize;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::Ordering;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Emitter, State};
 use tauri_plugin_dialog::{DialogExt, FilePath};
@@ -19,6 +19,9 @@ pub struct AppState {
     pub db: Arc<Mutex<Connection>>,
     pub scan: Arc<ScanState>,
     pub data_dir: PathBuf,
+    /// An update is being downloaded or installed; a second click must not
+    /// start another one.
+    pub updating: AtomicBool,
 }
 
 type Cmd<T> = Result<T, String>;
@@ -698,9 +701,9 @@ pub async fn get_logs_dir(state: State<'_, AppState>) -> Cmd<String> {
 
 // ---------- updates ----------
 
-/// Check-only (features.md §13): reports the latest published release, never
-/// downloads it. Returns `skipped_offline` instead of touching the network when
-/// offline mode is on.
+/// The check (features.md §13): reports the latest published release and
+/// downloads nothing. Returns `skipped_offline` instead of touching the network
+/// when offline mode is on.
 #[tauri::command]
 pub async fn check_for_update(app: AppHandle, state: State<'_, AppState>) -> Cmd<update::UpdateCheck> {
     let offline = {
@@ -710,8 +713,166 @@ pub async fn check_for_update(app: AppHandle, state: State<'_, AppState>) -> Cmd
     Ok(update::check(&app, offline).await)
 }
 
-/// Opens the release page in the system browser after the user clicks
-/// "Download" — the only URL this command will open.
+/// Download the update, install it and restart — only ever called from the
+/// "Install update" button, never on the app's own initiative, and refused in
+/// offline mode (features.md §13).
+///
+/// A run in flight is paused first and what it still had to do is written to
+/// the store, so the next launch can offer it again (`get_update_resume`). On
+/// success this never returns: Windows exits inside the install (the passive
+/// installer relaunches the app), macOS and Linux restart here.
+#[tauri::command]
+pub async fn install_update(app: AppHandle, state: State<'_, AppState>) -> Cmd<()> {
+    let offline = {
+        let conn = state.db.lock().expect("db lock");
+        store::get_settings(&conn).offline_mode
+    };
+    if offline {
+        return Err("offline mode is on — nothing is downloaded".into());
+    }
+    if state.updating.swap(true, Ordering::SeqCst) {
+        return Err("an update is already being installed".into());
+    }
+    let result = run_update(&app, &state).await;
+    state.updating.store(false, Ordering::SeqCst);
+    result
+}
+
+async fn run_update(app: &AppHandle, state: &AppState) -> Cmd<()> {
+    // Pause first, then note what is left: a paused run cannot move on, so the
+    // note stays true for as long as the download takes.
+    let paused_here =
+        state.scan.active.load(Ordering::SeqCst) && !state.scan.paused.load(Ordering::SeqCst);
+    if paused_here {
+        state.scan.set_paused(true);
+        scan::emit_status(app, &state.scan);
+    }
+    let (project_ids, axes) = state.scan.remaining().unwrap_or_default();
+    let had_run = !project_ids.is_empty();
+    let pending = PendingRun {
+        project_ids,
+        axes,
+        from_version: app.package_info().version.to_string(),
+        saved_at: now_epoch(),
+    };
+    let saved = {
+        let conn = state.db.lock().expect("db lock");
+        store::save_pending_run(&conn, &pending).map_err(db_err)
+    };
+    let downloaded = match saved {
+        Ok(()) => update::download(app).await,
+        Err(e) => Err(e),
+    };
+    let downloaded = match downloaded {
+        Ok(d) => d,
+        Err(e) => {
+            // Nothing was installed and the app keeps running: drop the note
+            // and let the run carry on where it was.
+            {
+                let conn = state.db.lock().expect("db lock");
+                let _ = store::clear_pending_run(&conn);
+            }
+            if paused_here {
+                state.scan.set_paused(false);
+                scan::emit_status(app, &state.scan);
+            }
+            return Err(e);
+        }
+    };
+
+    update::emit_progress(app, "installing", 0, None);
+    // The app is about to exit. End the run properly instead of leaving its
+    // project on "analyzing" — the note above is what brings it back.
+    // A loop that has not wound down in time leaves its rows open; the next
+    // launch closes them (store::recover_interrupted_runs).
+    let _ = state.scan.stop_for_exit().await;
+    if let Err(e) = downloaded.install() {
+        // The run has ended by now; its note stays so the UI can offer it
+        // again right away. With no run there is nothing to keep.
+        if !had_run {
+            let conn = state.db.lock().expect("db lock");
+            let _ = store::clear_pending_run(&conn);
+        }
+        return Err(e);
+    }
+    app.restart()
+}
+
+/// What the launch after an update has to tell the user.
+#[derive(Serialize)]
+pub struct UpdateResume {
+    /// The running version is not the one that started the update — it went in.
+    pub updated: bool,
+    pub from_version: String,
+    pub current_version: String,
+    /// Projects of the interrupted run that still exist.
+    pub projects: i64,
+}
+
+/// The note `install_update` left behind, if any. Read at launch (and after a
+/// failed install); the UI answers with `resume_pending_run` or
+/// `discard_pending_run`.
+#[tauri::command]
+pub async fn get_update_resume(app: AppHandle, state: State<'_, AppState>) -> Cmd<Option<UpdateResume>> {
+    // Mid-install the note exists already, but there is nothing to offer yet.
+    if state.updating.load(Ordering::SeqCst) {
+        return Ok(None);
+    }
+    let conn = state.db.lock().expect("db lock");
+    let Some(pending) = store::get_pending_run(&conn) else {
+        return Ok(None);
+    };
+    let projects = store::existing_project_ids(&conn, &pending.project_ids).map_err(db_err)?.len() as i64;
+    let current_version = app.package_info().version.to_string();
+    Ok(Some(UpdateResume {
+        updated: pending.from_version != current_version,
+        from_version: pending.from_version,
+        current_version,
+        projects,
+    }))
+}
+
+/// Start the run the update interrupted: the projects it had not finished, on
+/// the same axes. The note is dropped once the run has started — if it cannot
+/// start (model engine not running yet), it stays and the user can try again.
+#[tauri::command]
+pub async fn resume_pending_run(app: AppHandle, state: State<'_, AppState>) -> Cmd<()> {
+    let (pending, project_ids) = {
+        let conn = state.db.lock().expect("db lock");
+        let Some(pending) = store::get_pending_run(&conn) else {
+            return Err("there is no paused run to continue".into());
+        };
+        let ids = store::existing_project_ids(&conn, &pending.project_ids).map_err(db_err)?;
+        if ids.is_empty() {
+            // An empty list would mean "all projects" to start_run.
+            store::clear_pending_run(&conn).map_err(db_err)?;
+            return Err("the projects of the paused run are gone — nothing to continue".into());
+        }
+        (pending, ids)
+    };
+    scan::start_run(
+        app,
+        state.db.clone(),
+        state.scan.clone(),
+        state.data_dir.clone(),
+        scan::RunRequest { project_ids, axes: pending.axes },
+    )
+    .await?;
+    // The run is going now. A note that fails to clear is only offered again
+    // on a later launch, which is better than reporting a started run as failed.
+    let conn = state.db.lock().expect("db lock");
+    let _ = store::clear_pending_run(&conn);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn discard_pending_run(state: State<'_, AppState>) -> Cmd<()> {
+    let conn = state.db.lock().expect("db lock");
+    store::clear_pending_run(&conn).map_err(db_err)
+}
+
+/// Opens the download page in the system browser — the way to get an update by
+/// hand, and the only URL this command will open.
 #[tauri::command]
 pub async fn open_release_page(app: AppHandle, url: String) -> Cmd<()> {
     if !update::is_release_url(&url) {

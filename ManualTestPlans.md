@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-106**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-114**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -41,7 +41,7 @@ on every OS you ship; the rest on at least one.
 
 | File | Cases |
 | --- | --- |
-| Installers (`src-tauri/installer/`), `src-tauri/src/update.rs`, `components/WhatsNew.tsx` | TC-001 – TC-009, TC-102, TC-105 |
+| Installers (`src-tauri/installer/`), `src-tauri/src/update.rs`, `components/WhatsNew.tsx`, `components/UpdateFlow.tsx` | TC-001 – TC-009, TC-102, TC-105 – TC-113 |
 | `screens/Onboarding.tsx`, `src-tauri/src/detect.rs`, `src-tauri/src/model.rs` | TC-010 – TC-020 |
 | `components/Shell.tsx`, `screens/Dashboard.tsx`, `screens/NotFound.tsx`, `components/ErrorBoundary.tsx` | TC-021 – TC-027 |
 | `components/RunPicker.tsx`, `screens/Run.tsx`, `src-tauri/src/scan.rs` | TC-028 – TC-037, TC-103 |
@@ -65,13 +65,21 @@ on every OS you ship; the rest on at least one.
 | TC-002 | Install on macOS (`.dmg`) | Opens without "damaged" or "unidentified developer" (signed and notarized) |
 | TC-003 | Install on Linux (`.AppImage` and `.deb`) | Both start |
 | TC-004 | First launch | Onboarding opens |
-| TC-005 | Launch with an older version installed `[REQUIRES: an older build]` | "Codescry v*x* is available" with **Download**, which opens the release page in the browser; nothing downloads by itself |
+| TC-005 | Launch with an older version installed `[REQUIRES: an older build]` | "Codescry v*x* is available" with **Install update**; nothing downloads until it is clicked (TC-106) |
 | TC-006 | Settings → **Check for updates** | "Checking…", then "Up to date — v*x* is the latest release" or "Update available — v*x*" |
 | TC-007 | The same with the network off | "Couldn't reach GitHub — try again later" |
 | TC-008 | The same in offline mode | "Skipped — offline mode is on" |
 | TC-009 | First launch after updating | "What's new in Codescry *version*" with the notes from `docs/RELEASE_NOTES.md` in plain words (no commit hashes, issue numbers or links), or "This build shipped without release notes.", and **Got it**; not shown again |
 | TC-102 | Windows installer look (`.msi`, and the NSIS `-setup.exe`) | Welcome and finish pages show the dark Codescry panel with the teal gem on the left; inner pages show the gem tab at the right of the white banner (NSIS: the Codescry badge on the left of the header, and "© Codescry, a HelveticLabs project" above the buttons instead of "Nullsoft Install System"); no stock WiX/NSIS art; all installer text readable at 100 % and 150 % display scale |
 | TC-105 | First launch after an update whose notes name a scope (e.g. 1.5.1, "**retrieve:** close the review findings…") | The scope reads in bold ("**retrieve:**"); no asterisks are shown anywhere in the notes |
+| TC-106 | Launch with an older version installed, click **Install update** in the toast `[REQUIRES: an installed build of 1.6.0 or newer, older than the latest release]` | "Updating Codescry" with a progress bar and "*x* MB of *y* MB", then "Installing the update…"; the dialog cannot be closed; Codescry closes and reopens by itself on the new version, then shows "Update installed — Codescry is now v*x*" |
+| TC-107 | Settings → Updates → **Check for updates** when an update exists | **Install update** starts the same dialog as TC-106; **Download manually** opens the download page on codescry.app in the browser |
+| TC-108 | **Install update** while a scan is running `[REQUIRES: as TC-106]` | The run pauses at once and the dialog says "Your run is paused…"; after the restart a bar on top reads "Update installed — Codescry is now v*x*. Your run was paused for it: *N* projects left." with **Continue run** and **Discard** |
+| TC-109 | **Continue run** in that bar | The run screen opens and scans only the projects that had not finished, on the same axes; the bar is gone |
+| TC-110 | **Discard** in that bar | The bar disappears and does not come back after a relaunch |
+| TC-111 | **Install update** with the network cut just after clicking | "The update couldn't be installed" with the reason, **Try again** and **Download manually**; Codescry keeps running, and a run it paused carries on by itself |
+| TC-112 | Offline mode on, launch with an older version installed | No update check and no **Install update** toast; Settings → **Check for updates** says "Skipped — offline mode is on" |
+| TC-113 | Windows: run `Codescry-windows-x64-setup.exe` by hand while Codescry is open | The setup closes Codescry by itself — no "close the app" box and no failed install — and installs |
 
 ## 2. Onboarding
 

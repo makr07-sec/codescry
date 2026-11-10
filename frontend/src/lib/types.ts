@@ -199,6 +199,23 @@ export interface UpdateCheck {
   error: string | null;
 }
 
+/** Streamed as `update:progress` while an update is downloaded and installed. */
+export interface UpdateProgress {
+  phase: "downloading" | "installing";
+  downloaded: number;
+  total: number | null;
+}
+
+/** What an update left behind for the next launch (commands.rs `UpdateResume`). */
+export interface UpdateResume {
+  /** The running version is not the one that started the update. */
+  updated: boolean;
+  from_version: string;
+  current_version: string;
+  /** Projects of the interrupted run that still exist. */
+  projects: number;
+}
+
 export interface ModelStatus {
   engine_reachable: boolean;
   engine_version: string | null;

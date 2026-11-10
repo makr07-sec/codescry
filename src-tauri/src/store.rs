@@ -37,6 +37,68 @@ pub fn save_settings(conn: &Connection, s: &AppSettings) -> rusqlite::Result<()>
     Ok(())
 }
 
+// ---------- runs cut short by the app closing ----------
+
+/// A run ends by closing its scan row and moving its project off "analyzing".
+/// When the app closed mid-run — the Windows setup closing it to update, a
+/// crash, a forced quit — neither happened. Called once at startup, before any
+/// run can exist: the rows are closed as canceled and the projects put back.
+pub fn recover_interrupted_runs(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE scan SET status = 'canceled', finished_at = ?1,
+             health_score_at_scan = COALESCE(health_score_at_scan,
+                 (SELECT health_score FROM project p WHERE p.id = scan.project_id))
+         WHERE status = 'running'",
+        params![now_epoch()],
+    )?;
+    conn.execute(
+        "UPDATE project SET status = CASE WHEN EXISTS (
+             SELECT 1 FROM axis_result a WHERE a.project_id = project.id AND a.status = 'complete'
+         ) THEN 'analyzed' ELSE 'detected' END
+         WHERE status = 'analyzing'",
+        [],
+    )?;
+    Ok(())
+}
+
+// ---------- run interrupted by an update ----------
+
+pub fn get_pending_run(conn: &Connection) -> Option<PendingRun> {
+    let raw: Option<String> = conn
+        .query_row("SELECT data FROM pending_run WHERE id = 1", [], |r| r.get(0))
+        .optional()
+        .ok()
+        .flatten();
+    raw.and_then(|s| serde_json::from_str(&s).ok())
+}
+
+pub fn save_pending_run(conn: &Connection, run: &PendingRun) -> rusqlite::Result<()> {
+    let data = serde_json::to_string(run).unwrap_or_default();
+    conn.execute(
+        "INSERT INTO pending_run (id, data) VALUES (1, ?1)
+         ON CONFLICT(id) DO UPDATE SET data = ?1",
+        params![data],
+    )?;
+    Ok(())
+}
+
+pub fn clear_pending_run(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute("DELETE FROM pending_run", [])?;
+    Ok(())
+}
+
+/// The ids out of `ids` that still name a project, in the given order.
+pub fn existing_project_ids(conn: &Connection, ids: &[i64]) -> rusqlite::Result<Vec<i64>> {
+    let mut stmt = conn.prepare("SELECT 1 FROM project WHERE id = ?1")?;
+    let mut out = Vec::with_capacity(ids.len());
+    for id in ids {
+        if stmt.exists(params![id])? {
+            out.push(*id);
+        }
+    }
+    Ok(out)
+}
+
 // ---------- root & projects ----------
 
 pub fn get_root(conn: &Connection) -> Option<RootInfo> {
@@ -967,7 +1029,7 @@ pub fn reset_all(conn: &Connection) -> rusqlite::Result<()> {
         "DELETE FROM finding; DELETE FROM finding_state; DELETE FROM axis_result;
          DELETE FROM scan; DELETE FROM dependency_check; DELETE FROM screenshot;
          DELETE FROM project; DELETE FROM root; DELETE FROM profile;
-         DELETE FROM favorite_idea; DELETE FROM app_settings;",
+         DELETE FROM favorite_idea; DELETE FROM app_settings; DELETE FROM pending_run;",
     )?;
     // AUTOINCREMENT counters — absent only if no such table was ever written.
     let _ = conn.execute_batch("DELETE FROM sqlite_sequence;");
@@ -977,4 +1039,97 @@ pub fn reset_all(conn: &Connection) -> rusqlite::Result<()> {
     conn.execute_batch("VACUUM;")?;
     let _ = conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(()));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    fn db() -> Connection {
+        crate::db::open(Path::new(":memory:")).expect("in-memory store")
+    }
+
+    fn pending(ids: &[i64]) -> PendingRun {
+        PendingRun {
+            project_ids: ids.to_vec(),
+            axes: vec!["missing".into(), "ui".into()],
+            from_version: "1.5.2".into(),
+            saved_at: 1_700_000_000,
+        }
+    }
+
+    #[test]
+    fn a_pending_run_survives_until_it_is_cleared() {
+        let conn = db();
+        assert_eq!(get_pending_run(&conn), None);
+
+        save_pending_run(&conn, &pending(&[3, 1, 2])).unwrap();
+        assert_eq!(get_pending_run(&conn), Some(pending(&[3, 1, 2])));
+
+        // A second update attempt replaces the note instead of adding one.
+        save_pending_run(&conn, &pending(&[2])).unwrap();
+        assert_eq!(get_pending_run(&conn), Some(pending(&[2])));
+
+        clear_pending_run(&conn).unwrap();
+        assert_eq!(get_pending_run(&conn), None);
+    }
+
+    #[test]
+    fn runs_cut_short_by_a_closed_app_are_closed_at_startup() {
+        let conn = db();
+        conn.execute("INSERT INTO root (abs_path, added_at) VALUES ('/r', 0)", []).unwrap();
+        for name in ["never", "before"] {
+            conn.execute(
+                "INSERT INTO project (name, abs_path, detected_type_id, root_id, status) VALUES (?1, ?2, 'generic', 1, 'analyzing')",
+                params![name, format!("/r/{name}")],
+            )
+            .unwrap();
+        }
+        // "before" had a finished axis from an earlier scan; "never" had none.
+        let scan = create_scan(&conn, 2, "batch", &["missing".to_string()], "Scan").unwrap();
+        conn.execute(
+            "INSERT INTO axis_result (scan_id, project_id, axis, status) VALUES (?1, 2, 'missing', 'complete')",
+            params![scan],
+        )
+        .unwrap();
+        create_scan(&conn, 1, "batch", &["missing".to_string()], "Scan").unwrap();
+
+        recover_interrupted_runs(&conn).unwrap();
+
+        let open: i64 = conn
+            .query_row("SELECT COUNT(*) FROM scan WHERE status = 'running' OR finished_at IS NULL", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(open, 0);
+        let status = |id: i64| -> String {
+            conn.query_row("SELECT status FROM project WHERE id = ?1", params![id], |r| r.get(0)).unwrap()
+        };
+        assert_eq!(status(1), "detected");
+        assert_eq!(status(2), "analyzed");
+    }
+
+    #[test]
+    fn a_full_reset_drops_the_pending_run() {
+        let conn = db();
+        save_pending_run(&conn, &pending(&[1])).unwrap();
+        reset_all(&conn).unwrap();
+        assert_eq!(get_pending_run(&conn), None);
+    }
+
+    #[test]
+    fn only_projects_that_still_exist_are_resumed() {
+        let conn = db();
+        conn.execute("INSERT INTO root (abs_path, added_at) VALUES ('/r', 0)", []).unwrap();
+        for name in ["a", "b", "c"] {
+            conn.execute(
+                "INSERT INTO project (name, abs_path, detected_type_id, root_id) VALUES (?1, ?2, 'generic', 1)",
+                params![name, format!("/r/{name}")],
+            )
+            .unwrap();
+        }
+        conn.execute("DELETE FROM project WHERE id = 2", []).unwrap();
+        // Queue order is kept; the deleted project and an unknown id drop out.
+        assert_eq!(existing_project_ids(&conn, &[3, 2, 1, 99]).unwrap(), vec![3, 1]);
+        assert!(existing_project_ids(&conn, &[]).unwrap().is_empty());
+    }
 }

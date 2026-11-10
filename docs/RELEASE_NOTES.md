@@ -4,6 +4,19 @@ What changed in each version of Codescry, newest first. The app shows the new en
 after an update ("What's new"), and each download on the public download page carries its
 entry.
 
+## 1.6.0 (2026-11-10)
+
+### New
+
+- **Install update** downloads the new version, installs it and restarts Codescry for you. You no longer have to close the app yourself.
+- A scan that is running when you update is paused first. After the restart, Codescry asks whether to continue it or discard it.
+
+### Improved
+
+- The Windows setup closes a running Codescry by itself instead of failing.
+
+This works from 1.6.0 on: to get 1.6.0 itself, download it once from codescry.app.
+
 ## 1.5.2 (2026-11-08)
 
 ### Fixed
