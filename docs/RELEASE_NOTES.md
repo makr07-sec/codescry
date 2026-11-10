@@ -4,6 +4,14 @@ What changed in each version of Codescry, newest first. The app shows the new en
 after an update ("What's new"), and each download on the public download page carries its
 entry.
 
+## 1.6.1 (2026-11-10)
+
+### Improved
+
+- The Windows `.msi` installer now closes a running Codescry by itself too, instead of asking you to close it.
+- codescry.app offers the Windows setup (`.exe`) first: it installs just for you, so Windows doesn't ask whether it may make changes to your device. The `.msi` stays available below it to install for everyone on the PC.
+- Switching from the `.msi` to the setup: the setup removes the old installation first. Your projects and settings stay.
+
 ## 1.6.0 (2026-11-10)
 
 ### New

@@ -124,7 +124,8 @@ instead of the whole portfolio.
 
 ### Windows
 
-- **Bundle:** `.msi`, 64-bit, Windows 10/11.
+- **Bundle:** `.exe` setup (installs for the current user, no admin rights) or `.msi`
+  (installs for all users, needs admin rights), 64-bit, Windows 10/11.
 - **WebView2** must be present. It ships with Windows 11 and current Windows 10; the installer
   fetches it if it is missing.
 - **Ollama** installs as a background service and starts with the session. Models live under
@@ -166,8 +167,8 @@ signature on top of it depends on the platform:
 
 - **macOS** — the `.dmg` is signed with an Apple Developer ID and notarized by Apple, so it
   opens without a Gatekeeper warning.
-- **Windows** — the `.msi` is not code-signed yet. SmartScreen flags it as an unrecognised app
-  the first time you run it: click **More info → Run anyway**.
+- **Windows** — the `.exe` and the `.msi` are not code-signed yet. SmartScreen flags them as an
+  unrecognised app the first time you run one: click **More info → Run anyway**.
 - **Linux** — the bundles are not OS code-signed.
 
 Checksums for every artifact are published as `SHA256SUMS` with the

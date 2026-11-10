@@ -323,9 +323,11 @@
           <div class="dl-rows">
             <div class="dl-row" data-dl="Windows">
               <span class="dl-os disp">01</span>
-              <div class="dl-name">Windows<span class="dl-fmt mono">.msi · Win 10/11 64-bit</span></div>
+              <div class="dl-name">Windows<span class="dl-fmt mono">.exe setup · Win 10/11 64-bit · no admin rights needed</span>
+                <a href="https://github.com/makr07-sec/codescry-downloads/releases/latest/download/Codescry-windows-x64.msi" class="dl-alt mono">or the .msi — installs for all users, needs admin rights &darr;</a>
+              </div>
               <span class="dl-badge mono">◦ detected</span>
-              <a href="https://github.com/makr07-sec/codescry-downloads/releases/latest/download/Codescry-windows-x64.msi" class="dl-btn mono" data-dl-link="windows">↓ DOWNLOAD</a>
+              <a href="https://github.com/makr07-sec/codescry-downloads/releases/latest/download/Codescry-windows-x64-setup.exe" class="dl-btn mono" data-dl-link="windows">↓ DOWNLOAD</a>
             </div>
             <div class="dl-row" data-dl="Linux">
               <span class="dl-os disp">02</span>
@@ -347,8 +349,8 @@
           <div class="dl-warn" role="note">
             <span class="dl-warn-k mono">&#9670; UNSIGNED ON WINDOWS</span>
             <p>
-              The Windows <span class="mono">.msi</span> carries no code signature yet, so SmartScreen flags it
-              as an unrecognised app the first time you run it: click <em>More info &rarr; Run anyway</em>.
+              The Windows installers (<span class="mono">.exe</span> and <span class="mono">.msi</span>) carry no code signature yet, so SmartScreen flags them
+              as an unrecognised app the first time you run one: click <em>More info &rarr; Run anyway</em>.
               Nothing is wrong with the build &mdash; check it against <span class="mono">SHA256SUMS</span> on the
               release page. The macOS <span class="mono">.dmg</span> is signed with an Apple Developer ID and
               notarized by Apple, so it opens without a Gatekeeper warning.
