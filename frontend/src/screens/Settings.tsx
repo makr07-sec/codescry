@@ -571,7 +571,7 @@ export function Settings() {
                   </button>
                   {updateMsg && <span style={{ color: "var(--tx2)" }}>{updateMsg}</span>}
                   {update?.available && (
-                    <button className="btn pri" onClick={installUpdate} disabled={updateInstall.phase !== "idle"}>
+                    <button className="btn pri" onClick={installUpdate} disabled={updateInstall.phase !== "idle" || settings.offline_mode}>
                       ↓ {u.installCta}
                     </button>
                   )}

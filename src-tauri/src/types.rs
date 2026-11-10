@@ -18,7 +18,8 @@ pub fn now_epoch() -> i64 {
 /// can still say that the update went in.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct PendingRun {
-    /// Projects the run had not finished, in queue order.
+    /// Projects the run had not finished. A resumed run scans them in the
+    /// usual project order.
     pub project_ids: Vec<i64>,
     pub axes: Vec<String>,
     /// The version that was running when the update started.

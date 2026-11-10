@@ -39,6 +39,9 @@ fn main() {
                 .expect("app data dir unavailable");
             std::fs::create_dir_all(&data_dir).ok();
             let conn = db::open(&data_dir.join("codescry.db")).expect("local store failed to open");
+            // A run the app closed in the middle of (an update, a crash) left
+            // its rows open; nothing is running yet, so close them now.
+            store::recover_interrupted_runs(&conn).ok();
             // Results storage path is user-visible (Settings → Data & privacy).
             let mut settings = store::get_settings(&conn);
             if settings.results_path.is_empty() {

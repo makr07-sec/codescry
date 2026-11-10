@@ -134,9 +134,11 @@ async fn manifest(_app: &AppHandle) -> Result<Option<(String, Option<String>)>, 
 #[cfg(desktop)]
 const CHECK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 
-/// Upper bound for the whole download; the installers are a few tens of MB.
+/// Upper bound for the whole download, body included. The installers are a few
+/// tens of MB: generous enough for a slow line, but a stalled one does not hold
+/// the (locked) progress dialog forever.
 #[cfg(desktop)]
-const DOWNLOAD_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30 * 60);
+const DOWNLOAD_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2 * 60 * 60);
 
 /// An update that was downloaded and passed its signature check, ready to install.
 #[cfg(desktop)]
@@ -252,6 +254,14 @@ mod tests {
         assert!(!is_trusted_download(
             "http://github.com/makr07-sec/codescry-downloads/releases/download/v1/setup.exe"
         ));
+    }
+
+    #[test]
+    fn the_manual_download_link_in_the_ui_is_the_one_the_app_may_open() {
+        // The failure dialog's "Download manually" passes this string to
+        // `open_release_page`; if the two drift apart, the fallback breaks.
+        let strings = include_str!("../../frontend/src/i18n/en.ts");
+        assert!(strings.contains(&format!("downloadPage: \"{DOWNLOAD_PAGE}\"")));
     }
 
     #[test]

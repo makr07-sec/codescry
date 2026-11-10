@@ -13,6 +13,8 @@ import type { UpdateInstall } from "../state/useUpdateFlow";
 import { Modal } from "./ui";
 
 const t = en.updates;
+// Stable, so the locked dialog does not re-register its key handler on every progress event.
+const noop = () => {};
 
 /** Share of the download that is done, or `null` while the size is unknown. */
 export function percent(state: UpdateInstall): number | null {
@@ -67,7 +69,7 @@ export function UpdateDialog({
   return (
     // Locked: the download cannot be cancelled half-way, and the app closes on
     // its own when it is done.
-    <Modal title={t.install.title} onClose={() => {}} locked>
+    <Modal title={t.install.title} onClose={noop} locked>
       <p style={{ marginTop: 0 }}>{state.phase === "installing" ? t.install.installing : t.install.downloading}</p>
       <div
         className="progress-track"

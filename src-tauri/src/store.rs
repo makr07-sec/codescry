@@ -37,6 +37,30 @@ pub fn save_settings(conn: &Connection, s: &AppSettings) -> rusqlite::Result<()>
     Ok(())
 }
 
+// ---------- runs cut short by the app closing ----------
+
+/// A run ends by closing its scan row and moving its project off "analyzing".
+/// When the app closed mid-run — the Windows setup closing it to update, a
+/// crash, a forced quit — neither happened. Called once at startup, before any
+/// run can exist: the rows are closed as canceled and the projects put back.
+pub fn recover_interrupted_runs(conn: &Connection) -> rusqlite::Result<()> {
+    conn.execute(
+        "UPDATE scan SET status = 'canceled', finished_at = ?1,
+             health_score_at_scan = COALESCE(health_score_at_scan,
+                 (SELECT health_score FROM project p WHERE p.id = scan.project_id))
+         WHERE status = 'running'",
+        params![now_epoch()],
+    )?;
+    conn.execute(
+        "UPDATE project SET status = CASE WHEN EXISTS (
+             SELECT 1 FROM axis_result a WHERE a.project_id = project.id AND a.status = 'complete'
+         ) THEN 'analyzed' ELSE 'detected' END
+         WHERE status = 'analyzing'",
+        [],
+    )?;
+    Ok(())
+}
+
 // ---------- run interrupted by an update ----------
 
 pub fn get_pending_run(conn: &Connection) -> Option<PendingRun> {
@@ -1049,6 +1073,39 @@ mod tests {
 
         clear_pending_run(&conn).unwrap();
         assert_eq!(get_pending_run(&conn), None);
+    }
+
+    #[test]
+    fn runs_cut_short_by_a_closed_app_are_closed_at_startup() {
+        let conn = db();
+        conn.execute("INSERT INTO root (abs_path, added_at) VALUES ('/r', 0)", []).unwrap();
+        for name in ["never", "before"] {
+            conn.execute(
+                "INSERT INTO project (name, abs_path, detected_type_id, root_id, status) VALUES (?1, ?2, 'generic', 1, 'analyzing')",
+                params![name, format!("/r/{name}")],
+            )
+            .unwrap();
+        }
+        // "before" had a finished axis from an earlier scan; "never" had none.
+        let scan = create_scan(&conn, 2, "batch", &["missing".to_string()], "Scan").unwrap();
+        conn.execute(
+            "INSERT INTO axis_result (scan_id, project_id, axis, status) VALUES (?1, 2, 'missing', 'complete')",
+            params![scan],
+        )
+        .unwrap();
+        create_scan(&conn, 1, "batch", &["missing".to_string()], "Scan").unwrap();
+
+        recover_interrupted_runs(&conn).unwrap();
+
+        let open: i64 = conn
+            .query_row("SELECT COUNT(*) FROM scan WHERE status = 'running' OR finished_at IS NULL", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(open, 0);
+        let status = |id: i64| -> String {
+            conn.query_row("SELECT status FROM project WHERE id = ?1", params![id], |r| r.get(0)).unwrap()
+        };
+        assert_eq!(status(1), "detected");
+        assert_eq!(status(2), "analyzed");
     }
 
     #[test]

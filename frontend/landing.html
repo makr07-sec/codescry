@@ -402,8 +402,9 @@
                 <p>
                   Yes — completely, once the model is pulled. Scanning, scoring, reports, heatmap, and idea generation
                   all run in airplane mode. Codescry makes exactly two kinds of outbound request: opt-in dependency
-                  version lookups against public registries, and a check-only update ping. Flip
-                  <em>“Go fully offline”</em> and both are skipped entirely — not queued, not retried.
+                  version lookups against public registries, and the update check (plus the download, when you
+                  choose to install an update). Flip <em>“Go fully offline”</em> and all of it is skipped entirely —
+                  not queued, not retried.
                 </p>
               </div>
             </details>
@@ -464,9 +465,11 @@
               <div class="faq-a">
                 <p>
                   Codescry checks the public releases page and tells you when a newer version exists — it never
-                  downloads or installs anything on its own. You open the release page, grab the build for your
-                  platform, and install it like any other app. The check is skipped in offline mode, and your local
-                  database, settings, and history survive the upgrade untouched.
+                  downloads or installs anything on its own. Click <em>Install update</em> and it fetches the signed
+                  build for your platform, installs it and restarts; a scan that is running is paused and offered
+                  again afterwards. You can also download the new version here and install it like any other app.
+                  The check is skipped in offline mode, and your local database, settings, and history survive the
+                  upgrade untouched.
                 </p>
               </div>
             </details>

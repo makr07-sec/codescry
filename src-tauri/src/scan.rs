@@ -106,6 +106,10 @@ impl ScanState {
         if !self.active.load(Ordering::SeqCst) {
             return None;
         }
+        // A run the user already chose to stop is not offered again.
+        if self.cancel.load(Ordering::SeqCst) != CANCEL_NONE {
+            return None;
+        }
         let skipped = self.skip_projects.lock().expect("skip lock").clone();
         let st = self.status.lock().expect("status lock");
         let ids: Vec<i64> = st
@@ -1011,6 +1015,11 @@ mod tests {
             scan.remaining(),
             Some((vec![4, 5], vec!["missing".to_string(), "bloat".to_string()]))
         );
+
+        // "Stop after current project" (or a stop that is still winding down):
+        // the rest of the queue was given up, so nothing is left to continue.
+        scan.cancel.store(CANCEL_SOFT, Ordering::SeqCst);
+        assert_eq!(scan.remaining(), None);
     }
 
     #[test]

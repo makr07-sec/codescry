@@ -783,7 +783,9 @@ async fn run_update(app: &AppHandle, state: &AppState) -> Cmd<()> {
     update::emit_progress(app, "installing", 0, None);
     // The app is about to exit. End the run properly instead of leaving its
     // project on "analyzing" — the note above is what brings it back.
-    state.scan.stop_for_exit().await;
+    // A loop that has not wound down in time leaves its rows open; the next
+    // launch closes them (store::recover_interrupted_runs).
+    let _ = state.scan.stop_for_exit().await;
     if let Err(e) = downloaded.install() {
         // The run has ended by now; its note stays so the UI can offer it
         // again right away. With no run there is nothing to keep.
@@ -856,8 +858,11 @@ pub async fn resume_pending_run(app: AppHandle, state: State<'_, AppState>) -> C
         scan::RunRequest { project_ids, axes: pending.axes },
     )
     .await?;
+    // The run is going now. A note that fails to clear is only offered again
+    // on a later launch, which is better than reporting a started run as failed.
     let conn = state.db.lock().expect("db lock");
-    store::clear_pending_run(&conn).map_err(db_err)
+    let _ = store::clear_pending_run(&conn);
+    Ok(())
 }
 
 #[tauri::command]
