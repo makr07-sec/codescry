@@ -4,8 +4,9 @@
 //
 // dl-publish.yml uses it for the public download release, so the private release body
 // (semantic-release's developer text, with links into this private repository) never
-// reaches the public downloads page. A version without an entry gets a generic line and a
-// workflow warning instead of failing the publish.
+// reaches the public downloads page. A version without an entry, or a missing notes file,
+// gets a generic line and a workflow warning instead of failing the publish. Headings are
+// matched like frontend/src/lib/changelog.ts does, so both read the same entries.
 //
 // Usage: node scripts/release-notes.mjs <tag> [notes-file]   e.g. v1.5.2
 
@@ -13,7 +14,7 @@ import { readFileSync } from "node:fs";
 
 const FALLBACK = "Bug fixes and improvements.";
 const TOP_HEADING = /^#{1,2}\s/;
-const VERSION_HEADING = /^#{1,2}\s+v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)\b/;
+const VERSION_HEADING = /^#{1,2}\s+.*?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)/;
 
 /** The body under "## <version> (...)" up to the next h1/h2, trimmed; "" if there is none. */
 function notesFor(markdown, version) {
@@ -36,8 +37,13 @@ if (!tag) {
   process.exit(2);
 }
 const version = tag.replace(/^v/, "");
-const notes = notesFor(readFileSync(file, "utf-8"), version);
+let notes = "";
+try {
+  notes = notesFor(readFileSync(file, "utf-8"), version);
+} catch (err) {
+  console.error(`::warning::cannot read ${file}: ${err.message}`);
+}
 if (!notes) {
-  console.error(`::warning::${file} has no entry for ${version}; the release says "${FALLBACK}"`);
+  console.error(`::warning::no user notes for ${version} in ${file}; the release says "${FALLBACK}"`);
 }
 process.stdout.write(`${notes || FALLBACK}\n`);
