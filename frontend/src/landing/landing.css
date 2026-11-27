@@ -75,9 +75,11 @@ nav.top.solid { background: rgba(10, 10, 11, 0.82); backdrop-filter: blur(16px) 
 .btn-dl:hover { background: var(--teal-bright); box-shadow: 0 0 0 1px var(--teal), 0 10px 30px -8px rgba(45, 212, 191, 0.5); transform: translateY(-1px); }
 .navtoggle { display: none; background: none; border: 1px solid var(--line); color: var(--tx); width: 44px; height: 40px; border-radius: 2px; font-size: 18px; cursor: pointer; }
 
-/* marquee */
+/* marquee: two identical halves, each repeating the phrase four times (landing.html), so a
+   half is wider than any common screen and the strip fills the full width at all times; the
+   loop moves one half (-50%). 104s keeps the old speed (26s per phrase). */
 .marq { overflow: hidden; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--ink); }
-.marq-t { display: flex; gap: 0; white-space: nowrap; animation: marq 26s linear infinite; font-family: "Bricolage Grotesque Variable", sans-serif; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; padding: 13px 0; }
+.marq-t { display: flex; width: max-content; gap: 0; white-space: nowrap; animation: marq 104s linear infinite; font-family: "Bricolage Grotesque Variable", sans-serif; font-weight: 700; font-size: 15px; letter-spacing: -0.01em; padding: 13px 0; }
 .marq-t span { display: inline-flex; align-items: center; gap: 24px; padding-right: 24px; text-transform: uppercase; }
 .marq-t .star { color: var(--teal); }
 @keyframes marq { to { transform: translateX(-50%); } }
