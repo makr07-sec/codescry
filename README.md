@@ -13,7 +13,7 @@
   <a href="docs/USER_GUIDE.md">User guide</a> ·
   <a href="docs/REQUIREMENTS.md">Requirements</a> ·
   <a href="https://www.codescry.app">codescry.app</a> ·
-  <a href="LICENSE">MIT</a>
+  <a href="LICENSE">License</a>
 </p>
 
 ## What it does
@@ -128,10 +128,24 @@ Visual Studio "Desktop development with C++" workload on Windows, `webkit2gtk` a
 React + TypeScript on [Tauri 2](https://v2.tauri.app) (Rust), SQLite for results, and
 [Ollama](https://ollama.com) for on-device inference with schema-constrained output.
 
+## Commercial licence
+
+Codescry, the app and its source, is free for personal use, study, research, hobby projects and
+noncommercial organisations (charities, schools, public bodies) under the
+[PolyForm Noncommercial License 1.0.0](LICENSE).
+
+Using it **for a business** — at work in a company, or for paid client work — needs a
+commercial licence. Write to [support@codescry.app](mailto:support@codescry.app) with the company
+name and the number of people who will use it.
+
+Codescry 1.6.1 and earlier were published under the MIT License; copies of those versions keep
+it. Every later version is under the PolyForm Noncommercial License.
+
 ## Legal
 
-- **[MIT License](LICENSE)** — © 2026 Marvin Krieg (HelveticLabs). Free to use, modify and
-  redistribute.
+- **[PolyForm Noncommercial 1.0.0](LICENSE)** — © 2026 Marvin Krieg (HelveticLabs). Free for
+  personal use, study, research, hobby projects and noncommercial organisations; see
+  [Commercial licence](#commercial-licence) for use at work.
 - **[Terms of use](TERMS.md)** — findings are advisory, not an audit of record; you supply the
   model and are responsible for its output.
 - **[Privacy](PRIVACY.md)** — what stays on your device, and the two requests that don't.

@@ -1,5 +1,9 @@
 # Codescry — Pricing Idea
 
+> **Superseded on the licence (2026-11-27):** Codescry is no longer MIT. The owner chose the
+> PolyForm Noncommercial License 1.0.0 plus a paid commercial licence (see README,
+> "Commercial licence"). The MIT assumptions below are history.
+
 **Status:** proposal, v2. Written 2026-09-03 against `main`.
 **Constraint it must respect:** MIT, one binary, no account, no telemetry, no license key
 (`landing.html` §get, footer "© 2026 · MIT-licensed core").

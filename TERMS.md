@@ -1,11 +1,13 @@
 # Terms of Use
 
-**Codescry** — last updated 2026-11-10
+**Codescry** — last updated 2026-11-28
 
 These terms cover your use of the Codescry desktop application ("Codescry", "the
-Software"). The Software's source code is licensed separately under the MIT License
-(see [LICENSE](LICENSE)); nothing here narrows the rights that license grants you. By
-installing or running Codescry you accept these terms.
+Software"). The Software, source and builds, is licensed under the PolyForm Noncommercial
+License 1.0.0 (see [LICENSE](LICENSE)): free for personal use, study, research, hobby projects
+and noncommercial organisations. Using it for a business needs a commercial licence
+(support@codescry.app). Nothing here narrows the rights that license grants you. By installing or
+running Codescry you accept these terms.
 
 Codescry is a local-first tool. It has no accounts, no sign-in, no telemetry, and no
 server component that we operate. We do not receive your code, your findings, or any
@@ -26,8 +28,8 @@ holders be liable for any claim, damages, or other liability, whether in an acti
 contract, tort, or otherwise, arising from, out of, or in connection with the Software
 or the use or other dealings in the Software.
 
-This mirrors the disclaimer in the MIT License and applies to the packaged
-application, not just the source.
+This disclaimer covers the packaged application as well as the source, in line with the
+"No Liability" clause of the licence.
 
 ## 2. Findings are advisory, not authoritative
 
@@ -165,6 +167,7 @@ to use a new release after an update constitutes acceptance of that release's te
 
 ## 8. Interpretation
 
-If any provision here is unenforceable, the rest stands. In any conflict between these
-terms and the MIT License with respect to rights in the source code, the MIT License
-controls.
+If any provision here is unenforceable, the rest stands. A commercial licence you hold
+controls over these terms and over the PolyForm licence where they differ. Otherwise, in
+any conflict between these terms and the PolyForm licence with respect to rights in the
+Software, the licence controls.
