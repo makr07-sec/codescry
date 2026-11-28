@@ -350,7 +350,8 @@ export const en = {
     engineLabel: "Engine",
     engineOff: "not running",
     license: "License",
-    licenseLine: "MIT — © 2026 Marvin Krieg (HelveticLabs). Free to use, modify and redistribute.",
+    licenseLine:
+      "PolyForm Noncommercial 1.0.0 — © 2026 Marvin Krieg (HelveticLabs). Free for personal use; for work at a company, ask for a commercial licence: support@codescry.app",
     licenseUrl: "https://www.codescry.app/LICENSE.txt",
     terms: "Terms of use",
     termsLine:

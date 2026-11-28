@@ -63,7 +63,7 @@ function siteRoot(): Plugin {
 
       writeFileSync(resolve(out, "CNAME"), `${SITE_DOMAIN}\n`, "utf-8");
 
-      // The footer's "License (MIT)" link points at /LICENSE.txt so it resolves from
+      // The footer's "License (noncommercial)" link points at /LICENSE.txt so it resolves from
       // the site itself; the GitHub blob URL 404s for anyone while the repo is private.
       // Copied from the repo's real LICENSE so the served copy cannot drift from it.
       writeFileSync(

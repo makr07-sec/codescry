@@ -67,8 +67,8 @@ proven. Three things still block a real public release.
       GitHub Pages will not deploy (hence Cloudflare Pages, §3), branch protection /
       rulesets return 403 so the CI gates report but cannot be *required*, and every
       `github.com/makr07-sec/codescry/*` link on the site 404s for visitors. Revisit by
-      flipping visibility (the repo is MIT-licensed and carries no secrets — audited
-      2026-09-18: only `.env.example` tracked, no key material, 833 KiB of history) or by
+      flipping visibility (owner's decision 2026-11-27: public under PolyForm Noncommercial
+      1.0.0 + paid commercial licence; whole history re-scanned for secrets 2026-11-28: none) or by
       taking GitHub Pro for protection alone. Downloads have a public host, the mirror
       repo `makr07-sec/codescry-downloads` (§3), so the repo **variables**
       `DOWNLOAD_URL_WINDOWS/LINUX/MACOS` (Settings -> Secrets and variables -> Actions ->

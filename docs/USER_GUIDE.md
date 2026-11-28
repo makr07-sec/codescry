@@ -535,5 +535,7 @@ move to a smaller model.
 
 ---
 
-Codescry is MIT-licensed. Source, issues and releases:
+Codescry is free for personal use, study, research, hobby projects and noncommercial
+organisations (PolyForm Noncommercial License 1.0.0). Using it for a business needs a commercial
+licence: support@codescry.app. Source, issues and releases:
 [github.com/makr07-sec/codescry](https://github.com/makr07-sec/codescry).
