@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Codescry** — local-first portfolio auditor
-Last updated: 2026-11-10 · Applies to all desktop builds (Windows, macOS, Linux)
+Last updated: 2026-11-28 · Applies to all desktop builds (Windows, macOS, Linux)
 and to the codescry.app website
 
 ## The short version
@@ -353,9 +353,10 @@ therefore both reach GitHub, which serves release files from `github.com` and
 or your projects beyond what any HTTP request carries — see
 [Update check](#2-update-check) for exactly what the app sends.
 
-The project's source repository is private and hosted on GitHub as well, but
-visitors never touch it: the only GitHub content that the website or the app
-ever reaches is the public downloads repository above.
+The project's source repository (makr07-sec/codescry) is public on GitHub too, but
+neither the website nor the app ever contacts it: the only GitHub content they
+reach is the public downloads repository above. Opening the source on GitHub is a
+visit to GitHub under GitHub's own privacy terms.
 
 ### The admin backend is not a processor
 
