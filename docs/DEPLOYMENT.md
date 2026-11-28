@@ -247,8 +247,8 @@ Setup (in place):
 Cloudflare Pages was tried first and dropped: it validates a custom domain by looking for
 a CNAME, which an apex cannot hold, so only `www.codescry.app` could ever be served.
 
-Because the repo is private, every `github.com/<repo>/blob/...` link on the site would
-404 for a visitor. The site therefore serves its own copies — `/LICENSE.txt`,
+While the repo was private (until 2026-11-28), every `github.com/<repo>/blob/...` link on
+the site would 404 for a visitor. The site therefore serves its own copies — `/LICENSE.txt`,
 `/PRIVACY.md`, `/TERMS.md`, `/CHANGELOG.md`, `/USER_GUIDE.md`, `/REQUIREMENTS.md` — copied
 from the canonical repo files at build time by `vite.site.config.ts`, so they cannot
 drift. `/CHANGELOG.md` is the hand-written `docs/RELEASE_NOTES.md`, not the root
