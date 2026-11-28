@@ -3,7 +3,8 @@
 Scope-audit of everything a production-ready project should ship, **adapted to what Codescry
 actually is**: a local-first desktop app (Tauri) plus a marketing site at `codescry.app` with an
 operator-only admin console. No accounts in the app, no telemetry in the app, no server the app
-talks to, free for personal use (PolyForm Noncommercial 1.0.0; paid commercial licence). That product shape makes whole SaaS categories (in-app auth, payments,
+talks to, free for personal use (PolyForm Noncommercial 1.0.0; paid commercial licence). That
+product shape makes whole SaaS categories (in-app auth, payments,
 transactional email, user management) deliberately out of scope — those are flagged `🚫 N/A`
 with the reason, not left as gaps.
 

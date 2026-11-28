@@ -28,8 +28,8 @@ holders be liable for any claim, damages, or other liability, whether in an acti
 contract, tort, or otherwise, arising from, out of, or in connection with the Software
 or the use or other dealings in the Software.
 
-This mirrors the "No Liability" clause of the licence and applies to the packaged
-application, not just the source.
+This disclaimer covers the packaged application as well as the source, in line with the
+"No Liability" clause of the licence.
 
 ## 2. Findings are advisory, not authoritative
 
@@ -167,6 +167,7 @@ to use a new release after an update constitutes acceptance of that release's te
 
 ## 8. Interpretation
 
-If any provision here is unenforceable, the rest stands. In any conflict between these
-terms and the licence (or a commercial licence you hold) with respect to rights in the
+If any provision here is unenforceable, the rest stands. A commercial licence you hold
+controls over these terms and over the PolyForm licence where they differ. Otherwise, in
+any conflict between these terms and the PolyForm licence with respect to rights in the
 Software, the licence controls.

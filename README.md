@@ -130,16 +130,16 @@ React + TypeScript on [Tauri 2](https://v2.tauri.app) (Rust), SQLite for results
 
 ## Commercial licence
 
-Codescry's source is open to read, and the app is free for personal use, study, research, hobby
-projects and noncommercial organisations (charities, schools, public bodies) under the
+Codescry, the app and its source, is free for personal use, study, research, hobby projects and
+noncommercial organisations (charities, schools, public bodies) under the
 [PolyForm Noncommercial License 1.0.0](LICENSE).
 
-Using it **for a business** — at work, inside a company, or for paid client work — needs a
+Using it **for a business** — at work in a company, or for paid client work — needs a
 commercial licence. Write to [support@codescry.app](mailto:support@codescry.app) with the company
 name and the number of people who will use it.
 
-Versions released before 28 November 2026 were published under the MIT License; copies of those
-versions keep it.
+Codescry 1.6.1 and earlier were published under the MIT License; copies of those versions keep
+it. Every later version is under the PolyForm Noncommercial License.
 
 ## Legal
 
