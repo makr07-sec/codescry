@@ -1,3 +1,10 @@
+## [1.6.2](https://github.com/makr07-sec/codescry/compare/v1.6.1...v1.6.2) (2026-11-28)
+
+
+### Bug Fixes
+
+* **license:** PolyForm Noncommercial 1.0.0 with a commercial licence ([#67](https://github.com/makr07-sec/codescry/issues/67)) ([20a728f](https://github.com/makr07-sec/codescry/commit/20a728f6cdb67721c44877cd690f2436ba45ff16))
+
 ## [1.6.1](https://github.com/makr07-sec/codescry/compare/v1.6.0...v1.6.1) (2026-11-10)
 
 
