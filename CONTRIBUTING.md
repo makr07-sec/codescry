@@ -127,3 +127,9 @@ through it.** The template's mobile scaffold (Capacitor, fastlane) was removed 2
 
 Further reading: [CLAUDE.md](CLAUDE.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md),
 [docs/RUNBOOK.md](docs/RUNBOOK.md), [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+
+## License of contributions
+
+Codescry is licensed under the PolyForm Noncommercial License 1.0.0 and also sold under commercial
+licenses. By opening a pull request you agree that your contribution may be distributed under both:
+the PolyForm license and any commercial license HelveticLabs grants.
