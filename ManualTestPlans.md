@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-120**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-121**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -85,6 +85,7 @@ on every OS you ship; the rest on at least one.
 | TC-116 | Windows with Codescry installed from the `.msi`: run the `.exe` setup `[REQUIRES: an .msi install]` | The setup removes the `.msi` install first (Windows asks to confirm; if Codescry is open and the `.msi` is 1.6.0 or older, Windows also offers to close it), then installs; Apps lists one Codescry; projects, scans and settings are still there |
 | TC-117 | codescry.app at 1280 px, 2560 px (or zoomed out to 50 %) and 320 px; watch the strip under the hero ("NO CLOUD ✦ NO ACCOUNT ✦ …") for a full minute | The strip fills the whole width at every size and scrolls without a gap or a jump. With "reduce motion" on, it stands still and still spans the full width |
 | TC-119 | codescry.app: footer on the landing page, privacy, terms, imprint, contact, status and a 404; then `/terms` and `/imprint` | Footer link "License (noncommercial)" opens `/LICENSE.txt` (PolyForm Noncommercial 1.0.0); the tagline reads "free for personal use"; nowhere "MIT" for Codescry itself. Terms and imprint name the PolyForm licence and support@codescry.app for commercial licences. Nothing cut off at 320 px |
+| TC-120 | codescry.app: read the browser tab title on the landing page, privacy, terms, imprint, contact, status and a 404 | Landing: "Codescry · audit everything you've built, on your machine"; the others "<Page> · Codescry" (e.g. "Privacy · Codescry"); a dot between the parts everywhere, never a dash |
 
 ## 2. Onboarding
 
