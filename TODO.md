@@ -88,8 +88,8 @@ instead. Moving to GitHub Pages later is documented in the workflow header.
 
 Build + deploy are wired: `frontend/vite.site.config.ts` builds the website entries alone
 with `base: "/"` into `frontend/dist-site/` (renames `landing.html` -> `index.html`, each
-subpage -> `<page>/index.html`, emits `CNAME`, copies `LICENSE` -> `LICENSE.txt` plus
-`PRIVACY.md`/`TERMS.md`/`CHANGELOG.md`/`USER_GUIDE.md`/`REQUIREMENTS.md`); `frontend/scripts/check-site-assets.mjs` fails the build if any
+subpage -> `<page>/index.html`, emits `CNAME`, renders the documents into `/guide`, `/requirements`, `/changelog` and
+`/license`); `frontend/scripts/check-site-assets.mjs` fails the build if any
 root-absolute reference is missing; `.github/workflows/pages.yml` builds on PRs and deploys
 on push to `main`. Run it locally with `cd frontend && npm run build:site`.
 
@@ -111,7 +111,7 @@ on push to `main`. Run it locally with `cd frontend && npm run build:site`.
       Confirm the cert is live before announcing the domain.
 - [ ] After the first deploy, hit the live host and confirm `/`, `/privacy`, `/terms`,
       `/contact`, `/imprint`, `/status`, `/favicon.ico`, `/appicon-192.png`,
-      `/appicon-512.png`, `/robots.txt`, `/sitemap.xml`, `/LICENSE.txt` and an unknown path
+      `/appicon-512.png`, `/robots.txt`, `/sitemap.xml`, `/license` and an unknown path
       (-> `/404.html`) all behave. CI verifies these against a local root server, not the
       real host.
 - [ ] Verify OS detection + mobile layout on a phone (unsupported-OS note should show).

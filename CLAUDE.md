@@ -64,7 +64,7 @@ The tag triggers `desktop-release.yml` (Tauri bundles) and, once a Release is pu
 released version (the number this PR releases, which the squash title's type decides —
 the user-changelog script prints it; today's date), plain words, nothing internal
 (no admin tools, security specifics, repo files, private links or issue numbers). They feed
-"What's new", the site's `/CHANGELOG.md` and the public download release notes. The root
+"What's new", the site's `/changelog` page and the public download release notes. The root
 `CHANGELOG.md` is semantic-release's developer log and never reaches users. Check with the
 user-changelog skill before every PR.
 

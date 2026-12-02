@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-121**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-123**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -52,6 +52,7 @@ on every OS you ship; the rest on at least one.
 | `screens/History.tsx` | TC-067 – TC-070 |
 | `screens/AboutMe.tsx`, `screens/Ideas.tsx`, `src-tauri/src/ideas.rs` | TC-071 – TC-080 |
 | `screens/Settings.tsx`, `src-tauri/src/store.rs`, `src-tauri/src/logs.rs`, `src-tauri/src/paths.rs` | TC-081 – TC-094 |
+| `frontend/*.html` site pages, `frontend/site-docs.build.ts`, `frontend/src/landing/`, `frontend/public/vercel.json` | TC-119 – TC-122 |
 | Privacy and network | TC-095 – TC-098 |
 | Accessibility and layout | TC-099 – TC-101, TC-104 |
 
@@ -84,8 +85,10 @@ on every OS you ship; the rest on at least one.
 | TC-115 | codescry.app → Get Codescry, Windows row, at 1280 px and at 320 px | **↓ DOWNLOAD** gets `Codescry-windows-x64-setup.exe`; the link below it gets the `.msi` ("installs for all users, needs admin rights"); the Unsigned-on-Windows note names both; nothing is cut off at 320 px |
 | TC-116 | Windows with Codescry installed from the `.msi`: run the `.exe` setup `[REQUIRES: an .msi install]` | The setup removes the `.msi` install first (Windows asks to confirm; if Codescry is open and the `.msi` is 1.6.0 or older, Windows also offers to close it), then installs; Apps lists one Codescry; projects, scans and settings are still there |
 | TC-117 | codescry.app at 1280 px, 2560 px (or zoomed out to 50 %) and 320 px; watch the strip under the hero ("NO CLOUD ✦ NO ACCOUNT ✦ …") for a full minute | The strip fills the whole width at every size and scrolls without a gap or a jump. With "reduce motion" on, it stands still and still spans the full width |
-| TC-119 | codescry.app: footer on the landing page, privacy, terms, imprint, contact, status and a 404; then `/terms` and `/imprint` | Footer link "License (noncommercial)" opens `/LICENSE.txt` (PolyForm Noncommercial 1.0.0); the tagline reads "free for personal use"; nowhere "MIT" for Codescry itself. Terms and imprint name the PolyForm licence and support@codescry.app for commercial licences. Nothing cut off at 320 px |
-| TC-120 | codescry.app: read the browser tab title on the landing page, privacy, terms, imprint, contact, status and a 404 | Landing: "Codescry · audit everything you've built, on your machine"; the others "<Page> · Codescry" (e.g. "Privacy · Codescry"); a dot between the parts everywhere, never a dash |
+| TC-119 | codescry.app: footer on the landing page, privacy, terms, imprint, contact, status and a 404; then `/terms` and `/imprint` | Footer link "License (noncommercial)" opens `/license` (PolyForm Noncommercial 1.0.0); the tagline reads "free for personal use"; nowhere "MIT" for Codescry itself. Terms and imprint name the PolyForm licence and support@codescry.app for commercial licences. Nothing cut off at 320 px |
+| TC-120 | codescry.app: read the browser tab title on the landing page, privacy, terms, imprint, contact, status and a 404 | Landing: "Codescry · audit everything you've built, on your machine"; the others "Codescry · <Page>" (e.g. "Codescry · Privacy"); a dot between the parts everywhere, never a dash |
+| TC-121 | codescry.app: from the footer open **User guide**, **System requirements**, **Changelog** and **License**; follow the contents links and a link between two documents; then type `/USER_GUIDE.md`, `/REQUIREMENTS.md`, `/CHANGELOG.md`, `/PRIVACY.md`, `/TERMS.md` and `/LICENSE.txt` into the address bar. Repeat at 320 px with the system in light and in dark mode | Each opens as a page of the site (header, footer, headings, lists, tables), tab title "Codescry · <Page>"; section links jump to their section; the old file addresses land on the matching page; no raw Markdown anywhere. Light and dark follow the system; at 320 px tables stack and nothing is cut off |
+| TC-122 | codescry.app: header (and the menu on a phone, also on a short screen) and the footer on every page; open **Source**, **source code on GitHub**, **commercial licence** and **LICENSE file**; check the header between 920 and 1120 px wide | **Source** and the footer line "SOURCE AVAILABLE · …" open github.com/makr07-sec/codescry; "commercial licence" jumps to that section on `/license` with support@codescry.app; the LICENSE file opens on GitHub; the menu scrolls if the screen is short; header links and button never overlap |
 
 ## 2. Onboarding
 
@@ -222,7 +225,7 @@ on every OS you ship; the rest on at least one.
 | TC-092 | Delete all local data during a scan | Refused until the run is cancelled |
 | TC-093 | Preview features: Multiple root folders / UI auto-capture | Each marked PREVIEW; only reveals the preview surface ("Additional folders", the auto-capture note); off by default |
 | TC-094 | **Go fully offline** / **Re-enable registry checks** | Registry lookups and the update check stop / resume |
-| TC-118 | Settings → About → License, then its copy button; at the narrowest window | "PolyForm Noncommercial 1.0.0 — © 2026 Marvin Krieg (HelveticLabs). Free for personal use; for work at a company, ask for a commercial licence: support@codescry.app", wrapping, nothing cut off; the copied link opens codescry.app/LICENSE.txt with the PolyForm text and the Required Notice line |
+| TC-118 | Settings → About → License, then its copy button; at the narrowest window | "PolyForm Noncommercial 1.0.0 — © 2026 Marvin Krieg (HelveticLabs). Free for personal use; for work at a company, ask for a commercial licence: support@codescry.app", wrapping, nothing cut off; the copied link (codescry.app/LICENSE.txt) lands on codescry.app/license with the PolyForm text and the Required Notice line |
 
 ## 12. Privacy and network
 

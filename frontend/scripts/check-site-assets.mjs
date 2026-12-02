@@ -46,12 +46,11 @@ for (const required of [
   "/robots.txt",
   "/sitemap.xml",
   "/favicon.ico",
-  "/LICENSE.txt",
-  // Served from the site because the repo is private: the landing page links
-  // these instead of github.com/<repo>/blob/main/...
-  "/CHANGELOG.md",
-  "/USER_GUIDE.md",
-  "/REQUIREMENTS.md",
+  // The repo's documents, rendered (site-docs.build.ts).
+  "/guide/index.html",
+  "/requirements/index.html",
+  "/changelog/index.html",
+  "/license/index.html",
 ]) {
   if (!files.has(required)) fail(`missing from dist-site: ${required}`);
 }
@@ -61,6 +60,28 @@ if (files.has("/landing.html")) {
 // The published index.html must be the landing page, not the desktop SPA shell.
 if (!readFileSync(join(root, "index.html"), "utf-8").includes('<link rel="canonical"')) {
   fail("dist-site/index.html is not the landing page (no canonical link) — wrong entry published");
+}
+
+// A link to a .md or .txt file shows a visitor unformatted source; the page
+// shell must not survive, and every placeholder in it has to be filled.
+if (files.has("/doc.html")) fail("doc.html, the unfilled page shell, was published");
+for (const page of [...files].filter((f) => f.endsWith(".html"))) {
+  const text = readFileSync(join(root, `.${page}`), "utf-8");
+  for (const [, url] of text.matchAll(/<a\s[^>]*?href="([^"]+)"/g)) {
+    // The release's SHA256SUMS and friends have no extension, so this is only
+    // about documents a browser would show unformatted.
+    if (/\.(md|txt)([?#]|$)/i.test(url)) fail(`${page}: link to a raw file: ${url}`);
+    // A #section has to exist on the page it points to.
+    const [path, anchor] = url.split("#");
+    if (!anchor || /^[a-z]+:/i.test(path)) continue;
+    const target = path === "" ? page : `${path.replace(/\/$/, "")}/index.html`;
+    if (!files.has(target)) continue;
+    if (!readFileSync(join(root, `.${target}`), "utf-8").includes(`id="${anchor}"`)) {
+      fail(`${page}: no element for ${url}`);
+    }
+  }
+  const unfilled = text.match(/\{\{\w+\}\}/);
+  if (unfilled && /<html[^>]*class="doc"/.test(text)) fail(`${page}: unfilled ${unfilled[0]}`);
 }
 
 // --- reference resolution ----------------------------------------------------
