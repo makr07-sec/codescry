@@ -91,7 +91,9 @@ export function renderMarkdown(source: string, from: string): string {
               .map((cell, i) => `<td data-label="${escapeHtml(labels[i] ?? "")}"><span>${this.parser.parseInline(cell.tokens)}</span></td>`)
               .join("")}</tr>`,
         );
-        return `<div class="doc-tablewrap"><table><thead><tr>${head.join("")}</tr></thead><tbody>${body.join("")}</tbody></table></div>\n`;
+        // A table written without column names gets no empty header bar.
+        const thead = labels.some(Boolean) ? `<thead><tr>${head.join("")}</tr></thead>` : "";
+        return `<div class="doc-tablewrap"><table>${thead}<tbody>${body.join("")}</tbody></table></div>\n`;
       },
     },
   });
