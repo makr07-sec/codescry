@@ -247,12 +247,14 @@ Setup (in place):
 Cloudflare Pages was tried first and dropped: it validates a custom domain by looking for
 a CNAME, which an apex cannot hold, so only `www.codescry.app` could ever be served.
 
-While the repo was private (until 2026-11-28), every `github.com/<repo>/blob/...` link on
-the site would 404 for a visitor. The site therefore serves its own copies — `/LICENSE.txt`,
-`/PRIVACY.md`, `/TERMS.md`, `/CHANGELOG.md`, `/USER_GUIDE.md`, `/REQUIREMENTS.md` — copied
-from the canonical repo files at build time by `vite.site.config.ts`, so they cannot
-drift. `/CHANGELOG.md` is the hand-written `docs/RELEASE_NOTES.md`, not the root
-semantic-release log. `check-site-assets.mjs` fails the build if one is linked but missing.
+The repo's documents are pages of the site, rendered at build time by
+`frontend/site-docs.build.ts` into the shell `frontend/doc.html`, so they cannot drift:
+`/guide` (`docs/USER_GUIDE.md`), `/requirements` (`docs/REQUIREMENTS.md`), `/changelog`
+(the hand-written `docs/RELEASE_NOTES.md`, not the root semantic-release log) and
+`/license` (`LICENSE` plus the commercial licence). No page links a raw `.md` or `.txt`
+file; the old addresses (`/USER_GUIDE.md`, `/LICENSE.txt`, ...) redirect in
+`public/vercel.json`, which installed apps rely on for their licence link.
+`check-site-assets.mjs` fails the build on a raw-file link or a missing `#section`.
 
 ### Downloads — the public mirror repo
 

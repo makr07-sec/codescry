@@ -1,5 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    { "source": "/USER_GUIDE.md", "destination": "/guide", "permanent": true },
+    { "source": "/REQUIREMENTS.md", "destination": "/requirements", "permanent": true },
+    { "source": "/CHANGELOG.md", "destination": "/changelog", "permanent": true },
+    { "source": "/PRIVACY.md", "destination": "/privacy", "permanent": true },
+    { "source": "/TERMS.md", "destination": "/terms", "permanent": true },
+    { "source": "/LICENSE.txt", "destination": "/license", "permanent": true }
+  ],
   "headers": [
     {
       "source": "/(.*)",

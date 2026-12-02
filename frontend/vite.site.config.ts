@@ -1,6 +1,7 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
+import { docPages, fillTemplate } from "./site-docs.build";
 
 // Build config for the PUBLIC WEBSITE only (codescry.app) — landing.html plus
 // the legal page and the status page, and nothing else. This is deliberately separate from
@@ -11,10 +12,9 @@ import { defineConfig, type Plugin } from "vite";
 // (/favicon.ico, /appicon-*.png) and the hand-written sitemap already assume.
 //
 //   npm run build:site   ->  frontend/dist-site/  (index.html + privacy/index.html +
-//                              terms/index.html + contact/index.html +
-//                              assets/ + public/ + LICENSE.txt + PRIVACY.md +
-//                              TERMS.md + CHANGELOG.md + USER_GUIDE.md +
-//                              REQUIREMENTS.md)
+//                              terms/index.html + contact/index.html + ... +
+//                              guide/, requirements/, changelog/, license/ +
+//                              assets/ + public/)
 //
 // The app SPA (index.html) is never part of this output — the desktop shell
 // ships as a Tauri bundle, not over HTTP.
@@ -63,40 +63,21 @@ function siteRoot(): Plugin {
 
       writeFileSync(resolve(out, "CNAME"), `${SITE_DOMAIN}\n`, "utf-8");
 
-      // The footer's "License (noncommercial)" link points at /LICENSE.txt so it resolves from
-      // the site itself; the GitHub blob URL 404s for anyone while the repo is private.
-      // Copied from the repo's real LICENSE so the served copy cannot drift from it.
-      writeFileSync(
-        resolve(out, "LICENSE.txt"),
-        readFileSync(resolve(__dirname, "..", "LICENSE"), "utf-8"),
-        "utf-8",
-      );
-
-      // Same reasoning for the privacy source: /PRIVACY.md serves the canonical
-      // markdown next to the rendered /privacy page, so the footer's second LEGAL
-      // link works while the repo is private and can never drift from the root file.
-      copyFileSync(resolve(__dirname, "..", "PRIVACY.md"), resolve(out, "PRIVACY.md"));
-      copyFileSync(resolve(__dirname, "..", "TERMS.md"), resolve(out, "TERMS.md"));
-
-      // The repo is private permanently, so every github.com/<repo>/blob/... link
-      // 404s for a visitor. The docs a visitor is actually sent to are served from
-      // the site instead, copied from the one canonical copy in the repo so they
-      // cannot drift. check-site-assets.mjs fails the build if a page links one
-      // of these and the copy is missing.
-      // /CHANGELOG.md serves the hand-written user notes, never the root
-      // CHANGELOG.md (semantic-release's developer log).
-      const docs: [string, string][] = [
-        ["docs/RELEASE_NOTES.md", "CHANGELOG.md"],
-        ["docs/USER_GUIDE.md", "USER_GUIDE.md"],
-        ["docs/REQUIREMENTS.md", "REQUIREMENTS.md"],
-      ];
-      for (const [doc, served] of docs) {
-        const from = resolve(__dirname, "..", doc);
-        if (!existsSync(from)) {
-          throw new Error(`site build: ${doc} is linked from the site but missing from the repo`);
-        }
-        copyFileSync(from, resolve(out, served));
+      // The repo's documents as pages, rendered from the one canonical copy so
+      // they cannot drift: /guide, /requirements, /changelog (the hand-written
+      // user notes, never the root CHANGELOG.md, semantic-release's developer
+      // log) and /license. The raw file addresses older links and installed apps
+      // use are redirected there (public/vercel.json).
+      const shell = resolve(out, "doc.html");
+      if (!existsSync(shell)) {
+        throw new Error(`site build: expected ${OUT_DIR}/doc.html to be emitted`);
       }
+      const template = readFileSync(shell, "utf-8");
+      for (const page of docPages(resolve(__dirname, ".."))) {
+        mkdirSync(resolve(out, `.${page.route}`), { recursive: true });
+        writeFileSync(resolve(out, `.${page.route}`, "index.html"), fillTemplate(template, page), "utf-8");
+      }
+      rmSync(shell);
     },
   };
 }
@@ -123,6 +104,7 @@ export default defineConfig({
         imprint: resolve(__dirname, "imprint.html"),
         contact: resolve(__dirname, "contact.html"),
         admin: resolve(__dirname, "admin.html"),
+        doc: resolve(__dirname, "doc.html"),
       },
     },
   },
