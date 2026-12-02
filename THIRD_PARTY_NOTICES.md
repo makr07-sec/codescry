@@ -141,7 +141,7 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `combine` | 4.6.7 | MIT | <https://crates.io/crates/combine/4.6.7> |
 | `concurrent-queue` | 2.5.0 | Apache-2.0 OR MIT | <https://crates.io/crates/concurrent-queue/2.5.0> |
 | `const-oid` | 0.10.2 | Apache-2.0 OR MIT | <https://crates.io/crates/const-oid/0.10.2> |
-| `cookie` | 0.18.1 | MIT OR Apache-2.0 | <https://crates.io/crates/cookie/0.18.1> |
+| `cookie` | 0.18.3 | MIT OR Apache-2.0 | <https://crates.io/crates/cookie/0.18.3> |
 | `core-foundation` | 0.9.4 | MIT OR Apache-2.0 | <https://crates.io/crates/core-foundation/0.9.4> |
 | `core-foundation` | 0.10.1 | MIT OR Apache-2.0 | <https://crates.io/crates/core-foundation/0.10.1> |
 | `core-foundation-sys` | 0.8.7 | MIT OR Apache-2.0 | <https://crates.io/crates/core-foundation-sys/0.8.7> |
