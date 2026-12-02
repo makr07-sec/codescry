@@ -225,7 +225,7 @@ on every OS you ship; the rest on at least one.
 | TC-092 | Delete all local data during a scan | Refused until the run is cancelled |
 | TC-093 | Preview features: Multiple root folders / UI auto-capture | Each marked PREVIEW; only reveals the preview surface ("Additional folders", the auto-capture note); off by default |
 | TC-094 | **Go fully offline** / **Re-enable registry checks** | Registry lookups and the update check stop / resume |
-| TC-118 | Settings → About → License, then its copy button; at the narrowest window | "PolyForm Noncommercial 1.0.0 — © 2026 Marvin Krieg (HelveticLabs). Free for personal use; for work at a company, ask for a commercial licence: support@codescry.app", wrapping, nothing cut off; the copied link (codescry.app/LICENSE.txt) lands on codescry.app/license with the PolyForm text and the Required Notice line |
+| TC-118 | Settings → About → License, then its copy button; at the narrowest window | "PolyForm Noncommercial 1.0.0 — © 2026 Marvin Krieg (HelveticLabs). Free for personal use; for work at a company, ask for a commercial licence: support@codescry.app", wrapping, nothing cut off; the copied link is codescry.app/license and that page shows it with the PolyForm text and the Required Notice line |
 
 ## 12. Privacy and network
 

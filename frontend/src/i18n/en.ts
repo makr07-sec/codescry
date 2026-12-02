@@ -352,7 +352,7 @@ export const en = {
     license: "License",
     licenseLine:
       "PolyForm Noncommercial 1.0.0 — © 2026 Marvin Krieg (HelveticLabs). Free for personal use; for work at a company, ask for a commercial licence: support@codescry.app",
-    licenseUrl: "https://www.codescry.app/LICENSE.txt",
+    licenseUrl: "https://www.codescry.app/license",
     terms: "Terms of use",
     termsLine:
       "Findings are advisory, not an audit of record. You supply the model and are responsible for its output.",

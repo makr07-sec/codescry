@@ -4,6 +4,13 @@ What changed in each version of Codescry, newest first. The app shows the new en
 after an update ("What's new"), and each download on the public download page carries its
 entry.
 
+## 1.6.3 (2026-12-03)
+
+### Changed
+
+- Settings → About: the copied licence link now leads straight to the licence page on codescry.app.
+- Updated a bundled component behind the scenes.
+
 ## 1.6.2 (2026-11-28)
 
 ### Changed
