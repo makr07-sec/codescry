@@ -1,3 +1,10 @@
+## [1.6.3](https://github.com/makr07-sec/codescry/compare/v1.6.2...v1.6.3) (2026-12-03)
+
+
+### Bug Fixes
+
+* **deps:** ship the cookie update and link the licence page ([#72](https://github.com/makr07-sec/codescry/issues/72)) ([26d6987](https://github.com/makr07-sec/codescry/commit/26d69878158f7dad14dc68b53860b071b2543263))
+
 ## [1.6.2](https://github.com/makr07-sec/codescry/compare/v1.6.1...v1.6.2) (2026-11-28)
 
 
