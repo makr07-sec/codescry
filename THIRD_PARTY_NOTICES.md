@@ -74,7 +74,7 @@ redistributed and are excluded.
 | `@fontsource/familjen-grotesk` | 5.3.0 | OFL-1.1 | <https://github.com/fontsource/font-files> |
 | `@fontsource/jetbrains-mono` | 5.3.0 | OFL-1.1 | <https://github.com/fontsource/font-files> |
 | `@fontsource/space-grotesk` | 5.3.0 | OFL-1.1 | <https://github.com/fontsource/font-files> |
-| `@tauri-apps/api` | 2.13.0 | Apache-2.0 OR MIT | <https://github.com/tauri-apps/tauri> |
+| `@tauri-apps/api` | 2.12.5 | Apache-2.0 OR MIT | <https://github.com/tauri-apps/tauri> |
 | `@tauri-apps/plugin-dialog` | 2.8.4 | MIT OR Apache-2.0 | <https://github.com/tauri-apps/plugins-workspace> |
 | `@types/react` | 19.3.3 | MIT | <https://github.com/DefinitelyTyped/DefinitelyTyped> |
 | `cookie` | 1.1.1 | MIT | <https://github.com/jshttp/cookie> |
