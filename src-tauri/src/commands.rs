@@ -730,6 +730,9 @@ pub async fn install_update(app: AppHandle, state: State<'_, AppState>) -> Cmd<(
     if offline {
         return Err("offline mode is on — nothing is downloaded".into());
     }
+    if crate::update::is_store_package() {
+        return Err("the Microsoft Store installs updates for this copy".into());
+    }
     if state.updating.swap(true, Ordering::SeqCst) {
         return Err("an update is already being installed".into());
     }

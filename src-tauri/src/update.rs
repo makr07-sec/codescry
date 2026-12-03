@@ -28,6 +28,9 @@ pub struct UpdateCheck {
     pub notes: Option<String>,
     /// Offline mode short-circuited the check; no network was touched.
     pub skipped_offline: bool,
+    /// The app runs as a Microsoft Store package: the Store installs updates,
+    /// so the app neither checks nor installs any itself.
+    pub store_managed: bool,
     /// Non-fatal reason the check could not complete (host unreachable or the
     /// manifest missing).
     pub error: Option<String>,
@@ -78,9 +81,41 @@ fn should_report(reported: u64, downloaded: u64, total: Option<u64>) -> bool {
     downloaded >= reported + PROGRESS_STEP || total.is_some_and(|t| downloaded >= t)
 }
 
+/// True when this process runs from a Microsoft Store (MSIX) package. Such a
+/// copy is installed and updated by the Store, so the app's own updater stays
+/// out of the way. A plain `.exe`/`.msi` install, macOS and Linux return false.
+pub fn is_store_package() -> bool {
+    static PACKAGED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *PACKAGED.get_or_init(packaged)
+}
+
+#[cfg(windows)]
+fn packaged() -> bool {
+    #[link(name = "kernel32")]
+    extern "system" {
+        fn GetCurrentPackageFullName(len: *mut u32, name: *mut u16) -> i32;
+    }
+    // APPMODEL_ERROR_NO_PACKAGE: the process has no package identity.
+    const APPMODEL_ERROR_NO_PACKAGE: i32 = 15700;
+    let mut len: u32 = 0;
+    // SAFETY: a zero length with a null buffer only asks for the size; the
+    // call writes nothing but `len`.
+    let rc = unsafe { GetCurrentPackageFullName(&mut len, std::ptr::null_mut()) };
+    rc != APPMODEL_ERROR_NO_PACKAGE
+}
+
+#[cfg(not(windows))]
+fn packaged() -> bool {
+    false
+}
+
 pub async fn check(app: &AppHandle, offline: bool) -> UpdateCheck {
     let current = app.package_info().version.to_string();
     let mut out = UpdateCheck { current_version: current, ..Default::default() };
+    if crate::update::is_store_package() {
+        out.store_managed = true;
+        return out;
+    }
     if offline {
         out.skipped_offline = true;
         return out;
@@ -221,6 +256,13 @@ impl Downloaded {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // cargo test runs as a plain process, never from a Store package, so the
+    // own updater stays on.
+    #[test]
+    fn a_plain_process_is_not_a_store_package() {
+        assert!(!is_store_package());
+    }
 
     // "Is this version newer" is not decided here — the manifest says so — and
     // `version_gap` is covered in `registry`, where it lives.

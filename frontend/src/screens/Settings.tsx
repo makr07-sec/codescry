@@ -98,13 +98,15 @@ export function Settings() {
 
   const updateMsg = !update
     ? null
-    : update.skipped_offline
-      ? u.offline
-      : update.error
-        ? u.failed
-        : update.available && update.latest_version
-          ? u.available(update.latest_version)
-          : u.upToDate(update.current_version);
+    : update.store_managed
+      ? u.store
+      : update.skipped_offline
+        ? u.offline
+        : update.error
+          ? u.failed
+          : update.available && update.latest_version
+            ? u.available(update.latest_version)
+            : u.upToDate(update.current_version);
 
   const relink = async () => {
     try {

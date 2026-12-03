@@ -196,6 +196,8 @@ export interface UpdateCheck {
   release_url: string | null;
   notes: string | null;
   skipped_offline: boolean;
+  /** Microsoft Store copy: the Store installs updates, the app checks none. */
+  store_managed: boolean;
   error: string | null;
 }
 

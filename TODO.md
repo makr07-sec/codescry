@@ -59,8 +59,9 @@ proven. Three things still block a real public release.
             notarized.
       - [ ] **Windows — blocked on buying a certificate**, and not via the `.pfx` path in the
             workflow: no CA has issued an exportable key since 1 June 2023, so a bought cert means
-            rewiring the Windows leg onto `bundle.windows.signCommand`. The Store is closed to
-            this app too — MSIX blocks the loopback to Ollama. Unsigned ships fine meanwhile;
+            rewiring the Windows leg onto `bundle.windows.signCommand`. The Microsoft Store is the
+            free signed route (full-trust MSIX reaches Ollama, tested 2026-12-03; docs/DEPLOYMENT.md).
+            Unsigned ships fine meanwhile;
             SmartScreen warns, and `frontend/landing.html` already carries the `.dl-warn` notice.
 - [x] **Repo visibility — decided 2026-09-18: stays private.** `makr07-sec/codescry` is
       private on a free plan. That one setting costs three things, accepted knowingly:
