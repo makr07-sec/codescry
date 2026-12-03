@@ -97,5 +97,6 @@ projects and start a scan. Without Ollama the app opens and shows how to install
 
 ## Screenshots
 
-At least one, 1366 x 768 or larger, PNG. To do: capture the portfolio view, a project's findings,
-the priority list and Settings from the running app.
+`docs/store/*.png` (1920 x 1080): dashboard, portfolio report with heatmap and priority list,
+a project's findings, the project list. Made from the app UI with the test fixtures' demo data
+(no real projects), the Store wants 1366 x 768 or larger.
