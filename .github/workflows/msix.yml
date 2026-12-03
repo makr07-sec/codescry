@@ -12,7 +12,10 @@ on:
       - "scripts/build-msix.ps1"
       - "src-tauri/msix/**"
       - "src-tauri/src/update.rs"
+      - "src-tauri/tauri.conf.json"
+      - "src-tauri/icons/**"
       - ".github/workflows/msix.yml"
+      - ".github/workflows/desktop-release.yml"
   workflow_dispatch:
 
 concurrency:

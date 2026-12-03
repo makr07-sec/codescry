@@ -156,10 +156,13 @@ long-running local model calls with no progress events — the UI shows a spinne
 
 The check downloads nothing. `check_for_update` does not reject on a network
 failure — it resolves with `UpdateCheck` carrying `error`, or
-`skipped_offline: true` when offline mode is on.
+`skipped_offline: true` when offline mode is on. A Microsoft Store copy
+(`update::is_store_package()`, the process has a package identity) resolves with
+`store_managed: true` before anything else and touches no network: the Store
+installs its updates.
 
 `install_update` runs only after the user clicks "Install update" and is refused
-in offline mode. It pauses a run in flight, writes what the run still had to do
+in offline mode and in a Microsoft Store copy. It pauses a run in flight, writes what the run still had to do
 to the store (`pending_run`), downloads the installer from the
 `codescry-downloads` release assets only (`update::is_trusted_download`),
 verifies its signature, installs it and restarts. If the download fails, the
@@ -216,7 +219,7 @@ short-circuited by `settings.offline_mode`:
 | Command | Outbound to | Offline behavior |
 | --- | --- | --- |
 | `start_run` | npm / PyPI / NuGet registries, once per parsed dependency — but **only** when `outdated` is among the requested axes (`registry::latest_version`) | `ctx.offline` skips every lookup; dependency checks are still recorded, with `source: "offline"` and no `latest_version` |
-| `check_for_update` | signed updater manifest / GitHub releases for `makr07-sec/codescry` | returns early with `skipped_offline: true`, no request made |
+| `check_for_update` | signed updater manifest / GitHub releases for `makr07-sec/codescry` (never in a Microsoft Store copy: `store_managed: true`) | returns early with `skipped_offline: true`, no request made |
 
 Two more are network-adjacent but are not the same thing: `open_release_page`
 hands a URL to the *system browser* (the app fetches nothing itself), and every

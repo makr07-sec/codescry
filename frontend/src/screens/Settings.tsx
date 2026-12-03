@@ -583,7 +583,7 @@ export function Settings() {
                 </dd>
               </dl>
 
-              <p style={{ fontSize: 12, color: "var(--tx3)", marginTop: 14, marginBottom: 0 }}>{u.note}</p>
+              <p style={{ fontSize: 12, color: "var(--tx3)", marginTop: 14, marginBottom: 0 }}>{update?.store_managed ? u.storeNote : u.note}</p>
 
               <p style={{ fontSize: 12, color: "var(--tx3)", marginTop: 16, marginBottom: 0 }}>{a.localLine}</p>
             </div>

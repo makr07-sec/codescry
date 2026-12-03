@@ -95,13 +95,16 @@ fn packaged() -> bool {
     extern "system" {
         fn GetCurrentPackageFullName(len: *mut u32, name: *mut u16) -> i32;
     }
-    // APPMODEL_ERROR_NO_PACKAGE: the process has no package identity.
-    const APPMODEL_ERROR_NO_PACKAGE: i32 = 15700;
+    // A packaged process answers the size query with ERROR_INSUFFICIENT_BUFFER
+    // (or ERROR_SUCCESS); APPMODEL_ERROR_NO_PACKAGE (15700) or any other code
+    // counts as a plain install, which keeps the own updater on.
+    const ERROR_SUCCESS: i32 = 0;
+    const ERROR_INSUFFICIENT_BUFFER: i32 = 122;
     let mut len: u32 = 0;
     // SAFETY: a zero length with a null buffer only asks for the size; the
     // call writes nothing but `len`.
     let rc = unsafe { GetCurrentPackageFullName(&mut len, std::ptr::null_mut()) };
-    rc != APPMODEL_ERROR_NO_PACKAGE
+    rc == ERROR_INSUFFICIENT_BUFFER || rc == ERROR_SUCCESS
 }
 
 #[cfg(not(windows))]

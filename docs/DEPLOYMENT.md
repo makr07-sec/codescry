@@ -208,6 +208,9 @@ How it is built and shipped:
 - A Store copy never updates itself: `update::is_store_package()` sees the package identity,
   the check returns `store_managed` and Settings reads "Updates come through the Microsoft
   Store". The `.exe`/`.msi` downloads keep the own updater.
+- Requirement for the listing: the Microsoft Edge WebView2 Runtime. Windows 11 ships it and
+  most Windows 10 PCs have it through Windows Update; the package itself does not install it
+  (the `.exe`/`.msi` installers do).
 - Local test without the Store: Developer Mode on, set the three variables to any values
   (e.g. `CN=Test`), `./scripts/build-msix.ps1 -LayoutOnly`, then
   `Add-AppxPackage -Register dist-msix/layout/AppxManifest.xml` (TC-123).

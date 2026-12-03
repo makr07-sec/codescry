@@ -390,6 +390,7 @@ export const en = {
     downloadPage: "https://www.codescry.app/#get",
     offline: "Skipped — offline mode is on",
     store: "Updates come through the Microsoft Store",
+    storeNote: "This copy came from the Microsoft Store, which installs Codescry's updates. The app checks for none itself and downloads nothing.",
     failed: "Couldn't reach GitHub — try again later",
     note: "Checked once at launch (never in offline mode). Nothing is downloaded until you click \"Install update\": Codescry then fetches the signed installer from its public download repository on GitHub, installs it and restarts. A run in progress is paused first and offered again afterwards.",
     install: {

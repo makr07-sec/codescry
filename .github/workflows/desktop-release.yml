@@ -227,6 +227,8 @@ jobs:
       # with the release: outside the Store an unsigned MSIX does not install.
       - name: Package for the Microsoft Store (MSIX)
         if: matrix.platform == 'windows-latest' && vars.MSSTORE_IDENTITY_NAME != ''
+        # An extra artifact: a packaging problem must not fail the release legs.
+        continue-on-error: true
         shell: pwsh
         env:
           IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
@@ -236,6 +238,7 @@ jobs:
 
       - name: Keep the Store package
         if: matrix.platform == 'windows-latest' && vars.MSSTORE_IDENTITY_NAME != ''
+        continue-on-error: true
         uses: actions/upload-artifact@v7
         with:
           name: codescry-msix
