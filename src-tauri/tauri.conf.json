@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Codescry",
-  "version": "1.6.3",
+  "version": "1.7.0",
   "identifier": "org.helveticlabs.codescry",
   "build": {
     "beforeDevCommand": "npm --prefix ../frontend run dev",

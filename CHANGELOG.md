@@ -1,3 +1,10 @@
+# [1.7.0](https://github.com/makr07-sec/codescry/compare/v1.6.3...v1.7.0) (2026-12-03)
+
+
+### Features
+
+* **windows:** Microsoft Store package that leaves updates to the Store ([#74](https://github.com/makr07-sec/codescry/issues/74)) ([a7e44f3](https://github.com/makr07-sec/codescry/commit/a7e44f3a7fb419d0e00c30bab94896a6e4bc935d))
+
 ## [1.6.3](https://github.com/makr07-sec/codescry/compare/v1.6.2...v1.6.3) (2026-12-03)
 
 
