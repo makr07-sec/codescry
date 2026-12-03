@@ -23,15 +23,15 @@ those artifacts; review the license of any model you pull. Nothing in this file 
 
 | Ecosystem | Packages |
 | --- | --- |
-| npm (frontend, production dependencies) | 13 |
+| npm (frontend, production dependencies) | 15 |
 | Cargo (`src-tauri`, runtime dependencies) | 495 |
 | Cargo (`src-tauri`, build-time dependencies) | 25 |
-| **Total** | **533** |
+| **Total** | **535** |
 
-Licenses in use across all 533 packages:
+Licenses in use across all 535 packages:
 
 - MIT OR Apache-2.0 — 243
-- MIT — 130
+- MIT — 132
 - Apache-2.0 OR MIT — 50
 - MIT/Apache-2.0 — 19
 - Unicode-3.0 — 18
@@ -74,13 +74,15 @@ redistributed and are excluded.
 | `@fontsource/familjen-grotesk` | 5.3.0 | OFL-1.1 | <https://github.com/fontsource/font-files> |
 | `@fontsource/jetbrains-mono` | 5.3.0 | OFL-1.1 | <https://github.com/fontsource/font-files> |
 | `@fontsource/space-grotesk` | 5.3.0 | OFL-1.1 | <https://github.com/fontsource/font-files> |
-| `@tauri-apps/api` | 2.12.4 | Apache-2.0 OR MIT | <https://github.com/tauri-apps/tauri> |
+| `@tauri-apps/api` | 2.13.0 | Apache-2.0 OR MIT | <https://github.com/tauri-apps/tauri> |
 | `@tauri-apps/plugin-dialog` | 2.8.4 | MIT OR Apache-2.0 | <https://github.com/tauri-apps/plugins-workspace> |
+| `@types/react` | 19.3.3 | MIT | <https://github.com/DefinitelyTyped/DefinitelyTyped> |
 | `cookie` | 1.1.1 | MIT | <https://github.com/jshttp/cookie> |
+| `csstype` | 3.2.3 | MIT | <https://github.com/frenic/csstype> |
 | `react` | 19.3.1 | MIT | <https://github.com/react/react> |
 | `react-dom` | 19.3.1 | MIT | <https://github.com/react/react> |
-| `react-router` | 7.18.5 | MIT | <https://github.com/remix-run/react-router> |
-| `react-router-dom` | 7.18.5 | MIT | <https://github.com/remix-run/react-router> |
+| `react-router` | 7.18.7 | MIT | <https://github.com/remix-run/react-router> |
+| `react-router-dom` | 7.18.7 | MIT | <https://github.com/remix-run/react-router> |
 | `scheduler` | 0.28.0 | MIT | <https://github.com/react/react> |
 | `set-cookie-parser` | 2.7.3 | MIT | <https://github.com/nfriedly/set-cookie-parser> |
 
@@ -452,7 +454,7 @@ platforms (macOS, Windows, Linux), so any single build links a subset of this li
 | `tauri-macros` | 2.7.1 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-macros/2.7.1> |
 | `tauri-plugin-dialog` | 2.8.4 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-dialog/2.8.4> |
 | `tauri-plugin-fs` | 2.7.1 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-fs/2.7.1> |
-| `tauri-plugin-opener` | 2.7.2 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-opener/2.7.2> |
+| `tauri-plugin-opener` | 2.7.3 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-opener/2.7.3> |
 | `tauri-plugin-updater` | 2.14.1 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-plugin-updater/2.14.1> |
 | `tauri-runtime` | 2.12.1 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-runtime/2.12.1> |
 | `tauri-runtime-wry` | 2.12.1 | Apache-2.0 OR MIT | <https://crates.io/crates/tauri-runtime-wry/2.12.1> |
