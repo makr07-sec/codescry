@@ -218,6 +218,33 @@ jobs:
           uploadUpdaterJson: true
           args: ${{ matrix.args }}
 
+      # Microsoft Store copy: the same codescry.exe in an MSIX package. The Store
+      # signs it on upload (no certificate here), and the app, seeing its package
+      # identity, leaves updates to the Store (update.rs). Skipped until the Partner
+      # Center identity is stored as repository variables MSSTORE_IDENTITY_NAME,
+      # MSSTORE_PUBLISHER and MSSTORE_PUBLISHER_DISPLAY_NAME. The package is kept
+      # as a workflow artifact for the upload in Partner Center, not published
+      # with the release: outside the Store an unsigned MSIX does not install.
+      - name: Package for the Microsoft Store (MSIX)
+        if: matrix.platform == 'windows-latest' && vars.MSSTORE_IDENTITY_NAME != ''
+        # An extra artifact: a packaging problem must not fail the release legs.
+        continue-on-error: true
+        shell: pwsh
+        env:
+          IDENTITY_NAME: ${{ vars.MSSTORE_IDENTITY_NAME }}
+          PUBLISHER: ${{ vars.MSSTORE_PUBLISHER }}
+          PUBLISHER_DISPLAY_NAME: ${{ vars.MSSTORE_PUBLISHER_DISPLAY_NAME }}
+        run: ./scripts/build-msix.ps1
+
+      - name: Keep the Store package
+        if: matrix.platform == 'windows-latest' && vars.MSSTORE_IDENTITY_NAME != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: codescry-msix
+          path: dist-msix/*.msix
+          if-no-files-found: error
+
       # Tauri notarizes the .app, not the disk image wrapped around it, so the
       # .dmg ships without a ticket of its own and Gatekeeper assesses it as
       # "Unnotarized Developer ID" — on the one artifact people actually

@@ -98,13 +98,15 @@ export function Settings() {
 
   const updateMsg = !update
     ? null
-    : update.skipped_offline
-      ? u.offline
-      : update.error
-        ? u.failed
-        : update.available && update.latest_version
-          ? u.available(update.latest_version)
-          : u.upToDate(update.current_version);
+    : update.store_managed
+      ? u.store
+      : update.skipped_offline
+        ? u.offline
+        : update.error
+          ? u.failed
+          : update.available && update.latest_version
+            ? u.available(update.latest_version)
+            : u.upToDate(update.current_version);
 
   const relink = async () => {
     try {
@@ -581,7 +583,7 @@ export function Settings() {
                 </dd>
               </dl>
 
-              <p style={{ fontSize: 12, color: "var(--tx3)", marginTop: 14, marginBottom: 0 }}>{u.note}</p>
+              <p style={{ fontSize: 12, color: "var(--tx3)", marginTop: 14, marginBottom: 0 }}>{update?.store_managed ? u.storeNote : u.note}</p>
 
               <p style={{ fontSize: 12, color: "var(--tx3)", marginTop: 16, marginBottom: 0 }}>{a.localLine}</p>
             </div>

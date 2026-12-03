@@ -106,6 +106,7 @@ export const ipc = {
     release_url: null,
     notes: null,
     skipped_offline: false,
+    store_managed: false,
     error: null,
   }),
   installUpdate: async () => {},

@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-123**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-124**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -72,6 +72,7 @@ on every OS you ship; the rest on at least one.
 | TC-008 | The same in offline mode | "Skipped — offline mode is on" |
 | TC-009 | First launch after updating | "What's new in Codescry *version*" with the notes from `docs/RELEASE_NOTES.md` in plain words (no commit hashes, issue numbers or links), or "This build shipped without release notes.", and **Got it**; not shown again |
 | TC-102 | Windows installer look (`.msi`, and the NSIS `-setup.exe`) | Welcome and finish pages show the dark Codescry panel with the teal gem on the left; inner pages show the gem tab at the right of the white banner (NSIS: the Codescry badge on the left of the header, and "© Codescry, a HelveticLabs project" above the buttons instead of "Nullsoft Install System"); no stock WiX/NSIS art; all installer text readable at 100 % and 150 % display scale |
+| TC-123 | Microsoft Store copy: install Codescry from the Store (before the listing is live: download the `codescry-msix-test` artifact of the "Microsoft Store package (check)" workflow, turn on Developer Mode, then `Add-AppxPackage -Register layout\AppxManifest.xml`), launch it, pick a projects folder with Ollama running, then Settings → **Check for updates** | Opens without a SmartScreen prompt; the model check finds Ollama and a scan runs; the update line reads "Updates come through the Microsoft Store" and the note below says the Store installs the updates; no "update available" toast at launch and no download |
 | TC-105 | First launch after an update whose notes name a scope (e.g. 1.5.1, "**retrieve:** close the review findings…") | The scope reads in bold ("**retrieve:**"); no asterisks are shown anywhere in the notes |
 | TC-106 | Launch with an older version installed, click **Install update** in the toast `[REQUIRES: an installed build of 1.6.0 or newer, older than the latest release]` | "Updating Codescry" with a progress bar and "*x* MB of *y* MB", then "Installing the update…"; the dialog cannot be closed; Codescry closes and reopens by itself on the new version, then shows "Update installed — Codescry is now v*x*" |
 | TC-107 | Settings → Updates → **Check for updates** when an update exists | **Install update** starts the same dialog as TC-106; **Download manually** opens the download page on codescry.app in the browser |

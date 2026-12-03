@@ -181,18 +181,39 @@ binaries ship) or renting a real business domicile, which costs more per year th
 certificate. Until then Windows ships unsigned, and `frontend/landing.html` keeps its
 `.dl-warn` block.
 
-### Microsoft Store (MSIX) is not a way around this
+### Microsoft Store (MSIX): the signed way for Windows
 
-Publishing to the Store would hand the signing problem to Microsoft for a one-off
-19 USD, and it does not work here. The model engine talks to Ollama on
-`127.0.0.1:11434` (`types.rs` → `engine_url`, adapter in `model.rs`), and MSIX packages
-run in an AppContainer where **loopback connections are blocked**. The
-`CheckNetIsolation` exemption that unblocks them on a dev machine is not granted to
-Store-distributed apps.
+The Store signs what it distributes, and an individual Partner Center account is free, so a
+copy installed from the Store opens without the SmartScreen prompt. The package is a
+**full-trust** desktop package (`rescap:runFullTrust`, entry point
+`Windows.FullTrustApplication`), not an AppContainer app, so it reaches Ollama on
+`127.0.0.1:11434` like the `.exe` does. Tested 2026-12-03 with the package registered
+locally: `tasklist /apps` showed the app with its package identity, the startup model check
+reached Ollama and a generate call answered. The loopback block this section used to warn
+about applies to AppContainer (UWP-style) packages only.
 
-Pointing `engine_url` at a remote server would satisfy the sandbox and give up the
-on-device guarantee the product is built on, so treat the Store as closed while the
-local engine stands. Windows needs a real certificate, or ships unsigned.
+How it is built and shipped:
+
+- `src-tauri/msix/AppxManifest.template.xml` + `scripts/build-msix.ps1` wrap the release
+  `codescry.exe` in an MSIX (version `X.Y.Z.0`). `desktop-release.yml` runs it on the
+  Windows leg and keeps `Codescry_<version>_x64.msix` as the `codescry-msix` workflow
+  artifact. It is not attached to the release: outside the Store an unsigned MSIX does
+  not install.
+- The step runs once the repository variables `MSSTORE_IDENTITY_NAME`, `MSSTORE_PUBLISHER`
+  and `MSSTORE_PUBLISHER_DISPLAY_NAME` hold the values from Partner Center → Product
+  management → Product identity (they must match exactly).
+- Upload: Partner Center → Codescry → new submission → Packages → drop the `.msix`.
+  Restricted capability `runFullTrust`: "Desktop app; scans folders the user picks and talks
+  to a local model server on localhost".
+- A Store copy never updates itself: `update::is_store_package()` sees the package identity,
+  the check returns `store_managed` and Settings reads "Updates come through the Microsoft
+  Store". The `.exe`/`.msi` downloads keep the own updater.
+- Requirement for the listing: the Microsoft Edge WebView2 Runtime. Windows 11 ships it and
+  most Windows 10 PCs have it through Windows Update; the package itself does not install it
+  (the `.exe`/`.msi` installers do).
+- Local test without the Store: Developer Mode on, set the three variables to any values
+  (e.g. `CN=Test`), `./scripts/build-msix.ps1 -LayoutOnly`, then
+  `Add-AppxPackage -Register dist-msix/layout/AppxManifest.xml` (TC-123).
 
 ### Verifying
 

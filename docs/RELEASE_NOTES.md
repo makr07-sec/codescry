@@ -4,6 +4,12 @@ What changed in each version of Codescry, newest first. The app shows the new en
 after an update ("What's new"), and each download on the public download page carries its
 entry.
 
+## 1.7.0 (2026-12-03)
+
+### New
+
+- Codescry is getting ready for the Microsoft Store. A copy installed from the Store opens without the Windows security warning and gets its updates from the Store; Settings shows "Updates come through the Microsoft Store". The downloads on codescry.app keep updating themselves as before.
+
 ## 1.6.3 (2026-12-03)
 
 ### Changed
