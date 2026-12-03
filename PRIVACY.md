@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Codescry** — local-first portfolio auditor
-Last updated: 2026-11-28 · Applies to all desktop builds (Windows, macOS, Linux)
+Last updated: 2026-12-03 · Applies to all desktop builds (Windows, macOS, Linux)
 and to the codescry.app website
 
 ## The short version
@@ -78,6 +78,9 @@ projects: it is an ordinary, unauthenticated GET of a static file, and what it
 reveals is what any web request reveals, namely your IP address and the fact
 that a Codescry install checked for updates, to GitHub (the download host —
 see [the website's processors](#the-websites-processors)).
+
+A copy installed from the Microsoft Store makes no update check of its own: the
+Store installs its updates, so this request never happens there.
 
 The check downloads nothing else. Codescry never downloads or installs an
 update on its own: the notification offers **Install update**, and nothing
