@@ -40,8 +40,7 @@ Codescry needs Ollama (free, ollama.com) with a model such as gemma3:4b. The app
 tells you what to do if it is missing.
 
 Licence: free for personal use, study, research, hobby projects and noncommercial organisations
-(PolyForm Noncommercial 1.0.0). Using Codescry for a business needs a commercial licence:
-support@codescry.app.
+(PolyForm Noncommercial 1.0.0). Full terms: https://www.codescry.app/license
 
 ## What's new in this version
 
