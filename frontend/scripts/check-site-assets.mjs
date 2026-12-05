@@ -130,12 +130,14 @@ for (const prop of ["og:image", "og:url", "twitter:image"]) {
   }
 }
 
-// The preview card is named by absolute URL, which the reference check below skips.
+// The preview card is named by absolute URL, which the reference check above skips.
 for (const page of [...files].filter((f) => f.endsWith(".html"))) {
   const text = readFileSync(join(root, `.${page}`), "utf-8");
   for (const [, url] of text.matchAll(/(?:og|twitter):image"\s+content="([^"]+)"/g)) {
-    const { pathname } = new URL(url);
-    if (!files.has(pathname)) fail(`${page}: preview image ${url} is not in dist-site`);
+    const path = url.replace("https://www.codescry.app", "");
+    if (path === url || !files.has(path)) {
+      fail(`${page}: preview image ${url} is not a file of https://www.codescry.app`);
+    }
   }
 }
 
