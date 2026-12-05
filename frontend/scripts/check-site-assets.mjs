@@ -130,6 +130,15 @@ for (const prop of ["og:image", "og:url", "twitter:image"]) {
   }
 }
 
+// The preview card is named by absolute URL, which the reference check below skips.
+for (const page of [...files].filter((f) => f.endsWith(".html"))) {
+  const text = readFileSync(join(root, `.${page}`), "utf-8");
+  for (const [, url] of text.matchAll(/(?:og|twitter):image"\s+content="([^"]+)"/g)) {
+    const { pathname } = new URL(url);
+    if (!files.has(pathname)) fail(`${page}: preview image ${url} is not in dist-site`);
+  }
+}
+
 console.log(`checked ${checked.length} references against ${files.size} built files:`);
 for (const line of [...new Set(checked)].sort()) console.log(`  ✓ ${line}`);
 
