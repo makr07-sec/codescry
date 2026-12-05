@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-124**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-125**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -52,7 +52,7 @@ on every OS you ship; the rest on at least one.
 | `screens/History.tsx` | TC-067 – TC-070 |
 | `screens/AboutMe.tsx`, `screens/Ideas.tsx`, `src-tauri/src/ideas.rs` | TC-071 – TC-080 |
 | `screens/Settings.tsx`, `src-tauri/src/store.rs`, `src-tauri/src/logs.rs`, `src-tauri/src/paths.rs` | TC-081 – TC-094 |
-| `frontend/*.html` site pages, `frontend/site-docs.build.ts`, `frontend/src/landing/`, `frontend/public/vercel.json` | TC-119 – TC-122 |
+| `frontend/*.html` site pages, `frontend/site-docs.build.ts`, `frontend/src/landing/`, `frontend/public/vercel.json` | TC-119 – TC-122, TC-124 |
 | Privacy and network | TC-095 – TC-098 |
 | Accessibility and layout | TC-099 – TC-101, TC-104 |
 
@@ -90,6 +90,7 @@ on every OS you ship; the rest on at least one.
 | TC-120 | codescry.app: read the browser tab title on the landing page, privacy, terms, imprint, contact, status and a 404 | Landing: "Codescry · audit everything you've built, on your machine"; the others "Codescry · <Page>" (e.g. "Codescry · Privacy"); a dot between the parts everywhere, never a dash |
 | TC-121 | codescry.app: from the footer open **User guide**, **System requirements**, **Changelog** and **License**; follow the contents links and a link between two documents; then type `/USER_GUIDE.md`, `/REQUIREMENTS.md`, `/CHANGELOG.md`, `/PRIVACY.md`, `/TERMS.md` and `/LICENSE.txt` into the address bar. Repeat at 320 px with the system in light and in dark mode | Each opens as a page of the site (header, footer, headings, lists, tables), tab title "Codescry · <Page>"; section links jump to their section; the old file addresses land on the matching page; no raw Markdown anywhere. Light and dark follow the system; at 320 px tables stack and nothing is cut off |
 | TC-122 | codescry.app: header (and the menu on a phone, also on a short screen) and the footer on every page; open **Source**, **source code on GitHub**, **commercial licence** and **LICENSE file**; check the header between 920 and 1120 px wide | **Source** and the footer line "SOURCE AVAILABLE · …" open github.com/makr07-sec/codescry; "commercial licence" jumps to that section on `/license` with support@codescry.app; the LICENSE file opens on GitHub; the menu scrolls if the screen is short; header links and button never overlap |
+| TC-124 | codescry.app: paste the address into opengraph.xyz and into a chat (WhatsApp, Discord), also `/privacy`; then read the hero on the page at 1280 px and 320 px, system light and dark | Preview: a 1200×630 card (not the app icon) with “AUDIT EVERYTHING YOU'VE BUILT.”, “On your machine.”, the download line and the portfolio report with demo projects; site name “Codescry”; title and description not cut off. Hero text starts “Point it at a folder of projects on your machine.”; nothing cut off |
 
 ## 2. Onboarding
 
