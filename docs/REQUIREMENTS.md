@@ -168,7 +168,9 @@ signature on top of it depends on the platform:
 - **macOS** — the `.dmg` is signed with an Apple Developer ID and notarized by Apple, so it
   opens without a Gatekeeper warning.
 - **Windows** — the `.exe` and the `.msi` are not code-signed yet. SmartScreen flags them as an
-  unrecognised app the first time you run one: click **More info → Run anyway**.
+  unrecognised app the first time you run one: click **More info → Run anyway**. The
+  [Microsoft Store version](https://apps.microsoft.com/detail/9NGDQPSC7SDK) is signed by Microsoft and installs without
+  this warning; the Store installs its updates.
 - **Linux** — the bundles are not OS code-signed.
 
 Checksums for every artifact are published as `SHA256SUMS` with the

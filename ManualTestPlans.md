@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-125**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-126**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -41,7 +41,7 @@ on every OS you ship; the rest on at least one.
 
 | File | Cases |
 | --- | --- |
-| Installers (`src-tauri/installer/`), `src-tauri/src/update.rs`, `components/WhatsNew.tsx`, `components/UpdateFlow.tsx`, `frontend/landing.html` (download rows, the strip under the hero) | TC-001 – TC-009, TC-102, TC-105 – TC-117 |
+| Installers (`src-tauri/installer/`), `src-tauri/src/update.rs`, `components/WhatsNew.tsx`, `components/UpdateFlow.tsx`, `frontend/landing.html` (download rows, the strip under the hero, the Microsoft Store badges) | TC-001 – TC-009, TC-102, TC-105 – TC-117, TC-125 |
 | `screens/Onboarding.tsx`, `src-tauri/src/detect.rs`, `src-tauri/src/model.rs` | TC-010 – TC-020 |
 | `components/Shell.tsx`, `screens/Dashboard.tsx`, `screens/NotFound.tsx`, `components/ErrorBoundary.tsx` | TC-021 – TC-027 |
 | `components/RunPicker.tsx`, `screens/Run.tsx`, `src-tauri/src/scan.rs` | TC-028 – TC-037, TC-103 |
@@ -52,7 +52,7 @@ on every OS you ship; the rest on at least one.
 | `screens/History.tsx` | TC-067 – TC-070 |
 | `screens/AboutMe.tsx`, `screens/Ideas.tsx`, `src-tauri/src/ideas.rs` | TC-071 – TC-080 |
 | `screens/Settings.tsx`, `src-tauri/src/store.rs`, `src-tauri/src/logs.rs`, `src-tauri/src/paths.rs` | TC-081 – TC-094 |
-| `frontend/*.html` site pages, `frontend/site-docs.build.ts`, `frontend/src/landing/`, `frontend/public/vercel.json` | TC-119 – TC-122, TC-124 |
+| `frontend/*.html` site pages, `frontend/site-docs.build.ts`, `frontend/src/landing/`, `frontend/public/vercel.json` | TC-119 – TC-122, TC-124, TC-125 |
 | Privacy and network | TC-095 – TC-098 |
 | Accessibility and layout | TC-099 – TC-101, TC-104 |
 
@@ -72,7 +72,7 @@ on every OS you ship; the rest on at least one.
 | TC-008 | The same in offline mode | "Skipped — offline mode is on" |
 | TC-009 | First launch after updating | "What's new in Codescry *version*" with the notes from `docs/RELEASE_NOTES.md` in plain words (no commit hashes, issue numbers or links), or "This build shipped without release notes.", and **Got it**; not shown again |
 | TC-102 | Windows installer look (`.msi`, and the NSIS `-setup.exe`) | Welcome and finish pages show the dark Codescry panel with the teal gem on the left; inner pages show the gem tab at the right of the white banner (NSIS: the Codescry badge on the left of the header, and "© Codescry, a HelveticLabs project" above the buttons instead of "Nullsoft Install System"); no stock WiX/NSIS art; all installer text readable at 100 % and 150 % display scale |
-| TC-123 | Microsoft Store copy: install Codescry from the Store (before the listing is live: download the `codescry-msix-test` artifact of the "Microsoft Store package (check)" workflow, turn on Developer Mode, then `Add-AppxPackage -Register layout\AppxManifest.xml`), launch it, pick a projects folder with Ollama running, then Settings → **Check for updates** | Opens without a SmartScreen prompt; the model check finds Ollama and a scan runs; the update line reads "Updates come through the Microsoft Store" and the note below says the Store installs the updates; no "update available" toast at launch and no download |
+| TC-123 | Microsoft Store copy: install Codescry from the Store (apps.microsoft.com/detail/9NGDQPSC7SDK; to check a package before it is in the Store: download the `codescry-msix-test` artifact of the "Microsoft Store package (check)" workflow, turn on Developer Mode, then `Add-AppxPackage -Register layout\AppxManifest.xml`), launch it, pick a projects folder with Ollama running, then Settings → **Check for updates** | Opens without a SmartScreen prompt; the model check finds Ollama and a scan runs; the update line reads "Updates come through the Microsoft Store" and the note below says the Store installs the updates; no "update available" toast at launch and no download |
 | TC-105 | First launch after an update whose notes name a scope (e.g. 1.5.1, "**retrieve:** close the review findings…") | The scope reads in bold ("**retrieve:**"); no asterisks are shown anywhere in the notes |
 | TC-106 | Launch with an older version installed, click **Install update** in the toast `[REQUIRES: an installed build of 1.6.0 or newer, older than the latest release]` | "Updating Codescry" with a progress bar and "*x* MB of *y* MB", then "Installing the update…"; the dialog cannot be closed; Codescry closes and reopens by itself on the new version, then shows "Update installed — Codescry is now v*x*" |
 | TC-107 | Settings → Updates → **Check for updates** when an update exists | **Install update** starts the same dialog as TC-106; **Download manually** opens the download page on codescry.app in the browser |
@@ -84,6 +84,7 @@ on every OS you ship; the rest on at least one.
 | TC-113 | Windows: run `Codescry-windows-x64-setup.exe` by hand while Codescry is open | The setup closes Codescry by itself — no "close the app" box and no failed install — and installs |
 | TC-114 | Windows: run `Codescry-windows-x64.msi` by hand while Codescry is open, click **Install** | Codescry closes by itself — no "Files in Use" box, no "restart required" — and the install finishes; on the next launch no scan is stuck as running. A Codescry started from another folder (e.g. a per-user `.exe` install) keeps running |
 | TC-115 | codescry.app → Get Codescry, Windows row, at 1280 px and at 320 px | **↓ DOWNLOAD** gets `Codescry-windows-x64-setup.exe`; the link below it gets the `.msi` ("installs for all users, needs admin rights"); the Unsigned-on-Windows note names both; nothing is cut off at 320 px |
+| TC-125 | codescry.app at 1280 px and 320 px, system light and dark: the black **Download from the Microsoft Store** badge under the hero's download button and in the Windows row of Get Codescry, and the "Microsoft Store version" link in the Unsigned-on-Windows note; click each on Windows and on a Mac or phone | Each opens Codescry in the Microsoft Store (apps.microsoft.com/detail/9NGDQPSC7SDK; on Windows it offers to open the Store app); the badge is the unchanged official artwork, sharp, not squeezed; keyboard focus shows a ring; nothing cut off or overlapping at 320 px |
 | TC-116 | Windows with Codescry installed from the `.msi`: run the `.exe` setup `[REQUIRES: an .msi install]` | The setup removes the `.msi` install first (Windows asks to confirm; if Codescry is open and the `.msi` is 1.6.0 or older, Windows also offers to close it), then installs; Apps lists one Codescry; projects, scans and settings are still there |
 | TC-117 | codescry.app at 1280 px, 2560 px (or zoomed out to 50 %) and 320 px; watch the strip under the hero ("NO CLOUD ✦ NO ACCOUNT ✦ …") for a full minute | The strip fills the whole width at every size and scrolls without a gap or a jump. With "reduce motion" on, it stands still and still spans the full width |
 | TC-119 | codescry.app: footer on the landing page, privacy, terms, imprint, contact, status and a 404; then `/terms` and `/imprint` | Footer link "License (noncommercial)" opens `/license` (PolyForm Noncommercial 1.0.0); the tagline reads "free for personal use"; nowhere "MIT" for Codescry itself. Terms and imprint name the PolyForm licence and support@codescry.app for commercial licences. Nothing cut off at 320 px |

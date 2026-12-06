@@ -72,6 +72,10 @@ Grab the build for your OS from the
 | Windows | `.exe` setup, or `.msi` to install for all users |
 | Linux   | `.AppImage` / `.deb` |
 
+On Windows you can also install Codescry from the
+**[Microsoft Store](https://apps.microsoft.com/detail/9NGDQPSC7SDK)**: signed by Microsoft, so there is no SmartScreen
+prompt, and the Store installs the updates.
+
 ## Model requirements
 
 Codescry needs a local model engine — **[Ollama](https://ollama.com)** — installed and running.
