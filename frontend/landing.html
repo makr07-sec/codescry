@@ -88,6 +88,7 @@
                   <a class="alt" href="#get">Linux</a><span class="sep">/</span>
                   <a class="alt" href="#get">macOS</a>
                 </div>
+                <a href="https://apps.microsoft.com/detail/9NGDQPSC7SDK" class="ms-badge" rel="noopener"><img src="/ms-store-badge.svg" alt="Get Codescry from the Microsoft Store" width="161" height="44" /></a>
               </div>
               <div class="hero-trust mono">
                 <span>▪ no account</span><span>▪ no app telemetry</span><span>▪ works on a plane</span>
@@ -331,6 +332,7 @@
               <span class="dl-os disp">01</span>
               <div class="dl-name">Windows<span class="dl-fmt mono">.exe setup · Win 10/11 64-bit · no admin rights needed</span>
                 <a href="https://github.com/makr07-sec/codescry-downloads/releases/latest/download/Codescry-windows-x64.msi" class="dl-alt mono">or the .msi — installs for all users, needs admin rights &darr;</a>
+                <a href="https://apps.microsoft.com/detail/9NGDQPSC7SDK" class="ms-badge dl-store" rel="noopener"><img src="/ms-store-badge.svg" alt="Get Codescry from the Microsoft Store" width="161" height="44" /></a>
               </div>
               <span class="dl-badge mono">◦ detected</span>
               <a href="https://github.com/makr07-sec/codescry-downloads/releases/latest/download/Codescry-windows-x64-setup.exe" class="dl-btn mono" data-dl-link="windows">↓ DOWNLOAD</a>
@@ -351,14 +353,16 @@
           <!-- macOS is signed (Developer ID) and notarized as of v1.3.0; Windows still ships
                unsigned (docs/DEPLOYMENT.md -> "OS code signing"). Down only once
                desktop-release.yml reports signed=true on the Windows leg too. Until then this
-               is what Windows actually does to the download, said before the click. -->
+               is what Windows actually does to the download, said before the click. The Microsoft
+               Store copy (MSIX, signed by the Store) is the warning-free way on Windows. -->
           <div class="dl-warn" role="note">
             <span class="dl-warn-k mono">&#9670; UNSIGNED ON WINDOWS</span>
             <p>
               The Windows installers (<span class="mono">.exe</span> and <span class="mono">.msi</span>) carry no code signature yet, so SmartScreen flags them
               as an unrecognised app the first time you run one: click <em>More info &rarr; Run anyway</em>.
               Nothing is wrong with the build &mdash; check it against <span class="mono">SHA256SUMS</span> on the
-              release page. The macOS <span class="mono">.dmg</span> is signed with an Apple Developer ID and
+              release page. The <a href="https://apps.microsoft.com/detail/9NGDQPSC7SDK" rel="noopener">Microsoft Store version</a> is signed by
+              Microsoft and installs without this warning; it gets its updates through the Store. The macOS <span class="mono">.dmg</span> is signed with an Apple Developer ID and
               notarized by Apple, so it opens without a Gatekeeper warning.
             </p>
           </div>
