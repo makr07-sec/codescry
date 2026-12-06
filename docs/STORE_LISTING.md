@@ -4,6 +4,11 @@ Copy these into Partner Center → Codescry → submission → Store listings (E
 Keep them in step with README.md and PRIVACY.md. Package: the `codescry-msix` artifact of the
 release run (docs/DEPLOYMENT.md → "Microsoft Store (MSIX)").
 
+**Live since 2026-12-06:** https://apps.microsoft.com/detail/9NGDQPSC7SDK (Store ID 9NGDQPSC7SDK,
+package family `HelveticLabs.Codescry_cy01t7rbh76ra`). This file is the listing as submitted on
+2026-12-05; a change goes in as a new submission in Partner Center (a text-only change needs no
+new package).
+
 ## Product name
 
 Codescry
@@ -44,7 +49,8 @@ Licence: free for personal use, study, research, hobby projects and noncommercia
 
 ## What's new in this version
 
-First release in the Microsoft Store. Updates now arrive through the Store.
+Blank in the first submission (Partner Center allows no text there). From the next submission on:
+what changed in this version, in plain words, from docs/RELEASE_NOTES.md.
 
 ## Product features (one per line)
 
@@ -58,7 +64,11 @@ Personal project ideas from your own skills and interests
 No account, no telemetry, no cloud: your code stays on your PC
 One switch for fully offline use
 
-## Search terms
+## Short description
+
+Codescry audits your whole folder of side projects with an AI model that never leaves your machine.
+
+## Search terms (7 keyword fields, one each)
 
 code audit, project portfolio, local AI, Ollama, developer tools, code quality, offline
 
@@ -77,25 +87,48 @@ Developer tools
 - Website: https://www.codescry.app
 - Privacy policy: https://www.codescry.app/privacy
 - Support: support@codescry.app
-- Additional licence terms: https://www.codescry.app/license
-- Copyright: © HelveticLabs
+- Copyright and trademark info: © HelveticLabs
+- Developed by: HelveticLabs
+- Additional license terms: Free for noncommercial use under the PolyForm Noncommercial License
+  1.0.0. Full terms: https://www.codescry.app/license
 
 ## Pricing and availability
 
 Free. All markets.
 
+## Age rating
+
+IARC questionnaire, app type "All Other App Types", every answer No. Global Rating ID
+4a7cca0d-01e7-8878-8520-3fd2da084723 (reuse it in another store that has licensed IARC).
+
 ## Notes for certification
 
-Codescry is a desktop (Win32) app packaged as MSIX with runFullTrust. Full trust is needed because
-it reads project folders the user picks and talks to a local model server (Ollama) on
-http://127.0.0.1:11434. It has no account and no sign-in.
+Supplemental info → Additional Testing Information → Description (Credentials stay empty: no
+sign-in):
 
-To test: install Ollama from https://ollama.com and run `ollama pull gemma3:4b`. Open Codescry,
-follow the setup (it detects Ollama and the model), pick any folder that holds a few code
-projects and start a scan. Without Ollama the app opens and shows how to install it.
+To test: install Ollama from https://ollama.com and run "ollama pull gemma3:4b". Open Codescry,
+follow the setup (it detects Ollama and the model), pick any folder that holds a few code projects
+and start a scan. Without Ollama the app opens and shows how to install it. No account or sign-in
+is needed.
+
+Submission options → Restricted capabilities → why runFullTrust:
+
+Codescry is a desktop (Win32) app packaged as MSIX. Full trust is needed because it reads the
+project folders the user picks (anywhere on disk) and talks to a local model server (Ollama) on
+http://127.0.0.1:11434. Both are not possible from an AppContainer. The app has no account, no
+sign-in and sends no code off the device.
+
+Publishing hold: publish as soon as it passes certification.
 
 ## Screenshots
 
 `docs/store/*.png` (1920 x 1080): dashboard, portfolio report with heatmap and priority list,
 a project's findings, the project list. Made from the app UI with the test fixtures' demo data
 (no real projects), the Store wants 1366 x 768 or larger.
+
+Captions, in that order:
+
+1. Dashboard: every project in your folder at a glance
+2. Portfolio report: heatmap and what to fix first
+3. Project findings, ranked by severity, with the reasoning
+4. All your projects with their health scores
