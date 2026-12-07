@@ -149,7 +149,7 @@
                 <span class="pill opt">optional</span>.
               </p>
               <div class="mod-meta mono">
-                <span>DETECTS → node · python · .net · godot · rust · go</span>
+                <span>DETECTS → node · python · .net · godot · rust · go · java</span>
                 <span>SCOPE → one project or the whole portfolio</span>
               </div>
             </div>
@@ -193,7 +193,7 @@
             </div>
             <div class="axrow">
               <span class="axn disp">03</span>
-              <div class="axmid"><h3 class="axttl disp">Outdated tech <span class="axtag">the only networked axis · opt-in</span></h3><p class="axdesc">Stale languages, frameworks, and libraries, shown as installed vs recommended.</p></div>
+              <div class="axmid"><h3 class="axttl disp">Outdated tech <span class="axtag">the only networked axis · off with one switch</span></h3><p class="axdesc">Stale languages, frameworks, and libraries, shown as installed vs recommended.</p></div>
               <div class="axsnip mono">react <span class="sugg-t">17.0</span> <span class="arr">→</span> <span class="good-t">19.1</span></div>
             </div>
             <div class="axrow">
@@ -215,7 +215,7 @@
           <div class="sec-lead">
             <span class="idx">(03)</span>
             <h2 class="disp sec-h2">POINT.<br />SCAN. READ.</h2>
-            <p class="sec-note">Two flows, both fully on-device. The network is touched once — to check dependency versions — and only if you allow it.</p>
+            <p class="sec-note">Two flows, both fully on-device. The network is touched for two things only: comparing dependency versions against public registries, and a once-per-launch update check.</p>
           </div>
           <div class="how-grid">
             <div class="how-col">
@@ -232,9 +232,9 @@
             </div>
           </div>
           <div class="how-note mono">
-            <span class="teal-t">◦</span> Every step runs on your device. The only outbound request Codescry ever
-            makes is comparing installed dependency versions against public registries — opt-in, and killable in one
-            click.
+            <span class="teal-t">◦</span> Every step runs on your device. The only outbound requests Codescry makes
+            are the dependency version lookups and the once-per-launch update check (plus the download of an update
+            you choose to install). One switch, “Go fully offline”, stops all of it.
           </div>
         </div>
       </section>
@@ -413,7 +413,7 @@
               <div class="faq-a">
                 <p>
                   Yes — completely, once the model is pulled. Scanning, scoring, reports, heatmap, and idea generation
-                  all run in airplane mode. Codescry makes exactly two kinds of outbound request: opt-in dependency
+                  all run in airplane mode. Codescry makes exactly two kinds of outbound request: dependency
                   version lookups against public registries, and the update check (plus the download, when you
                   choose to install an update). Flip <em>“Go fully offline”</em> and all of it is skipped entirely —
                   not queued, not retried.
@@ -429,8 +429,8 @@
               <div class="faq-a">
                 <p>
                   <b class="teal-t">No.</b> Your source, screenshots, and results never leave the machine. There is no
-                  account, no server, and no telemetry in the app — there is nowhere for it to go. The registry check, when
-                  you enable it, sends package names and version numbers only, never file contents. This website
+                  account, no server, and no telemetry in the app — there is nowhere for it to go. The registry check sends
+                  package names and version numbers only, never file contents. This website
                   (not the app) keeps a cookieless visitor count; it never sees anything you scan.
                 </p>
               </div>
