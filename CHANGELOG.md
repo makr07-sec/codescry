@@ -1,3 +1,10 @@
+## [1.7.1](https://github.com/makr07-sec/codescry/compare/v1.7.0...v1.7.1) (2026-12-10)
+
+
+### Bug Fixes
+
+* **copy:** stop calling registry checks opt-in, name the update check ([#79](https://github.com/makr07-sec/codescry/issues/79)) ([61fe898](https://github.com/makr07-sec/codescry/commit/61fe898463a3dfa22f4ac3eeb611c5356279009b))
+
 # [1.7.0](https://github.com/makr07-sec/codescry/compare/v1.6.3...v1.7.0) (2026-12-03)
 
 
