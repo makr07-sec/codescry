@@ -322,7 +322,7 @@ export const en = {
     goOffline: "Go fully offline",
     goOnline: "Re-enable registry checks",
     privacyLine:
-      "No account. No telemetry. Nothing leaves the machine except opt-in registry version checks and the once-per-launch update check — both disabled by \"Go fully offline\". An update is downloaded only when you click \"Install update\".",
+      "No account. No telemetry. Nothing leaves the machine except registry version checks and the once-per-launch update check — both disabled by \"Go fully offline\". An update is downloaded only when you click \"Install update\".",
     testPass: "pass",
     testFail: "fail",
     flagsNote:
@@ -368,7 +368,7 @@ export const en = {
     copied: "Link copied",
     copyFailed: "Could not copy — select the URL manually.",
     localLine:
-      "Runs entirely on this device. No account, no telemetry, no cloud. Prompts, code and results never leave your machine — the only network traffic is the opt-in registry version check used by the Outdated-tech axis, the once-per-launch update check against GitHub and the download of an update you choose to install.",
+      "Runs entirely on this device. No account, no telemetry, no cloud. Prompts, code and results never leave your machine — the only network traffic is the registry version check used by the Outdated-tech axis, the once-per-launch update check against GitHub and the download of an update you choose to install.",
   },
 
   whatsNew: {

@@ -4,6 +4,12 @@ What changed in each version of Codescry, newest first. The app shows the new en
 after an update ("What's new"), and each download on the public download page carries its
 entry.
 
+## 1.7.1 (2026-12-07)
+
+### Changed
+
+- Settings now say plainly that the registry version checks run unless you turn on "Go fully offline", instead of calling them opt-in.
+
 ## 1.7.0 (2026-12-03)
 
 ### New

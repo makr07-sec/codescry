@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-126**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-127**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -238,6 +238,7 @@ on every OS you ship; the rest on at least one.
 | TC-096 | The same in offline mode | Only `127.0.0.1:11434` |
 | TC-097 | Registries unreachable during a scan | "Registry check failed — axis marked offline"; the run does not fail |
 | TC-098 | Project folders after any scan | Unchanged (no file written into them) |
+| TC-126 | Read the network wording in Settings (privacy note, About) and on the codescry.app landing page (how-it-works note, Outdated-tech module, FAQ 02 and 03) | Registry version checks are never called opt-in; the landing page names the once-per-launch update check next to them and says "Go fully offline" stops both; the DETECTS line ends with "java" |
 
 ## 13. Accessibility and layout
 
