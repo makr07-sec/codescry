@@ -6,6 +6,7 @@
 // text (visible where there is room, screen-reader-only in dense cells).
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { strings } from "../i18n";
 import { healthColor } from "../lib/format";
 import type { Severity } from "../lib/types";
 
@@ -35,7 +36,7 @@ export function SeverityBadge({ severity, label }: { severity: SevKey; label?: s
   return (
     <span className={`badge-sev ${SEV_CLASS[severity]}`}>
       <span aria-hidden>{SEV_GLYPH[severity]}</span>
-      {label ?? severity}
+      {label ?? strings.severity[severity]}
     </span>
   );
 }
@@ -95,7 +96,7 @@ export function SevCounts({
         <span key={sev} className={`sevcount ${n > 0 ? SEV_CLASS[sev] : "zero"}`}>
           <span aria-hidden>{SEV_GLYPH[sev]}</span>
           <span className="mono">{n}</span>
-          <span className={labels === "sr" ? "sr-only" : "sevword"}>{sev}</span>
+          <span className={labels === "sr" ? "sr-only" : "sevword"}>{strings.severity[sev]}</span>
         </span>
       ))}
     </span>
@@ -111,7 +112,7 @@ export function HealthRing({ score, size = 64 }: { score: number | null; size?: 
     <div
       className="ring"
       role="img"
-      aria-label={score == null ? "not analyzed" : `health score ${score} of 100`}
+      aria-label={score == null ? strings.kit.notAnalyzed : strings.kit.healthScore(score)}
       style={{
         width: size,
         height: size,
@@ -251,7 +252,7 @@ export function Modal({
       >
         <div className="mhead">
           <h2 id={titleId} className="mtitle">{title}</h2>
-          {!locked && <button className="btn ghost" onClick={onClose} aria-label="Close">✕</button>}
+          {!locked && <button className="btn ghost" onClick={onClose} aria-label={strings.common.close}>✕</button>}
         </div>
         <div className="mbody">{children}</div>
         {footer && <div className="mfoot">{footer}</div>}
@@ -378,7 +379,7 @@ export function Stepper({
               type="button"
               className={`step ${i === current ? "cur" : done[i] ? "done" : ""}`}
               onClick={() => onJump?.(i)}
-              aria-label={`Step ${i + 1}: ${steps[i]}${done[i] ? " (done)" : ""}`}
+              aria-label={strings.kit.step(i + 1, steps[i], done[i])}
               aria-current={i === current ? "step" : undefined}
             >
               {done[i] && i !== current ? "✓" : i + 1}
@@ -429,14 +430,14 @@ export function TagInput({
         {tags.map((t) => (
           <span key={t} className="tag">
             {t}
-            <button type="button" aria-label={`Remove ${t}`} onClick={() => onChange(tags.filter((x) => x !== t))}>✕</button>
+            <button type="button" aria-label={strings.common.remove(t)} onClick={() => onChange(tags.filter((x) => x !== t))}>✕</button>
           </span>
         ))}
         <input
           ref={inputRef}
           value={draft}
-          aria-label={label ?? placeholder ?? "Add"}
-          placeholder={placeholder ?? "+ add"}
+          aria-label={label ?? placeholder ?? strings.common.add}
+          placeholder={placeholder ?? strings.common.addPlaceholder}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === ",") {

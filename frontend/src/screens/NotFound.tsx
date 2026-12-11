@@ -4,9 +4,9 @@
 
 import { Link, useLocation } from "react-router-dom";
 import { EmptyState } from "../components/ui";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 
-const t = en.notFound;
+const t = strings.notFound;
 
 export function NotFound() {
   const { pathname, search } = useLocation();

@@ -4,11 +4,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { EmptyState, HealthRing, SevCounts, SevDot, SeverityBadge, Shimmer } from "../components/ui";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { bandLabel, healthBand, relativeTime, typeIcon } from "../lib/format";
 import { assetUrl, ipc } from "../lib/ipc";
 import {
-  AXIS_LABELS,
   type Axis,
   type AxisResult,
   type Finding,
@@ -16,7 +15,7 @@ import {
 } from "../lib/types";
 import { useApp } from "../state/AppContext";
 
-const t = en.report;
+const t = strings.report;
 
 const AXIS_ICONS: Record<Axis, string> = {
   missing: "◈",
@@ -70,7 +69,7 @@ export function Report() {
     }
   }, [params, report != null]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (error) return <EmptyState heading="h1" icon="✕" title="Couldn't load this report" note={error} />;
+  if (error) return <EmptyState heading="h1" icon="✕" title={t.loadFailed} note={error} />;
   if (!report) return <Shimmer height={120} style={{ borderRadius: 12 }} />;
 
   const p = report.project;
@@ -118,7 +117,7 @@ export function Report() {
     setExportOpen(false);
     try {
       const path = await ipc.exportReport(p.id, format);
-      if (path) toast({ kind: "good", text: en.toasts.exported(path) });
+      if (path) toast({ kind: "good", text: strings.toasts.exported(path) });
     } catch (e) {
       toast({ kind: "err", text: String(e) });
     }
@@ -171,8 +170,8 @@ export function Report() {
           </button>
           {exportOpen && (
             <div className="popover" style={{ right: 0, top: "110%", width: 180, display: "grid", gap: 4 }}>
-              <button className="btn ghost" onClick={() => doExport("md")}>Markdown (.md)</button>
-              <button className="btn ghost" onClick={() => doExport("json")}>JSON (.json)</button>
+              <button className="btn ghost" onClick={() => doExport("md")}>{t.markdown}</button>
+              <button className="btn ghost" onClick={() => doExport("json")}>{t.json}</button>
             </div>
           )}
           <button className="btn pri" disabled={!modelReady || run?.active} onClick={() => runAxis(null)}>↻ {t.rescan}</button>
@@ -181,7 +180,7 @@ export function Report() {
 
       <div style={{ display: "grid", gridTemplateColumns: "190px 1fr", gap: 20, marginTop: 18, alignItems: "start" }}>
         {/* sticky axis sub-nav */}
-        <nav style={{ position: "sticky", top: 0, display: "grid", gap: 3 }} aria-label="Axes">
+        <nav style={{ position: "sticky", top: 0, display: "grid", gap: 3 }} aria-label={t.axesNav}>
           {report.axes.map((ax) => {
             const worst = ax.status === "complete" ? worstSeverity(ax.findings) : null;
             const openCount = ax.findings.filter((f) => f.user_state === "open").length;
@@ -193,13 +192,13 @@ export function Report() {
                 aria-current={activeAxis === ax.axis ? "true" : undefined}
               >
                 {/* Was a dot whose color was the only signal. */}
-                <SevDot severity={worst ?? "neutral"} label={worst ? `worst: ${worst}` : "not analyzed"} />
-                {AXIS_LABELS[ax.axis]}
+                <SevDot severity={worst ?? "neutral"} label={worst ? t.worst(strings.severity[worst]) : t.srNotAnalyzed} />
+                {strings.axes[ax.axis]}
                 <span className="axn">
-                  {axisInFlight === ax.axis ? <><span aria-hidden>⟳</span><span className="sr-only">analyzing</span></>
-                    : ax.status === "not_run" ? <><span aria-hidden>—</span><span className="sr-only">not run</span></>
-                    : ax.status === "failed" ? <><span aria-hidden>!</span><span className="sr-only">failed</span></>
-                    : <>{openCount}<span className="sr-only"> open</span></>}
+                  {axisInFlight === ax.axis ? <><span aria-hidden>⟳</span><span className="sr-only">{t.srAnalyzing}</span></>
+                    : ax.status === "not_run" ? <><span aria-hidden>—</span><span className="sr-only">{t.srNotRun}</span></>
+                    : ax.status === "failed" ? <><span aria-hidden>!</span><span className="sr-only">{t.srFailed}</span></>
+                    : <>{openCount}<span className="sr-only"> {t.srOpen}</span></>}
                 </span>
               </button>
             );
@@ -212,21 +211,21 @@ export function Report() {
             <section
               key={ax.axis}
               ref={(el) => { sectionRefs.current[ax.axis] = el; }}
-              aria-label={AXIS_LABELS[ax.axis]}
+              aria-label={strings.axes[ax.axis]}
             >
               <div className="axhead">
                 <span className="axic" aria-hidden>{AXIS_ICONS[ax.axis]}</span>
                 {/* h2 under the project-name h1 — h3 here skipped a level. */}
-                <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>{AXIS_LABELS[ax.axis]}</h2>
+                <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>{strings.axes[ax.axis]}</h2>
                 {ax.status === "complete" && (() => {
                   const w = worstSeverity(ax.findings);
                   return w === "clean"
-                    ? <SeverityBadge severity="good" label="clean" />
+                    ? <SeverityBadge severity="good" label={t.clean} />
                     : <SeverityBadge severity={w} />;
                 })()}
                 {ax.status === "complete" && (
                   <button className="flink" style={{ marginLeft: "auto" }} disabled={!modelReady || run?.active} onClick={() => runAxis(ax.axis)}>
-                    ↻ re-run
+                    ↻ {t.rerun}
                   </button>
                 )}
               </div>
@@ -236,7 +235,7 @@ export function Report() {
                 <div className="card" style={{ padding: 16 }}>
                   <Shimmer />
                   <div className="mono" style={{ fontSize: 11.5, color: "var(--tx2)", marginTop: 10 }}>
-                    {ax.axis === "ui" ? t.analyzingImage : `analyzing ${AXIS_LABELS[ax.axis].toLowerCase()}…`}
+                    {ax.axis === "ui" ? t.analyzingImage : t.analyzingAxis(strings.axes[ax.axis])}
                   </div>
                 </div>
               ) : ax.status === "not_run" ? (
@@ -331,14 +330,14 @@ function AxisBody({
       {/* Axis 5 — reclaimable size summary */}
       {ax.axis === "bloat" && typeof payload.reclaimable_human === "string" && (payload.reclaimable_bytes as number) > 0 && (
         <div className="chip" style={{ marginBottom: 4 }}>
-          reclaimable ≈ <span style={{ color: "var(--good)" }}>{payload.reclaimable_human as string}</span>
+          {t.reclaimable} <span style={{ color: "var(--good)" }}>{payload.reclaimable_human as string}</span>
         </div>
       )}
 
       {/* finding cards */}
       {ax.findings.length === 0 && ax.axis !== "ui" && ax.axis !== "outdated" && (
         <div className="fcard" style={{ borderLeftColor: "var(--good)" }}>
-          <span style={{ fontSize: 13, color: "var(--tx2)" }}>No findings on this axis. ✓</span>
+          <span style={{ fontSize: 13, color: "var(--tx2)" }}>{t.noFindings} ✓</span>
         </div>
       )}
       {ax.findings.map((f) => (
@@ -398,7 +397,7 @@ function OutdatedTable({ ax, report }: { ax: AxisResult; report: ProjectReport }
     return (
       <div className="fcard" style={{ borderLeftColor: "var(--opt)" }}>
         <span style={{ fontSize: 13, color: "var(--tx2)" }}>
-          No supported dependency manifest (npm / PyPI / NuGet) — axis skipped cleanly.
+          {t.noManifest}
         </span>
       </div>
     );
@@ -418,7 +417,7 @@ function OutdatedTable({ ax, report }: { ax: AxisResult; report: ProjectReport }
         <div className="fcard" style={{ borderLeftColor: "var(--good)" }}>
           <span style={{ fontSize: 13, color: "var(--good)", fontWeight: 600 }}>{t.allCurrent}</span>
           <p style={{ margin: "4px 0 0" }}>
-            {checks.length} dependencies checked · {relativeTime(checks[0]?.checked_at)}
+            {t.depsChecked(checks.length, relativeTime(checks[0]?.checked_at))}
           </p>
         </div>
       )}
@@ -427,7 +426,7 @@ function OutdatedTable({ ax, report }: { ax: AxisResult; report: ProjectReport }
           <div style={{ overflowX: "auto" }}>
             <table className="dt">
               <thead>
-                <tr><th>Dependency</th><th>Installed</th><th>Latest</th><th>Gap</th><th>Severity</th></tr>
+                <tr><th>{t.thDependency}</th><th>{t.thInstalled}</th><th>{t.thLatest}</th><th>{t.thGap}</th><th>{t.thSeverity}</th></tr>
               </thead>
               <tbody>
                 {checks.map((c) => (
@@ -440,9 +439,9 @@ function OutdatedTable({ ax, report }: { ax: AxisResult; report: ProjectReport }
                     <td>
                       {c.gap && c.gap !== "current" ? (
                         <span className="chip" style={{ color: c.gap === "major" ? "var(--crit)" : undefined }}>
-                          {c.gap}{c.gap_count > 1 ? ` ×${c.gap_count}` : ""}
+                          {t.gaps[c.gap] ?? c.gap}{c.gap_count > 1 ? ` ×${c.gap_count}` : ""}
                         </span>
-                      ) : c.gap === "current" ? <span className="chip" style={{ color: "var(--good)" }}>current</span> : <span className="mono" style={{ color: "var(--tx3)" }}>—</span>}
+                      ) : c.gap === "current" ? <span className="chip" style={{ color: "var(--good)" }}>{t.current}</span> : <span className="mono" style={{ color: "var(--tx3)" }}>—</span>}
                     </td>
                     <td>{c.severity ? <SeverityBadge severity={c.severity} /> : <span className="mono" style={{ color: "var(--tx3)" }}>—</span>}</td>
                   </tr>
@@ -476,7 +475,7 @@ function UiCritique({
       {screenshotSrc && (
         <img
           src={screenshotSrc}
-          alt="Attached UI screenshot"
+          alt={t.screenshotAlt}
           style={{ width: 220, maxHeight: 160, objectFit: "cover", borderRadius: 8, border: "1px solid var(--line)" }}
         />
       )}
@@ -484,20 +483,20 @@ function UiCritique({
         {verdict && (
           <SeverityBadge
             severity={verdict === "dated" ? "critical" : verdict === "acceptable" ? "suggested" : "good"}
-            label={verdict}
+            label={t.verdicts[verdict] ?? verdict}
           />
         )}
         {summary && <p style={{ fontSize: 13, color: "var(--tx2)", margin: "8px 0" }}>{summary}</p>}
         <div style={{ display: "grid", gap: 4 }}>
           {aspects.map((a) => (
             <div key={a.aspect} style={{ fontSize: 12.5, display: "flex", gap: 8 }}>
-              <span className="mono" style={{ color: "var(--tx3)", width: 84, flex: "none", textTransform: "uppercase", fontSize: 10, paddingTop: 2 }}>{a.aspect}</span>
+              <span className="mono" style={{ color: "var(--tx3)", width: 84, flex: "none", textTransform: "uppercase", fontSize: 10, paddingTop: 2 }}>{t.aspects[a.aspect] ?? a.aspect}</span>
               <span style={{ color: "var(--tx2)" }}>{a.note}</span>
             </div>
           ))}
         </div>
         <button className="flink" style={{ marginTop: 10 }} onClick={onAttach} disabled={attachDisabled}>
-          ⤢ replace screenshot
+          ⤢ {t.replaceScreenshot}
         </button>
       </div>
     </div>

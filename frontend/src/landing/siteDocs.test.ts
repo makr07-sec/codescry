@@ -49,7 +49,7 @@ describe("site documents", () => {
   it("fills the page shell completely, with the tab title as 'Codescry · page'", () => {
     const template = readFileSync(resolve(frontend, "doc.html"), "utf-8");
     const html = fillTemplate(template, page("/guide"));
-    expect(html).toContain("<title>Codescry · User guide</title>");
+    expect(html).toContain("<title data-de='Codescry · Anleitung'>Codescry · User guide</title>");
     expect(html).not.toMatch(/\{\{\w+\}\}/);
   });
 

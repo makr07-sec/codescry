@@ -3,6 +3,7 @@
 //! schema-constrained — raw prose never reaches the UI.
 
 use crate::detect;
+use crate::i18n::{self, german, tr, trf};
 use crate::model::{findings_schema, parse_findings, Engine, ModelFinding};
 use crate::paths;
 use crate::registry;
@@ -55,7 +56,12 @@ fn project_context(
     let excerpts = code.excerpts(query);
     let files = retrieve::excerpt_files(&excerpts);
     if !excerpts.is_empty() {
-        log(&format!("reading {} source excerpts from {} files", excerpts.len(), files.len()));
+        log(&trf!(
+            "reading {} source excerpts from {} files",
+            "{} Quellcode-Auszüge aus {} Dateien werden gelesen",
+            excerpts.len(),
+            files.len()
+        ));
     }
     let context = format!(
         "{}\n\n{}",
@@ -89,6 +95,16 @@ fn project_overview(dir: &Path, type_id: &str) -> String {
     )
 }
 
+/// The artifact's name on screen. The ids and the English labels in `detect`
+/// stay what the model is told about.
+fn artifact_label(artifact_id: &str, label: &'static str) -> &'static str {
+    match artifact_id {
+        "tests" => tr(label, "Testsuite"),
+        "ci" => tr(label, "CI-Konfiguration"),
+        _ => label,
+    }
+}
+
 // ---------- Axis 1: Missing pieces ----------
 
 pub async fn analyze_missing(
@@ -97,40 +113,87 @@ pub async fn analyze_missing(
     type_id: &str,
     log: LogFn<'_>,
 ) -> Result<AxisOutcome, String> {
-    log("checking expected artifacts for this project type");
+    log(tr(
+        "checking expected artifacts for this project type",
+        "erwartete Bestandteile für diesen Projekttyp werden geprüft",
+    ));
     let profile = detect::profile_for(type_id);
     let mut findings = Vec::new();
     let mut present = Vec::new();
     for (artifact_id, label, severity) in profile.expected_artifacts {
+        let label = artifact_label(artifact_id, label);
         if detect::artifact_present(dir, artifact_id) {
             present.push(label.to_string());
         } else {
             let (explanation, recommendation) = match *artifact_id {
                 "readme" => (
-                    "No README found — a project without one is opaque to future-you.".to_string(),
-                    "Add a README.md covering what it is, how to run it, and its status.".to_string(),
+                    tr(
+                        "No README found — a project without one is opaque to future-you.",
+                        "Kein README gefunden — ohne README ist ein Projekt für dein künftiges Ich ein Rätsel.",
+                    )
+                    .to_string(),
+                    tr(
+                        "Add a README.md covering what it is, how to run it, and its status.",
+                        "Leg eine README.md an: was es ist, wie man es startet und wie weit es ist.",
+                    )
+                    .to_string(),
                 ),
                 "license" => (
-                    "No LICENSE file — reuse and publication rights are undefined.".to_string(),
-                    "Add a LICENSE — MIT fits most personal repos.".to_string(),
+                    tr(
+                        "No LICENSE file — reuse and publication rights are undefined.",
+                        "Keine LICENSE-Datei — wer es nutzen und veröffentlichen darf, ist offen.",
+                    )
+                    .to_string(),
+                    tr(
+                        "Add a LICENSE — MIT fits most personal repos.",
+                        "Füge eine LICENSE hinzu — MIT passt für die meisten privaten Repos.",
+                    )
+                    .to_string(),
                 ),
                 "gitignore" => (
-                    "No .gitignore — build artifacts and secrets can slip into commits.".to_string(),
-                    "Add a .gitignore for this stack (dependencies, build output, .env).".to_string(),
+                    tr(
+                        "No .gitignore — build artifacts and secrets can slip into commits.",
+                        "Keine .gitignore — Build-Dateien und Geheimnisse können in Commits rutschen.",
+                    )
+                    .to_string(),
+                    tr(
+                        "Add a .gitignore for this stack (dependencies, build output, .env).",
+                        "Leg eine .gitignore für diese Technik an (Abhängigkeiten, Build-Ausgabe, .env).",
+                    )
+                    .to_string(),
                 ),
                 "tests" => (
-                    "Zero test files detected anywhere in the project.".to_string(),
-                    "Add a test runner and cover the core flow first.".to_string(),
+                    tr(
+                        "Zero test files detected anywhere in the project.",
+                        "Im ganzen Projekt wurde keine einzige Testdatei gefunden.",
+                    )
+                    .to_string(),
+                    tr(
+                        "Add a test runner and cover the core flow first.",
+                        "Richte einen Test-Runner ein und decke zuerst den Kernablauf ab.",
+                    )
+                    .to_string(),
                 ),
                 "ci" => (
-                    "No CI workflow found — nothing runs your checks on push.".to_string(),
-                    "Add .github/workflows/ci.yml running tests on every push.".to_string(),
+                    tr(
+                        "No CI workflow found — nothing runs your checks on push.",
+                        "Kein CI-Workflow gefunden — beim Push prüft nichts deinen Code.",
+                    )
+                    .to_string(),
+                    tr(
+                        "Add .github/workflows/ci.yml running tests on every push.",
+                        "Leg .github/workflows/ci.yml an, das bei jedem Push die Tests laufen lässt.",
+                    )
+                    .to_string(),
                 ),
-                _ => (format!("{label} is missing."), format!("Add {label}.")),
+                _ => (
+                    trf!("{label} is missing.", "{label} fehlt."),
+                    trf!("Add {label}.", "Ergänze {label}."),
+                ),
             };
             findings.push(ModelFinding {
                 severity: severity.to_string(),
-                title: format!("Missing {label}"),
+                title: trf!("Missing {label}", "{label} fehlt"),
                 explanation,
                 recommendation,
                 file_refs: vec![],
@@ -141,7 +204,10 @@ pub async fn analyze_missing(
     }
     // Model pass for type-specific gaps beyond artifact presence (error
     // handling, env examples, docs) — merged, best-effort.
-    log("model reviewing structure for deeper gaps");
+    log(tr(
+        "model reviewing structure for deeper gaps",
+        "das Modell sucht in der Struktur nach weiteren Lücken",
+    ));
     let (context, mut read_files) = project_context(ctx.code, dir, type_id, retrieve::MISSING_QUERY, log);
     let prompt = format!(
         "You are Codescry, a code auditor. Identify up to 3 MISSING PIECES in this project beyond these already-checked artifacts ({}). Focus on things expected for its type that are absent: error handling around external calls, .env.example, input validation, docs, lockfile. Only report absences you can infer from the context. finding_type must be a short kebab-case slug starting with 'missing-'. primary_target is the missing thing's canonical name.\n\n{}",
@@ -152,7 +218,7 @@ pub async fn analyze_missing(
             .collect::<Vec<_>>()
             .join(", "),
         context
-    );
+    ) + &i18n::prose_rule("title, explanation and recommendation");
     let reply = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &findings_schema(), &[], MODEL_TIMEOUT_SECS)
@@ -183,12 +249,12 @@ pub async fn analyze_features(
     type_id: &str,
     log: LogFn<'_>,
 ) -> Result<AxisOutcome, String> {
-    log("model inferring fitting feature additions");
+    log(tr("model inferring fitting feature additions", "das Modell sucht passende Funktionen"));
     let (context, read_files) = project_context(ctx.code, dir, type_id, retrieve::FEATURE_QUERY, log);
     let prompt = format!(
         "You are Codescry, a code auditor. Suggest 2-4 FEATURES that would fit what this project actually is — concrete additions with a rationale and an effort hint (mention effort S/M/L inside the explanation). Skew severity toward 'suggested' and 'optional'; use 'critical' only if the project is unusable without it. finding_type must be a short kebab-case slug starting with 'feature-'. primary_target is the feature's short name.\n\n{}",
         context
-    );
+    ) + &i18n::prose_rule("title, explanation and recommendation");
     let v = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &findings_schema(), &[], MODEL_TIMEOUT_SECS)
@@ -209,7 +275,7 @@ pub async fn analyze_outdated(
     project_id: i64,
     log: LogFn<'_>,
 ) -> Result<AxisOutcome, String> {
-    log("reading dependency manifests");
+    log(tr("reading dependency manifests", "Abhängigkeitslisten werden gelesen"));
     let deps = registry::parse_manifests(dir);
     if deps.is_empty() {
         // Unsupported ecosystem — skip the axis cleanly (spec Decision 3).
@@ -224,7 +290,7 @@ pub async fn analyze_outdated(
     let mut findings: Vec<ModelFinding> = Vec::new();
 
     if ctx.offline {
-        log("offline — latest-version data unavailable");
+        log(tr("offline — latest-version data unavailable", "offline — neuste Versionen nicht abrufbar"));
         for d in &deps {
             checks.push(DependencyCheck {
                 project_id,
@@ -246,7 +312,11 @@ pub async fn analyze_outdated(
         });
     }
 
-    log(&format!("checking registries for {} packages…", deps.len()));
+    log(&trf!(
+        "checking registries for {} packages…",
+        "Registrys werden zu {} Paketen abgefragt …",
+        deps.len()
+    ));
     let lookups = deps.iter().map(|d| async {
         let latest = registry::latest_version(ctx.http, d.ecosystem, &d.name).await;
         (d.clone(), latest)
@@ -260,20 +330,38 @@ pub async fn analyze_outdated(
                 let (gap, count) = registry::version_gap(&dep.installed, &latest_v);
                 let severity = registry::gap_severity(&gap, count);
                 if gap == "major" {
-                    log(&format!("{} {} → {} ({} major behind)", dep.name, dep.installed, latest_v, count));
+                    log(&trf!(
+                        "{} {} → {} ({} major behind)",
+                        "{} {} → {} (Major-Rückstand: {})",
+                        dep.name,
+                        dep.installed,
+                        latest_v,
+                        count
+                    ));
                 }
                 if let Some(sev) = &severity {
-                    let gap_label = if count > 1 { format!("{gap} ×{count}") } else { gap.clone() };
+                    let gap_name = crate::export::gap_name(&gap);
+                    let gap_label = if count > 1 { format!("{gap_name} ×{count}") } else { gap_name };
                     findings.push(ModelFinding {
                         severity: sev.clone(),
                         title: format!("{} {} → {}", dep.name, dep.installed, latest_v),
-                        explanation: format!(
-                            "{} is {} behind the latest {} release ({}).",
-                            dep.name, gap_label, dep.ecosystem, latest_v
-                        ),
-                        recommendation: format!(
+                        explanation: if german() {
+                            format!(
+                                "{} liegt hinter der neusten {}-Version ({}) zurück. Rückstand: {}.",
+                                dep.name, dep.ecosystem, latest_v, gap_label
+                            )
+                        } else {
+                            format!(
+                                "{} is {} behind the latest {} release ({}).",
+                                dep.name, gap_label, dep.ecosystem, latest_v
+                            )
+                        },
+                        recommendation: trf!(
                             "Upgrade {} from {} to {} and run the test suite.",
-                            dep.name, dep.installed, latest_v
+                            "Aktualisiere {} von {} auf {} und lass die Tests laufen.",
+                            dep.name,
+                            dep.installed,
+                            latest_v
                         ),
                         file_refs: vec![],
                         finding_type: "outdated-dependency".into(),
@@ -311,7 +399,7 @@ pub async fn analyze_outdated(
     }
     let source = if reached_any { "registry" } else { "offline" };
     if !reached_any {
-        log("registries unreachable — treating as offline");
+        log(tr("registries unreachable — treating as offline", "Registrys nicht erreichbar — gilt als offline"));
         for c in &mut checks {
             c.source = "offline".into();
         }
@@ -339,15 +427,24 @@ pub async fn analyze_ui(
             dependency_checks: None,
         });
     };
-    log("assessing layout, spacing, contrast, modernity…");
+    log(tr(
+        "assessing layout, spacing, contrast, modernity…",
+        "Layout, Abstände, Kontrast und Aktualität werden beurteilt …",
+    ));
     // `attach_screenshot` only ever stores paths inside the results dir; this
     // re-checks the stored value rather than trusting the DB row, so a tampered
     // `image_ref` cannot turn the UI axis into an arbitrary file read.
-    let root = paths::canonical(ctx.results_dir)
-        .map_err(|e| format!("couldn't read that image: {e}"))?;
-    let file = paths::resolve_within(&root, Path::new(path))
-        .map_err(|_| "couldn't read that image — re-attach the screenshot".to_string())?;
-    let bytes = std::fs::read(&file).map_err(|e| format!("couldn't read that image: {e}"))?;
+    let unreadable =
+        |e: String| trf!("couldn't read that image: {e}", "Das Bild liess sich nicht lesen: {e}");
+    let root = paths::canonical(ctx.results_dir).map_err(|e| unreadable(e.to_string()))?;
+    let file = paths::resolve_within(&root, Path::new(path)).map_err(|_| {
+        tr(
+            "couldn't read that image — re-attach the screenshot",
+            "Das Bild liess sich nicht lesen — häng den Screenshot nochmals an",
+        )
+        .to_string()
+    })?;
+    let bytes = std::fs::read(&file).map_err(|e| unreadable(e.to_string()))?;
     let b64 = base64::engine::general_purpose::STANDARD.encode(&bytes);
     let schema = json!({
         "type": "object",
@@ -370,12 +467,14 @@ pub async fn analyze_ui(
         },
         "required": ["verdict", "summary", "aspects", "findings"]
     });
-    let prompt = "You are Codescry, a UI critic. This screenshot is from the user's own app. Critique its modernity, layout, spacing, contrast and typography. Return a verdict, a one-paragraph summary, per-aspect notes, and 1-4 findings for concrete problems (finding_type: short kebab-case slug starting with 'ui-'; primary_target: the aspect or element).";
-    let v = ctx
+    let prompt = "You are Codescry, a UI critic. This screenshot is from the user's own app. Critique its modernity, layout, spacing, contrast and typography. Return a verdict, a one-paragraph summary, per-aspect notes, and 1-4 findings for concrete problems (finding_type: short kebab-case slug starting with 'ui-'; primary_target: the aspect or element).".to_string()
+        + &i18n::prose_rule("summary, every note, title, explanation and recommendation");
+    let mut v = ctx
         .engine
-        .generate_structured(&ctx.model, prompt, &schema, &[b64], MODEL_TIMEOUT_SECS)
+        .generate_structured(&ctx.model, &prompt, &schema, &[b64], MODEL_TIMEOUT_SECS)
         .await?;
     let findings = parse_findings(&v).unwrap_or_default();
+    swiss_ui_prose(&mut v);
     Ok(AxisOutcome {
         findings,
         payload: Some(json!({
@@ -386,6 +485,23 @@ pub async fn analyze_ui(
         })),
         dependency_checks: None,
     })
+}
+
+/// The UI critique's own prose (the findings go through `parse_findings`).
+fn swiss_ui_prose(v: &mut Value) {
+    let swiss = |value: &mut Value| {
+        if let Value::String(text) = value {
+            *text = i18n::swiss(std::mem::take(text));
+        }
+    };
+    if let Some(summary) = v.get_mut("summary") {
+        swiss(summary);
+    }
+    if let Some(aspects) = v.get_mut("aspects").and_then(|a| a.as_array_mut()) {
+        for note in aspects.iter_mut().filter_map(|a| a.get_mut("note")) {
+            swiss(note);
+        }
+    }
 }
 
 // ---------- Axis 5: Bloat (measured sizes + model classification) ----------
@@ -476,9 +592,10 @@ pub async fn analyze_bloat(
     type_id: &str,
     log: LogFn<'_>,
 ) -> Result<AxisOutcome, String> {
-    log("measuring large files and directories");
+    log(tr("measuring large files and directories", "grosse Dateien und Ordner werden gemessen"));
     let mut candidates: Vec<(String, u64, &str)> = Vec::new(); // (path, bytes, kind)
-    let base = std::fs::canonicalize(dir).map_err(|e| format!("couldn't read that folder: {e}"))?;
+    let base = std::fs::canonicalize(dir)
+        .map_err(|e| trf!("couldn't read that folder: {e}", "Der Ordner liess sich nicht lesen: {e}"))?;
     if let Ok(rd) = std::fs::read_dir(&base) {
         for entry in rd.flatten() {
             let name = entry.file_name().to_string_lossy().to_string();
@@ -503,7 +620,10 @@ pub async fn analyze_bloat(
     // Unused declared dependencies (npm only — reliable import grep).
     let mut unused_deps: Vec<String> = Vec::new();
     if type_id == "node" {
-        log("cross-referencing declared dependencies against imports");
+        log(tr(
+            "cross-referencing declared dependencies against imports",
+            "deklarierte Abhängigkeiten werden mit den Imports abgeglichen",
+        ));
         if let Ok(text) = std::fs::read_to_string(dir.join("package.json")) {
             if let Ok(v) = serde_json::from_str::<Value>(&text) {
                 if let Some(deps) = v.get("dependencies").and_then(|d| d.as_object()) {
@@ -524,9 +644,21 @@ pub async fn analyze_bloat(
         }
         findings.push(ModelFinding {
             severity: "optional".into(),
-            title: format!("Large {}: /{}", if *kind == "large-directory" { "directory" } else { "file" }, name),
-            explanation: format!("/{name} weighs {}. Verify it is still needed.", human_size(*size)),
-            recommendation: format!("If unused, delete /{name} to reclaim {}.", human_size(*size)),
+            title: if *kind == "large-directory" {
+                trf!("Large directory: /{}", "Grosser Ordner: /{}", name)
+            } else {
+                trf!("Large file: /{}", "Grosse Datei: /{}", name)
+            },
+            explanation: trf!(
+                "/{name} weighs {}. Verify it is still needed.",
+                "/{name} ist {} gross. Prüf, ob du das noch brauchst.",
+                human_size(*size)
+            ),
+            recommendation: trf!(
+                "If unused, delete /{name} to reclaim {}.",
+                "Wenn du es nicht brauchst, lösche /{name} und gewinne {} zurück.",
+                human_size(*size)
+            ),
             file_refs: vec![name.clone()],
             finding_type: "bloat-large-artifact".into(),
             primary_target: name.clone(),
@@ -535,24 +667,33 @@ pub async fn analyze_bloat(
     if !unused_deps.is_empty() {
         findings.push(ModelFinding {
             severity: "optional".into(),
-            title: format!("{} unused dependencies", unused_deps.len()),
-            explanation: format!(
+            title: if german() && unused_deps.len() == 1 {
+                "1 ungenutzte Abhängigkeit".to_string()
+            } else {
+                trf!("{} unused dependencies", "{} ungenutzte Abhängigkeiten", unused_deps.len())
+            },
+            explanation: trf!(
                 "{} — declared in package.json but imported nowhere in source.",
+                "{} — steht in package.json, wird aber nirgends im Code importiert.",
                 unused_deps.join(", ")
             ),
-            recommendation: "Remove them from package.json and reinstall.".into(),
+            recommendation: tr(
+                "Remove them from package.json and reinstall.",
+                "Entferne das aus package.json und installiere neu.",
+            )
+            .into(),
             file_refs: vec!["package.json".into()],
             finding_type: "bloat-unused-deps".into(),
             primary_target: "unused-dependencies".into(),
         });
     }
     // Model pass: dead features / removable cruft the heuristics can't see.
-    log("model classifying removable features");
+    log(tr("model classifying removable features", "das Modell sucht, was weg kann"));
     let (context, mut read_files) = project_context(ctx.code, dir, type_id, retrieve::BLOAT_QUERY, log);
     let prompt = format!(
         "You are Codescry, auditing for BLOAT. From this context, identify up to 3 removable things (dead code paths, generated artifacts committed to the repo, duplicated assets, legacy configs). Do NOT invent sizes — omit size claims entirely. Severity is 'optional' unless it actively causes harm. finding_type: short kebab-case slug starting with 'bloat-'. primary_target: the file/folder/feature name.\n\n{}",
         context
-    );
+    ) + &i18n::prose_rule("title, explanation and recommendation");
     let reply = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &findings_schema(), &[], MODEL_TIMEOUT_SECS)

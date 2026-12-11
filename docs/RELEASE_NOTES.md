@@ -4,7 +4,13 @@ What changed in each version of Codescry, newest first. The app shows the new en
 after an update ("What's new"), and each download on the public download page carries its
 entry.
 
-## 1.7.1 (2026-12-07)
+## 1.8.0 (2026-12-11)
+
+### New
+
+- Codescry speaks German: the app, its findings, run log, exports and ideas, and codescry.app with the user guide and system requirements. It follows your system's language; change it in Settings → Appearance, or with the switch at the bottom of any page on the website. Results from earlier scans keep the language they were scanned in. Legal texts and this changelog stay in English.
+
+## 1.7.1 (2026-12-10)
 
 ### Changed
 

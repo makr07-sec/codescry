@@ -12,6 +12,8 @@ import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "./landing.css";
 import { wireMenu, wireNav } from "./chrome";
+import { localizePage } from "./i18n";
 
+localizePage();
 wireNav();
 wireMenu();

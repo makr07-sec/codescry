@@ -4,7 +4,7 @@
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { bytes } from "../lib/format";
 import { ipc } from "../lib/ipc";
 import type { UpdateResume } from "../lib/types";
@@ -12,7 +12,7 @@ import { useApp } from "../state/AppContext";
 import type { UpdateInstall } from "../state/useUpdateFlow";
 import { Modal } from "./ui";
 
-const t = en.updates;
+const t = strings.updates;
 // Stable, so the locked dialog does not re-register its key handler on every progress event.
 const noop = () => {};
 
@@ -119,7 +119,7 @@ export function UpdateInstaller() {
       onClose={closeUpdate}
       onRetry={installUpdate}
       onManual={() => {
-        ipc.openReleasePage(en.updates.downloadPage).catch((e) => toast({ kind: "err", text: String(e) }));
+        ipc.openReleasePage(strings.updates.downloadPage).catch((e) => toast({ kind: "err", text: String(e) }));
       }}
     />
   );

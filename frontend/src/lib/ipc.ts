@@ -3,11 +3,12 @@
 // In the plain web preview (npm run dev / e2e) there is no Rust shell — calls
 // reject with IpcUnavailable and screens fall back to their empty states.
 
+import { strings } from "../i18n";
 import type * as T from "./types";
 
 export class IpcUnavailable extends Error {
   constructor() {
-    super("Codescry's engine runs in the desktop shell — start it with `npm run tauri:dev`.");
+    super(strings.common.noShell);
     this.name = "IpcUnavailable";
   }
 }
@@ -48,6 +49,9 @@ export async function assetUrl(path: string): Promise<string> {
 }
 
 export const ipc = {
+  // the language the Rust side writes findings, logs, exports and errors in
+  setLanguage: (lang: string) => call<void>("set_language", { lang }),
+
   // bootstrap & settings
   getBootstrap: () => call<T.Bootstrap>("get_bootstrap"),
   getSettings: () => call<T.AppSettings>("get_settings"),

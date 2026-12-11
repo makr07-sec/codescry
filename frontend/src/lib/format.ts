@@ -1,13 +1,24 @@
+import { strings } from "../i18n";
+import { INTL_LOCALE, currentLang } from "../i18n/lang";
 import type { RunStatus } from "./types";
 
+/** A release date ("2026-12-07") in the language on screen: 7 December 2026 / 7. Dezember 2026. */
+export function formatDay(iso: string): string {
+  const day = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!day) return iso;
+  // Built from parts: "2026-12-07" alone would be UTC midnight, the day before west of UTC.
+  const date = new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3]));
+  return date.toLocaleDateString(INTL_LOCALE[currentLang()], { day: "numeric", month: "long", year: "numeric" });
+}
+
 export function relativeTime(epoch: number | null | undefined): string {
-  if (!epoch) return "never";
+  if (!epoch) return strings.time.never;
   const secs = Math.floor(Date.now() / 1000) - epoch;
-  if (secs < 60) return "just now";
-  if (secs < 3600) return `${Math.floor(secs / 60)}m ago`;
-  if (secs < 86400) return `${Math.floor(secs / 3600)}h ago`;
-  if (secs < 7 * 86400) return `${Math.floor(secs / 86400)}d ago`;
-  return `${Math.floor(secs / (7 * 86400))}w ago`;
+  if (secs < 60) return strings.time.justNow;
+  if (secs < 3600) return strings.time.minutes(Math.floor(secs / 60));
+  if (secs < 86400) return strings.time.hours(Math.floor(secs / 3600));
+  if (secs < 7 * 86400) return strings.time.days(Math.floor(secs / 86400));
+  return strings.time.weeks(Math.floor(secs / (7 * 86400)));
 }
 
 export function bytes(n: number | null | undefined): string {
@@ -52,7 +63,8 @@ export function healthBand(score: number | null): "at-risk" | "fair" | "healthy"
 
 export function bandLabel(score: number | null): string {
   const band = healthBand(score);
-  return band === "at-risk" ? "At risk" : band === "fair" ? "Fair" : band === "healthy" ? "Healthy" : "Not analyzed";
+  const b = strings.bands;
+  return band === "at-risk" ? b.atRisk : band === "fair" ? b.fair : band === "healthy" ? b.healthy : b.none;
 }
 
 export function healthColor(score: number | null): string {

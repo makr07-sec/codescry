@@ -5,17 +5,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EmptyState, Modal, Shimmer } from "../components/ui";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { bandLabel, elapsed, healthColor, runSeconds, typeIcon } from "../lib/format";
 import { ipc } from "../lib/ipc";
-import { AXES, type Axis, AXIS_LABELS } from "../lib/types";
+import { AXES } from "../lib/types";
 import { useApp } from "../state/AppContext";
 
-const t = en.run;
-
-const AXIS_SHORT: Record<Axis, string> = {
-  missing: "missing", feature: "feature", outdated: "tech", ui: "ui", bloat: "bloat",
-};
+const t = strings.run;
 
 export function Run() {
   const { run, refreshRun, openPicker, toast } = useApp();
@@ -61,7 +57,7 @@ export function Run() {
           icon="▶"
           title={t.idleTitle}
           note={t.idleNote}
-          action={<button className="btn pri" onClick={() => openPicker()}>▶ {en.nav.run}</button>}
+          action={<button className="btn pri" onClick={() => openPicker()}>▶ {strings.nav.run}</button>}
         />
       </div>
     );
@@ -130,7 +126,7 @@ export function Run() {
     <div>
       <div className="screen-h">
         <div>
-          <h1>{active ? "Scanning portfolio…" : t.complete(run.done_projects, run.failed_projects)}</h1>
+          <h1>{active ? t.scanningTitle : t.complete(run.done_projects, run.failed_projects)}</h1>
           <div className="sub">{run.run_label}</div>
         </div>
         {active ? (
@@ -158,7 +154,7 @@ export function Run() {
             {run.paused && <span className="chip" style={{ marginLeft: 8, color: "var(--sugg-text)" }}>{t.paused}</span>}
           </span>
           <span className="mono" style={{ color: "var(--tx3)" }}>
-            elapsed {elapsed(run)}{active && !run.paused && etaMins != null ? ` · ${t.eta(etaMins)}` : ""}
+            {t.elapsed(elapsed(run))}{active && !run.paused && etaMins != null ? ` · ${t.eta(etaMins)}` : ""}
           </span>
         </div>
         <div
@@ -194,8 +190,8 @@ export function Run() {
                 {skipping
                   ? (skipping.kind === "axes" ? t.skippingAxesNote : t.skippingProjectNote)
                   : run.paused
-                    ? t.pausedNote(run.current_axis ? AXIS_LABELS[run.current_axis] : "the analysis")
-                    : run.current_axis ? `${AXIS_LABELS[run.current_axis]}…` : "starting…"}
+                    ? t.pausedNote(run.current_axis ? strings.axes[run.current_axis] : t.theAnalysis)
+                    : run.current_axis ? `${strings.axes[run.current_axis]} …` : t.starting}
                 {stalled && !run.paused && !skipping && <span style={{ color: "var(--sugg-text)" }}> · {t.stillWorking}</span>}
               </div>
             </div>
@@ -206,7 +202,7 @@ export function Run() {
               const inFlight = run.current_axis === a;
               return (
                 <span key={a} className={`axseg ${done ? "done" : inFlight ? "run" : ""}`}>
-                  {AXIS_SHORT[a]} {done ? "✓" : inFlight ? "⟳" : ""}
+                  {strings.axesShort[a]} {done ? "✓" : inFlight ? "⟳" : ""}
                 </span>
               );
             })}
@@ -255,7 +251,7 @@ export function Run() {
                 {q.health_delta != null && q.health_delta !== 0 && (
                   <span className="mono" style={{ fontSize: 11, color: q.health_delta > 0 ? "var(--good)" : "var(--crit)" }}>
                     {q.health_delta > 0 ? `+${q.health_delta}` : q.health_delta}
-                    <span className="sr-only"> since last scan</span>
+                    <span className="sr-only"> {t.sinceLast}</span>
                   </span>
                 )}
               </>
@@ -265,7 +261,7 @@ export function Run() {
                 className="bar"
                 style={{ width: 80 }}
                 role="progressbar"
-                aria-label={`${q.name} axes complete`}
+                aria-label={t.axesComplete(q.name)}
                 aria-valuenow={q.axes_done.length}
                 aria-valuemin={0}
                 aria-valuemax={Math.max(1, run.axes.length)}
@@ -290,7 +286,7 @@ export function Run() {
           onClose={() => setConfirmCancel(false)}
           footer={
             <>
-              <button className="btn ghost" onClick={() => setConfirmCancel(false)}>Keep scanning</button>
+              <button className="btn ghost" onClick={() => setConfirmCancel(false)}>{t.keepScanning}</button>
               <button className="btn sec" onClick={() => cancel("soft")}>{t.cancelSoft}</button>
               <button className="btn danger" onClick={() => cancel("hard")}>{t.cancelHard}</button>
             </>

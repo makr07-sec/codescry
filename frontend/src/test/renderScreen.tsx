@@ -6,6 +6,7 @@
 import { render, type RenderResult } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { Shell } from "../components/Shell";
+import { I18nProvider } from "../i18n";
 import { AboutMe } from "../screens/AboutMe";
 import { Dashboard } from "../screens/Dashboard";
 import { History } from "../screens/History";
@@ -21,6 +22,7 @@ import { AppProvider } from "../state/AppContext";
 
 export function renderScreen(route: string): RenderResult {
   return render(
+    <I18nProvider>
     <AppProvider>
       <MemoryRouter initialEntries={[route]}>
         <Routes>
@@ -38,7 +40,8 @@ export function renderScreen(route: string): RenderResult {
           </Route>
         </Routes>
       </MemoryRouter>
-    </AppProvider>,
+    </AppProvider>
+    </I18nProvider>,
   );
 }
 
@@ -46,12 +49,14 @@ export function renderScreen(route: string): RenderResult {
  *  so it gets its own mount rather than an Outlet. */
 export function renderOnboarding(): RenderResult {
   return render(
+    <I18nProvider>
     <AppProvider>
       <MemoryRouter initialEntries={["/welcome"]}>
         <Routes>
           <Route path="/welcome" element={<Onboarding />} />
         </Routes>
       </MemoryRouter>
-    </AppProvider>,
+    </AppProvider>
+    </I18nProvider>,
   );
 }

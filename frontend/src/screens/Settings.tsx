@@ -3,21 +3,23 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { LanguageSetting } from "../components/LanguageSetting";
 import { Modal, SegRadio, Toggle } from "../components/ui";
-import { en } from "../i18n/en";
+import { strings, useI18n } from "../i18n";
 import { bytes } from "../lib/format";
 import { appVersion, ipc, isTauri, listen } from "../lib/ipc";
-import { AXES, AXIS_LABELS, type FeatureFlags, type ModelInfo, type PullProgress, type UpdateCheck } from "../lib/types";
+import { AXES, type FeatureFlags, type ModelInfo, type PullProgress, type UpdateCheck } from "../lib/types";
 import { useApp } from "../state/AppContext";
 
-const t = en.settings;
-const a = en.about;
-const u = en.updates;
+const t = strings.settings;
+const a = strings.about;
+const u = strings.updates;
 
 export function Settings() {
   const { settings, flags, setSettings, refreshSettings, model, refreshModel, toast, bumpData, updateInstall, installUpdate } =
     useApp();
   const navigate = useNavigate();
+  const { lang, setPreference } = useI18n();
   const [group, setGroup] = useState(0);
   const [models, setModels] = useState<ModelInfo[]>([]);
   const [pull, setPull] = useState<PullProgress | null>(null);
@@ -38,11 +40,14 @@ export function Settings() {
 
   const loadModels = () => ipc.listModels().then(setModels).catch(() => {});
   useEffect(() => {
-    loadModels();
     ipc.getDataDir().then(setDataDir).catch(() => {});
     ipc.getLogsDir().then(setLogsDir).catch(() => {});
     appVersion().then(setVersion).catch(() => setVersion(null));
   }, []);
+
+  useEffect(() => {
+    loadModels();
+  }, [lang]); // the model descriptions come in the app's language
 
   useEffect(() => {
     let un: (() => void) | undefined;
@@ -66,12 +71,12 @@ export function Settings() {
       if (p.error || !p.verified) {
         setPullOk(null);
         setPullFail({ model: name, message: p.error ?? t.modelPullUnverified, digest: p.digest });
-        toast({ kind: "err", text: en.toasts.modelPullFailed });
+        toast({ kind: "err", text: strings.toasts.modelPullFailed });
         return;
       }
       setPullFail(null);
       setPullOk({ model: name, digest: p.digest });
-      toast({ kind: "good", text: en.toasts.modelReady });
+      toast({ kind: "good", text: strings.toasts.modelReady });
       refreshModel();
       loadModels();
     }).then((u) => (un = u));
@@ -114,7 +119,7 @@ export function Settings() {
       if (!path) return;
       await ipc.setRoot(path, settings.scan_depth);
       bumpData();
-      toast({ kind: "good", text: `Folder set to ${path}` });
+      toast({ kind: "good", text: t.folderSet(path) });
     } catch (e) {
       toast({ kind: "err", text: String(e) });
     }
@@ -155,7 +160,7 @@ export function Settings() {
       pullTargetRef.current = null;
       setPullTarget(null);
       setPullFail({ model: name, message: String(e), digest: null });
-      toast({ kind: "err", text: en.toasts.modelPullFailed });
+      toast({ kind: "err", text: strings.toasts.modelPullFailed });
     }
   };
 
@@ -197,7 +202,7 @@ export function Settings() {
     try {
       await ipc.clearResults();
       bumpData();
-      toast({ kind: "good", text: "Results cleared" });
+      toast({ kind: "good", text: t.resultsCleared });
     } catch (e) {
       toast({ kind: "err", text: String(e) });
     }
@@ -208,10 +213,12 @@ export function Settings() {
     setConfirmReset(false);
     try {
       await ipc.resetAllData();
+      // The language choice is the one thing kept outside the database.
+      setPreference("system");
       // Pick up the reseeded defaults — onboarded: false sends the app to /welcome.
       await refreshSettings();
       bumpData();
-      toast({ kind: "good", text: en.toasts.resetDone });
+      toast({ kind: "good", text: strings.toasts.resetDone });
       navigate("/welcome");
     } catch (e) {
       toast({ kind: "err", text: String(e) });
@@ -231,7 +238,7 @@ export function Settings() {
   const exportAll = async () => {
     try {
       const path = await ipc.exportAllData();
-      if (path) toast({ kind: "good", text: en.toasts.exported(path) });
+      if (path) toast({ kind: "good", text: strings.toasts.exported(path) });
     } catch (e) {
       toast({ kind: "err", text: String(e) });
     }
@@ -262,7 +269,7 @@ export function Settings() {
         </div>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "190px 1fr", gap: 24, alignItems: "start" }}>
-        <nav style={{ display: "grid", gap: 3, position: "sticky", top: 0 }} aria-label="Settings groups">
+        <nav style={{ display: "grid", gap: 3, position: "sticky", top: 0 }} aria-label={t.groupsLabel}>
           {t.groups.map((g, i) => (
             <button
               key={g}
@@ -294,8 +301,8 @@ export function Settings() {
                   value={String(settings.scan_depth)}
                   onChange={(v) => setDepth(Number(v))}
                   options={[
-                    { value: "1", label: "Top-level" },
-                    { value: "2", label: "2 levels" },
+                    { value: "1", label: t.depthTop },
+                    { value: "2", label: t.depthTwo },
                   ]}
                 />
               </div>
@@ -319,7 +326,7 @@ export function Settings() {
                     navigate("/welcome");
                   }}
                 >
-                  ▸ Start
+                  ▸ {t.start}
                 </button>
               </div>
             </div>
@@ -332,14 +339,14 @@ export function Settings() {
               {AXES.map((a) => (
                 <div className="setrow" key={a}>
                   <div>
-                    <div style={{ fontWeight: 500 }}>{AXIS_LABELS[a]}</div>
+                    <div style={{ fontWeight: 500 }}>{strings.axes[a]}</div>
                     {a === "outdated" && (
                       <div style={{ fontSize: 11.5, color: "var(--sugg-text)" }}>{t.outdatedNetWarn}</div>
                     )}
                   </div>
                   <Toggle
                     on={settings.axes_enabled.includes(a)}
-                    label={AXIS_LABELS[a]}
+                    label={strings.axes[a]}
                     onChange={(v) =>
                       setSettings({
                         ...settings,
@@ -356,7 +363,7 @@ export function Settings() {
             <div className="card" style={{ padding: 20 }}>
               <div className="lab">{t.groups[2]}</div>
               {model?.state === "engine_missing" && (
-                <div className="banner warn" style={{ marginTop: 12, fontSize: 12.5 }}>{en.onboarding.engineMissing}</div>
+                <div className="banner warn" style={{ marginTop: 12, fontSize: 12.5 }}>{strings.onboarding.engineMissing}</div>
               )}
               <div style={{ display: "grid", gap: 10, marginTop: 12 }}>
                 {models.map((m) => {
@@ -369,13 +376,13 @@ export function Settings() {
                       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
                         <div>
                           <div style={{ fontWeight: 600 }}>
-                            {m.name} {isActive && <span className="chip" style={{ color: "var(--accent)" }}>active</span>}
-                            {m.vision && <span className="chip" title="Can critique screenshots">vision</span>}
+                            {m.name} {isActive && <span className="chip" style={{ color: "var(--accent)" }}>{t.active}</span>}
+                            {m.vision && <span className="chip" title={t.visionTitle}>{t.vision}</span>}
                           </div>
                           <div className="mono" style={{ fontSize: 11, color: "var(--tx3)", marginTop: 3 }}>
-                            {bytes(m.size_bytes)} · needs {m.ram_gb} GB RAM ·{" "}
+                            {bytes(m.size_bytes)} · {t.needsRam(m.ram_gb)} ·{" "}
                             <span style={{ color: m.installed ? "var(--good)" : "var(--tx3)" }}>
-                              {m.installed ? "installed" : "not installed"}
+                              {m.installed ? t.installed : t.notInstalled}
                             </span>
                           </div>
                           <div style={{ fontSize: 12, color: "var(--tx2)", marginTop: 4 }}>{m.description}</div>
@@ -400,7 +407,7 @@ export function Settings() {
                           )}
                           {(!m.installed || failed) && (
                             <button className="btn sec" disabled={pullTarget != null || model?.state === "engine_missing"} onClick={() => pullModel(m.name)}>
-                              ⤓ {failed ? t.retryDownload : "Download"}
+                              ⤓ {failed ? t.retryDownload : t.download}
                             </button>
                           )}
                           {m.installed && (
@@ -472,6 +479,10 @@ export function Settings() {
                   options={(["compact", "comfortable"] as const).map((d, i) => ({ value: d, label: t.densities[i] }))}
                 />
               </div>
+              <div className="setrow">
+                <div style={{ fontWeight: 500 }}>{t.language}</div>
+                <LanguageSetting />
+              </div>
             </div>
           )}
 
@@ -537,7 +548,7 @@ export function Settings() {
                 <dd className="mono" style={{ margin: 0, color: "var(--tx)" }}>
                   {settings.model || a.noModel}
                   {model && (
-                    <span style={{ color: model.state === "ready" ? "var(--good)" : "var(--tx3)" }}> · {model.state === "ready" ? "ready" : model.state === "engine_missing" ? "engine off" : "not installed"}</span>
+                    <span style={{ color: model.state === "ready" ? "var(--good)" : "var(--tx3)" }}> · {model.state === "ready" ? t.ready : model.state === "engine_missing" ? t.engineOff : t.notInstalled}</span>
                   )}
                 </dd>
 
@@ -597,7 +608,7 @@ export function Settings() {
           onClose={() => setConfirmClear(false)}
           footer={
             <>
-              <button className="btn ghost" onClick={() => setConfirmClear(false)}>Cancel</button>
+              <button className="btn ghost" onClick={() => setConfirmClear(false)}>{strings.common.cancel}</button>
               <button className="btn danger" onClick={clearResults}>{t.clearResults}</button>
             </>
           }
@@ -612,7 +623,7 @@ export function Settings() {
           onClose={() => setConfirmReset(false)}
           footer={
             <>
-              <button className="btn ghost" onClick={() => setConfirmReset(false)}>Cancel</button>
+              <button className="btn ghost" onClick={() => setConfirmReset(false)}>{strings.common.cancel}</button>
               <button className="btn danger" onClick={resetAll}>{t.resetConfirmCta}</button>
             </>
           }
@@ -637,7 +648,7 @@ function shortDigest(digest: string) {
 function RootPath() {
   const [path, setPath] = useState<string>("—");
   useEffect(() => {
-    ipc.getBootstrap().then((b) => setPath(b.root?.abs_path ?? "no folder configured")).catch(() => {});
+    ipc.getBootstrap().then((b) => setPath(b.root?.abs_path ?? t.noFolderConfigured)).catch(() => {});
   }, []);
   return <>{path}</>;
 }

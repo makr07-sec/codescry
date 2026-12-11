@@ -6,26 +6,41 @@
 // Email-only by decision (TODO §4, 2026-09-19): the repository is private, so
 // there is no public issue tracker to route anything to.
 
+import { tr } from "./i18n";
+
 const EMAIL = "support@codescry.app";
 
 type Topic = "bug" | "idea" | "question" | "security";
 
+// The label is the subject tag the maintainer sorts by: English in both languages.
 const ROUTES: Record<Topic, { label: string; note: string }> = {
   bug: {
     label: "Bug report",
-    note: "Goes to support@codescry.app, tagged as a bug report.",
+    note: tr(
+      "Goes to support@codescry.app, tagged as a bug report.",
+      "Geht an support@codescry.app, als Fehler gekennzeichnet.",
+    ),
   },
   idea: {
     label: "Feature idea",
-    note: "Goes to support@codescry.app, tagged as a feature idea.",
+    note: tr(
+      "Goes to support@codescry.app, tagged as a feature idea.",
+      "Geht an support@codescry.app, als Idee gekennzeichnet.",
+    ),
   },
   question: {
     label: "Question",
-    note: "Goes to support@codescry.app — ask anything about using Codescry.",
+    note: tr(
+      "Goes to support@codescry.app — ask anything about using Codescry.",
+      "Geht an support@codescry.app — frag alles rund um Codescry.",
+    ),
   },
   security: {
     label: "Security issue",
-    note: "Goes to support@codescry.app tagged [SECURITY]. Please report vulnerabilities privately.",
+    note: tr(
+      "Goes to support@codescry.app tagged [SECURITY]. Please report vulnerabilities privately.",
+      "Geht an support@codescry.app mit dem Vermerk [SECURITY]. Bitte melde Schwachstellen vertraulich.",
+    ),
   },
 };
 
@@ -69,7 +84,10 @@ export function wireContactForm(): void {
     const message = messageEl.value.trim();
     if (!subject || !message) {
       if (errEl) {
-        errEl.textContent = "Add a subject and a message first — both end up in the draft.";
+        errEl.textContent = tr(
+          "Add a subject and a message first — both end up in the draft.",
+          "Fülle zuerst Betreff und Nachricht aus — beides landet im Entwurf.",
+        );
         errEl.hidden = false;
       }
       (subject ? messageEl : subjectEl).focus();

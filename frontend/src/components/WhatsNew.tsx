@@ -3,13 +3,14 @@
 // the version last shown is remembered in AppSettings.last_seen_version.
 
 import { useEffect, useRef, useState } from "react";
-import { en } from "../i18n/en";
+import { currentLang, strings } from "../i18n";
+import { formatDay } from "../lib/format";
 import { appVersion } from "../lib/ipc";
 import { inlineParts, isNewVersion, releasesSince, type ReleaseEntry } from "../lib/changelog";
 import { useApp } from "../state/AppContext";
 import { Modal } from "./ui";
 
-const t = en.whatsNew;
+const t = strings.whatsNew;
 
 const RELEASE_NOTES: ReleaseEntry[] =
   typeof __RELEASE_NOTES__ === "undefined" ? [] : __RELEASE_NOTES__;
@@ -99,10 +100,13 @@ export function WhatsNew() {
         <p style={{ margin: 0, fontSize: 13.5, color: "var(--tx2)" }}>{t.noNotes}</p>
       ) : (
         shown.releases.map((release) => (
-          <section key={release.version} style={{ marginBottom: 14 }}>
+          // The notes are written in English; the date follows the app.
+          <section key={release.version} lang="en" style={{ marginBottom: 14 }}>
             <h3 style={{ margin: "0 0 6px", fontSize: 13, display: "flex", gap: 8 }}>
               <span className="mono">v{release.version}</span>
-              {release.date && <span style={{ color: "var(--tx3)", fontWeight: 400 }}>{release.date}</span>}
+              {release.date && (
+                <span lang={currentLang()} style={{ color: "var(--tx3)", fontWeight: 400 }}>{formatDay(release.date)}</span>
+              )}
             </h3>
             {release.sections.map((section) => (
               <div key={section.title} style={{ marginBottom: 8 }}>

@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-127**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-133**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -55,6 +55,7 @@ on every OS you ship; the rest on at least one.
 | `frontend/*.html` site pages, `frontend/site-docs.build.ts`, `frontend/src/landing/`, `frontend/public/vercel.json` | TC-119 – TC-122, TC-124, TC-125 |
 | Privacy and network | TC-095 – TC-098 |
 | Accessibility and layout | TC-099 – TC-101, TC-104 |
+| German and English: `frontend/src/i18n/`, `src-tauri/src/i18n.rs`, `data-de` in the site pages, `frontend/src/landing/i18n.ts`, `docs/*.de.md` | TC-127 – TC-132 |
 
 ---
 
@@ -248,6 +249,19 @@ on every OS you ship; the rest on at least one.
 | TC-100 | Severity colours | Also carried by text or icon, not by colour alone |
 | TC-101 | Smallest window size | Nothing cut off; panels scroll |
 | TC-104 | One scrollbar: open Dashboard, Projects, Portfolio Report (with 10+ projects) and Live Scan at the default size and at the smallest window | Exactly one vertical scrollbar, inside the page area; scrolling to the end never reveals an empty dark area under the app |
+
+---
+
+## 14. German and English
+
+| ID | Case | Expected |
+| --- | --- | --- |
+| TC-127 | First start on a system set to German (reset all data, or a fresh install); then the same on a French or English system | German onboarding with a language choice; "Nichts wird hochgeladen" and the rest in German. French or English system: English |
+| TC-128 | Settings → Appearance → Language: Deutsch, English, Automatic; restart; then **Delete all local data & reset** | Applied at once without restart and kept after it; Automatic follows the system again; after the reset the choice is back to Automatic |
+| TC-129 | [REQUIRES: Ollama] In German, scan a project (all axes), generate ideas, export a report and the priority list, attach a non-image as screenshot | Findings, run log, run name, ideas, exported Markdown and the error message are German (ss, never ß); file names, package names and code stay as they are |
+| TC-130 | Switch to English after a German scan, resolve and snooze a few findings, switch back | Old results keep the language they were scanned in; resolved and snoozed states stay; a new scan writes in the new language and does not duplicate findings |
+| TC-131 | In German, every screen at the smallest window, dark and light | Nothing cut off, no sideways scrolling; buttons wrap |
+| TC-132 | codescry.app in a German browser at 320 px and 1280 px: every page and the 404; switch with the buttons at the bottom; open `/guide#offline-mode` | German on the same addresses and the choice survives reload and page changes; the guide jumps to "Offline-Modus"; privacy, terms, imprint and licence stay English under "Rechtstexte gibt es nur auf Englisch."; changelog entries English; nothing cut off |
 
 ---
 

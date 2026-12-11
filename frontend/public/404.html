@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
-    <title>Codescry · Page not found</title>
+    <title data-de='Codescry · Seite nicht gefunden'>Codescry · Page not found</title>
     <meta name="description" content="That page isn't on codescry.app. Head back to the landing page or grab the latest build." />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/appicon-192.png" />
@@ -89,30 +89,76 @@
       }
       .foot a { color: var(--tx3); text-decoration: none; border-bottom: 1px solid var(--line); }
       .foot a:hover { color: var(--tx2); }
+      .lang-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+      .lang-switch button {
+        min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px;
+        background: transparent; color: var(--tx2); font-family: var(--mono); font-size: 12px; cursor: pointer;
+      }
+      .lang-switch button[aria-pressed="true"] { color: var(--tx); border-color: var(--teal); cursor: default; }
     </style>
   </head>
   <body>
     <div class="grain" aria-hidden="true"></div>
     <main>
-      <a href="/" class="wm"><span class="mk" aria-hidden="true"></span>CODESCRY</a>
-      <span class="eyebrow">◦ Error 404 — page not found</span>
-      <h1>NOT<br /><span class="outl">HERE</span>.</h1>
-      <p class="lead">
+      <a href="/" class="wm" translate="no"><span class="mk" aria-hidden="true"></span>CODESCRY</a>
+      <span class="eyebrow" data-de='◦ Fehler 404 — Seite nicht gefunden'>◦ Error 404 — page not found</span>
+      <h1 data-de='NICHT<br /><span class="outl">HIER</span>.'>NOT<br /><span class="outl">HERE</span>.</h1>
+      <p class="lead" data-de='Diese Adresse gehört nicht zu codescry.app — ein alter Link, ein Tippfehler oder eine verschobene Seite. <strong>Die App ist davon nicht betroffen</strong>, und sie hat diese Website ohnehin nie gebraucht.'>
         This address isn't part of codescry.app — an old link, a typo, or a page that moved.
         <strong>The app itself is unaffected</strong>, and it never needed this site to run anyway.
       </p>
       <div class="cta">
-        <a class="main" href="/">← Back to the landing page</a>
-        <a href="/#get">↓ Download</a>
-        <a href="https://github.com/makr07-sec/codescry-downloads/issues">Report a broken link</a>
+        <a class="main" href="/" data-de='← Zurück zur Startseite'>← Back to the landing page</a>
+        <a href="/#get" translate="no">↓ Download</a>
+        <a href="https://github.com/makr07-sec/codescry-downloads/issues" data-de='Defekten Link melden'>Report a broken link</a>
       </div>
       <div class="foot">
-        <span><span class="dot" aria-hidden="true"></span>LOCAL · OFFLINE · ON-DEVICE</span>
-        <span>© 2026 · free for personal use</span>
-        <a href="https://github.com/makr07-sec/codescry">Source code</a>
-        <a href="/contact">Contact</a>
-        <a href="mailto:support@codescry.app">support@codescry.app</a>
+        <span data-de='<span class="dot" aria-hidden="true"></span>LOKAL · OFFLINE · AUF DEM GERÄT'><span class="dot" aria-hidden="true"></span>LOCAL · OFFLINE · ON-DEVICE</span>
+        <span data-de='© 2026 · gratis für private Nutzung'>© 2026 · free for personal use</span>
+        <a href="https://github.com/makr07-sec/codescry" data-de='Quellcode'>Source code</a>
+        <a href="/contact" data-de='Kontakt'>Contact</a>
+        <a href="mailto:support@codescry.app" translate="no">support@codescry.app</a>
+      </div>
+      <div class="lang-switch" role="group" aria-label="Language" data-de-aria-label='Sprache'>
+        <button type="button" lang="en">English</button>
+        <button type="button" lang="de">Deutsch</button>
       </div>
     </main>
+    <script>
+      // The same choice and the same rule as src/i18n/lang.ts; no bundle here.
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem("lang");
+        } catch (e) {}
+        var lang = stored === "de" || stored === "en" ? stored : "en";
+        if (lang !== stored) {
+          var list = navigator.languages || [navigator.language || "en"];
+          for (var i = 0; i < list.length; i++) {
+            var base = String(list[i]).toLowerCase().split(/[-_]/)[0];
+            if (base === "de" || base === "gsw") lang = "de";
+            if (base === "de" || base === "gsw" || base === "en") break;
+          }
+        }
+        if (lang === "de") {
+          document.documentElement.lang = "de";
+          document.querySelectorAll("[data-de]").forEach(function (node) {
+            node.innerHTML = node.getAttribute("data-de");
+          });
+          document.querySelectorAll("[data-de-aria-label]").forEach(function (node) {
+            node.setAttribute("aria-label", node.getAttribute("data-de-aria-label"));
+          });
+        }
+        document.querySelectorAll(".lang-switch button").forEach(function (button) {
+          button.setAttribute("aria-pressed", String(button.lang === lang));
+          button.addEventListener("click", function () {
+            try {
+              localStorage.setItem("lang", button.lang);
+            } catch (e) {}
+            location.reload();
+          });
+        });
+      })();
+    </script>
   </body>
 </html>

@@ -11,7 +11,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { ipc, isTauri, listen } from "../lib/ipc";
 import {
   DEFAULT_FLAGS,
@@ -201,8 +201,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         toast({
           kind: "info",
           sticky: true,
-          text: en.toasts.updateAvailable(u.latest_version),
-          actionLabel: en.updates.installCta,
+          text: strings.toasts.updateAvailable(u.latest_version),
+          actionLabel: strings.updates.installCta,
           onAction: () => installRef.current(),
         });
       })
@@ -264,6 +264,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
 export function useApp(): AppCtx {
   const ctx = useContext(Ctx);
-  if (!ctx) throw new Error("useApp outside AppProvider");
+  if (!ctx) throw new Error("useApp outside AppProvider"); // i18n-ignore
   return ctx;
 }

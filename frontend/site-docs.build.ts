@@ -27,9 +27,15 @@ export interface DocPage {
   route: string;
   /** Second half of the tab title, "Codescry · <name>". */
   name: string;
+  nameDe: string;
   eyebrow: string;
+  eyebrowDe: string;
   description: string;
   body: string;
+  /** The German document; "" where the page stays English. */
+  bodyDe: string;
+  /** A legal text: German readers get the note that it exists in English only. */
+  legal?: boolean;
 }
 
 const escapeHtml = (text: string) =>
@@ -65,7 +71,9 @@ export function siteHref(href: string, from: string): string {
   return `${REPO_URL}/blob/main/${path}${url.hash}`;
 }
 
-export function renderMarkdown(source: string, from: string): string {
+/** `anchors` gives the headings fixed ids, in order, instead of their own. */
+export function renderMarkdown(source: string, from: string, anchors?: readonly string[]): string {
+  let heading = 0;
   const seen = new Map<string, number>();
   const marked = new Marked({ gfm: true });
   marked.use({
@@ -75,7 +83,8 @@ export function renderMarkdown(source: string, from: string): string {
         const base = slug(plainText(inner));
         const n = seen.get(base) ?? 0;
         seen.set(base, n + 1);
-        return `<h${depth} id="${n ? `${base}-${n}` : base}">${inner}</h${depth}>\n`;
+        const id = anchors?.[heading++] ?? (n ? `${base}-${n}` : base);
+        return `<h${depth} id="${id}">${inner}</h${depth}>\n`;
       },
       link({ href, title, tokens }: Tokens.Link) {
         const tip = title ? ` title="${escapeHtml(title)}"` : "";
@@ -125,34 +134,62 @@ Every later version is under the PolyForm Noncommercial License.
 
 ${read(root, "LICENSE").replace(/^(#+)\s/gm, "##$1 ")}`;
 
+export const headingIds = (html: string) => [...html.matchAll(/<h[1-6] id="([^"]*)"/g)].map((m) => m[1]!);
+
 export function docPages(root: string): DocPage[] {
   const doc = (path: string) => renderMarkdown(withoutTitle(read(root, path)), path);
+  // The German file mirrors the English one heading by heading and takes its
+  // anchors, so a link to #offline-mode works in both languages.
+  const german = (path: string, english: string) => {
+    const source = withoutTitle(read(root, path.replace(/\.md$/, ".de.md")));
+    const anchors = headingIds(english);
+    const html = renderMarkdown(source, path, anchors);
+    if (headingIds(html).length !== anchors.length) {
+      throw new Error(`site docs: ${path} and its German file have different headings`);
+    }
+    return html;
+  };
+  const guide = doc("docs/USER_GUIDE.md");
+  const requirements = doc("docs/REQUIREMENTS.md");
   return [
     {
       route: "/guide",
       name: "User guide",
+      nameDe: "Anleitung",
       eyebrow: "Resources",
+      eyebrowDe: "Hilfe",
       description: "How to use Codescry: first run, scans, reports, the five axes, your data.",
-      body: doc("docs/USER_GUIDE.md"),
+      body: guide,
+      bodyDe: german("docs/USER_GUIDE.md", guide),
     },
     {
       route: "/requirements",
       name: "System requirements",
+      nameDe: "System­anforde­rungen",
       eyebrow: "Resources",
+      eyebrowDe: "Hilfe",
       description: "What Codescry needs: operating system, memory, disk, model engine and models.",
-      body: doc("docs/REQUIREMENTS.md"),
+      body: requirements,
+      bodyDe: german("docs/REQUIREMENTS.md", requirements),
     },
     {
       route: "/changelog",
       name: "Changelog",
+      nameDe: "Changelog",
       eyebrow: "Product",
+      eyebrowDe: "Produkt",
       description: "What changed in each version of Codescry.",
       body: doc("docs/RELEASE_NOTES.md"),
+      bodyDe: "",
     },
     {
       route: "/license",
       name: "License",
+      nameDe: "Lizenz",
       eyebrow: "Legal",
+      eyebrowDe: "Rechtliches",
+      bodyDe: "",
+      legal: true,
       description:
         "Codescry is source available under PolyForm Noncommercial 1.0.0, with a commercial licence for business use.",
       body: renderMarkdown(licensePage(root), "LICENSE"),
@@ -164,9 +201,13 @@ export function fillTemplate(template: string, page: DocPage): string {
   const values: Record<string, string> = {
     route: page.route,
     name: escapeHtml(page.name),
+    nameDe: escapeHtml(page.nameDe),
     eyebrow: escapeHtml(page.eyebrow),
+    eyebrowDe: escapeHtml(page.eyebrowDe),
     description: escapeHtml(page.description),
     body: page.body,
+    bodyDe: page.bodyDe,
+    legal: page.legal ? "data-legal" : "",
   };
   return template.replace(/\{\{(\w+)\}\}/g, (match, key: string) => values[key] ?? match);
 }

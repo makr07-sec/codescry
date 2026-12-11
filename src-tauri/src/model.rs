@@ -3,6 +3,7 @@
 //! with JSON-schema constrained decoding (spec Decision 1) plus one bounded
 //! validate-and-retry pass (spec §7 model-output contract).
 
+use crate::i18n::{self, tr, trf};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 
@@ -19,7 +20,11 @@ pub fn catalog() -> Vec<crate::types::ModelInfo> {
             size_bytes: Some(3_300_000_000),
             installed: false,
             vision: true,
-            description: "Default — balanced, understands screenshots (UI axis)".into(),
+            description: tr(
+                "Default — balanced, understands screenshots (UI axis)",
+                "Standard — ausgewogen, versteht Screenshots (UI-Beurteilung)",
+            )
+            .into(),
             ram_gb: 6,
         },
         crate::types::ModelInfo {
@@ -27,7 +32,11 @@ pub fn catalog() -> Vec<crate::types::ModelInfo> {
             size_bytes: Some(2_600_000_000),
             installed: false,
             vision: false,
-            description: "Strong code reasoning, no vision (UI axis unavailable)".into(),
+            description: tr(
+                "Strong code reasoning, no vision (UI axis unavailable)",
+                "Stark beim Code, sieht keine Bilder (keine UI-Beurteilung)",
+            )
+            .into(),
             ram_gb: 6,
         },
         crate::types::ModelInfo {
@@ -35,7 +44,11 @@ pub fn catalog() -> Vec<crate::types::ModelInfo> {
             size_bytes: Some(8_100_000_000),
             installed: false,
             vision: true,
-            description: "Slower, better — needs a beefier machine".into(),
+            description: tr(
+                "Slower, better — needs a beefier machine",
+                "Langsamer und besser — braucht einen stärkeren Rechner",
+            )
+            .into(),
             ram_gb: 12,
         },
         crate::types::ModelInfo {
@@ -43,7 +56,11 @@ pub fn catalog() -> Vec<crate::types::ModelInfo> {
             size_bytes: Some(2_000_000_000),
             installed: false,
             vision: false,
-            description: "Smallest/fastest — lighter findings, no vision".into(),
+            description: tr(
+                "Smallest/fastest — lighter findings, no vision",
+                "Am kleinsten und schnellsten — knappere Befunde, sieht keine Bilder",
+            )
+            .into(),
             ram_gb: 4,
         },
     ]
@@ -180,13 +197,13 @@ impl Engine {
         {
             Ok(r) => r,
             Err(e) => {
-                let msg = format!("engine unreachable: {e}");
+                let msg = trf!("engine unreachable: {e}", "Engine nicht erreichbar: {e}");
                 on_progress(PullProgress::failed(&msg, None));
                 return Err(msg);
             }
         };
         if !resp.status().is_success() {
-            let msg = format!("pull failed: HTTP {}", resp.status());
+            let msg = trf!("pull failed: HTTP {}", "Download fehlgeschlagen: HTTP {}", resp.status());
             on_progress(PullProgress::failed(&msg, None));
             return Err(msg);
         }
@@ -198,7 +215,7 @@ impl Engine {
             let chunk = match chunk {
                 Ok(c) => c,
                 Err(e) => {
-                    let msg = format!("download interrupted: {e}");
+                    let msg = trf!("download interrupted: {e}", "Download unterbrochen: {e}");
                     on_progress(PullProgress::failed(&msg, digest));
                     return Err(msg);
                 }
@@ -236,8 +253,11 @@ impl Engine {
             }
         }
         if !reported_success {
-            let msg = "download ended before the engine reported success — the model is incomplete"
-                .to_string();
+            let msg = tr(
+                "download ended before the engine reported success — the model is incomplete",
+                "Der Download endete, bevor die Engine den Erfolg gemeldet hat — das Modell ist unvollständig",
+            )
+            .to_string();
             on_progress(PullProgress::failed(&msg, digest));
             return Err(msg);
         }
@@ -251,8 +271,9 @@ impl Engine {
             .into_iter()
             .any(|(name, _)| name == model || name == format!("{model}:latest"));
         if !landed {
-            let msg = format!(
-                "{model} finished downloading but the engine does not list it — treating the pull as incomplete"
+            let msg = trf!(
+                "{model} finished downloading but the engine does not list it — treating the pull as incomplete",
+                "{model} wurde heruntergeladen, aber die Engine führt es nicht auf — der Download gilt als unvollständig"
             );
             on_progress(PullProgress::failed(&msg, digest));
             return Err(msg);
@@ -280,7 +301,7 @@ impl Engine {
         if resp.status().is_success() {
             Ok(())
         } else {
-            Err(format!("delete failed: HTTP {}", resp.status()))
+            Err(trf!("delete failed: HTTP {}", "Löschen fehlgeschlagen: HTTP {}", resp.status()))
         }
     }
 
@@ -297,7 +318,11 @@ impl Engine {
         if v.get("ok").and_then(|b| b.as_bool()) == Some(true) {
             Ok("pass".into())
         } else {
-            Err("model responded but failed the schema test".into())
+            Err(tr(
+                "model responded but failed the schema test",
+                "Das Modell hat geantwortet, aber den Formattest nicht bestanden",
+            )
+            .into())
         }
     }
 
@@ -337,11 +362,11 @@ impl Engine {
                 .json(&body)
                 .send()
                 .await
-                .map_err(|e| format!("model call failed: {e}"))?;
+                .map_err(|e| trf!("model call failed: {e}", "Modellaufruf fehlgeschlagen: {e}"))?;
             if !resp.status().is_success() {
                 let code = resp.status();
                 let text = resp.text().await.unwrap_or_default();
-                last_err = format!("model error HTTP {code}: {text}");
+                last_err = trf!("model error HTTP {code}: {text}", "Modellfehler HTTP {code}: {text}");
                 continue;
             }
             let v: Value = resp.json().await.map_err(|e| e.to_string())?;
@@ -359,7 +384,7 @@ impl Engine {
             match serde_json::from_str::<Value>(cleaned) {
                 Ok(parsed) => return Ok(parsed),
                 Err(e) => {
-                    last_err = format!("analysis output invalid ({e})");
+                    last_err = trf!("analysis output invalid ({e})", "Ungültige Antwort des Modells ({e})");
                 }
             }
         }
@@ -409,10 +434,13 @@ pub fn parse_findings(v: &Value) -> Result<Vec<ModelFinding>, String> {
     let arr = v
         .get("findings")
         .cloned()
-        .ok_or_else(|| "missing findings array".to_string())?;
-    let mut parsed: Vec<ModelFinding> =
-        serde_json::from_value(arr).map_err(|e| format!("bad findings: {e}"))?;
+        .ok_or_else(|| tr("missing findings array", "Die Antwort enthält keine Befunde").to_string())?;
+    let mut parsed: Vec<ModelFinding> = serde_json::from_value(arr)
+        .map_err(|e| trf!("bad findings: {e}", "Unbrauchbare Befunde: {e}"))?;
     for f in &mut parsed {
+        f.title = i18n::swiss(std::mem::take(&mut f.title));
+        f.explanation = i18n::swiss(std::mem::take(&mut f.explanation));
+        f.recommendation = i18n::swiss(std::mem::take(&mut f.recommendation));
         if !["critical", "suggested", "optional"].contains(&f.severity.as_str()) {
             f.severity = "optional".into();
         }

@@ -3,7 +3,7 @@
 // decisions can be tested without the desktop shell.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { ipc, isTauri, listen } from "../lib/ipc";
 import type { UpdateProgress, UpdateResume } from "../lib/types";
 
@@ -61,7 +61,7 @@ export function useUpdateFlow(ready: boolean, runActive: boolean, toast: Notify)
       setResume(null);
       if (next === "nothing") return;
       if (next === "installed" && note) {
-        toast({ kind: "good", sticky: true, text: en.updates.installed(note.current_version) });
+        toast({ kind: "good", sticky: true, text: strings.updates.installed(note.current_version) });
       }
       await ipc.discardPendingRun();
     } catch {
