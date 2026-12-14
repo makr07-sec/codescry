@@ -1,3 +1,10 @@
+# [1.8.0](https://github.com/makr07-sec/codescry/compare/v1.7.1...v1.8.0) (2026-12-14)
+
+
+### Features
+
+* add German to the desktop app and codescry.app ([#80](https://github.com/makr07-sec/codescry/issues/80)) ([1848e5a](https://github.com/makr07-sec/codescry/commit/1848e5a10f684d234117fe0e0b9fedaf21838630))
+
 ## [1.7.1](https://github.com/makr07-sec/codescry/compare/v1.7.0...v1.7.1) (2026-12-10)
 
 
