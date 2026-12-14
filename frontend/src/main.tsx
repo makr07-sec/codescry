@@ -17,7 +17,7 @@ import "./index.css";
 installGlobalErrorLogging();
 
 const root = document.getElementById("root");
-if (!root) throw new Error("Root element #root not found");
+if (!root) throw new Error("Root element #root not found"); // i18n-ignore
 
 createRoot(root).render(
   <StrictMode>

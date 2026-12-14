@@ -5,12 +5,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EmptyState, Modal, SeverityBadge, Shimmer } from "../components/ui";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { ipc } from "../lib/ipc";
 import type { Idea, Profile } from "../lib/types";
 import { useApp } from "../state/AppContext";
 
-const t = en.ideas;
+const t = strings.ideas;
 
 function loadSession(): Idea[] {
   try {
@@ -69,7 +69,7 @@ export function Ideas() {
       await ipc.favoriteIdea(idea, nowFav);
       persist(ideas.map((i) => (i.id === idea.id ? { ...i, is_favorite: nowFav } : i)));
       refreshFavorites();
-      if (nowFav) toast({ kind: "good", text: en.toasts.favoriteSaved });
+      if (nowFav) toast({ kind: "good", text: strings.toasts.favoriteSaved });
     } catch (e) {
       toast({ kind: "err", text: String(e) });
     }
@@ -135,7 +135,7 @@ export function Ideas() {
           note={t.neverGeneratedNote}
           action={
             <button className="btn pri" disabled={model?.state !== "ready"} onClick={() => generate(true)}>
-              ✦ {en.aboutMe.generate}
+              ✦ {strings.aboutMe.generate}
             </button>
           }
         />
@@ -154,8 +154,8 @@ export function Ideas() {
         <div>
           <h1>{t.title}</h1>
           <div className="sub">
-            {merged.length > 0 ? `${merged.length} ideas · ` : ""}
-            {profileChips.map((c) => <span key={c} className="chip" style={{ marginRight: 4 }}>{c}</span>)}
+            {merged.length > 0 ? t.count(merged.length) : ""}
+            {profileChips.map((c) => <span key={c} className="chip" style={{ marginRight: 4 }}>{strings.aboutMe.choices[c] ?? c}</span>)}
             <button className="flink" style={{ color: "var(--accent)" }} onClick={() => navigate("/about-me")}>
               {t.refine}
             </button>
@@ -179,12 +179,12 @@ export function Ideas() {
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 18, alignItems: "center" }}>
         <button className={`fchip ${domain === null ? "on" : ""}`} aria-pressed={domain === null} onClick={() => setDomain(null)}>{t.allDomains}</button>
         {domains.map((d) => (
-          <button key={d} className={`fchip ${domain === d ? "on" : ""}`} aria-pressed={domain === d} onClick={() => setDomain(domain === d ? null : d)}>{d}</button>
+          <button key={d} className={`fchip ${domain === d ? "on" : ""}`} aria-pressed={domain === d} onClick={() => setDomain(domain === d ? null : d)}>{strings.aboutMe.choices[d] ?? d}</button>
         ))}
         <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--tx3)" }}>
-          Sort:{" "}
-          <select className="tinput" style={{ width: "auto", height: 26, display: "inline-block" }} value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label="Sort ideas">
-            <option value="none">As generated</option>
+          {t.sort}{" "}
+          <select className="tinput" style={{ width: "auto", height: 26, display: "inline-block" }} value={sortBy} onChange={(e) => setSortBy(e.target.value as typeof sortBy)} aria-label={t.sortLabel}>
+            <option value="none">{t.asGenerated}</option>
             <option value="effort">{t.effort}</option>
             <option value="impact">{t.impact}</option>
           </select>
@@ -229,7 +229,7 @@ export function Ideas() {
           if (laneIdeas.length === 0) return null;
           return (
             <div key={lane}>
-              <div className="lab" style={{ margin: "20px 0 10px" }}>{lane}</div>
+              <div className="lab" style={{ margin: "20px 0 10px" }}>{strings.aboutMe.choices[lane] ?? lane}</div>
               <Lane
                 ideas={laneIdeas}
                 busyId={cardBusy}
@@ -260,14 +260,14 @@ export function Ideas() {
           onClose={() => setRegenOpen(false)}
           footer={
             <>
-              <button className="btn ghost" onClick={() => setRegenOpen(false)}>Cancel</button>
-              <button className="btn sec" onClick={() => generate(false)}>Fresh set</button>
+              <button className="btn ghost" onClick={() => setRegenOpen(false)}>{strings.common.cancel}</button>
+              <button className="btn sec" onClick={() => generate(false)}>{t.freshSet}</button>
               <button className="btn pri" onClick={() => generate(true)}>{t.keepFavorites}</button>
             </>
           }
         >
           <p style={{ margin: 0, fontSize: 13.5, color: "var(--tx2)" }}>
-            Re-generate the whole set on-device. “{t.keepFavorites}” keeps your saved lane; “Fresh set” clears it too.
+            {t.regenNote}
           </p>
         </Modal>
       )}
@@ -305,25 +305,25 @@ function Lane({
                 <button
                   className="flink"
                   style={{ color: fav ? "var(--sugg)" : "var(--tx3)", fontSize: 15 }}
-                  aria-label={fav ? "Unfavorite" : "Favorite"}
+                  aria-label={fav ? t.unfavorite : t.favorite}
                   onClick={() => onFavorite(idea)}
                 >
                   {fav ? "★" : "☆"}
                 </button>
-                <button className="flink" aria-label="More" onClick={() => setMenuFor(menuFor === idea.id ? null : idea.id)}>⋯</button>
+                <button className="flink" aria-label={t.more} onClick={() => setMenuFor(menuFor === idea.id ? null : idea.id)}>⋯</button>
               </span>
             </div>
             {menuFor === idea.id && (
               <div className="popover" style={{ right: 8, top: 34, width: 190, display: "grid", gap: 4 }}>
-                <button className="btn ghost" onClick={() => { setMenuFor(null); onRegen(idea); }}>↻ Regenerate this one</button>
-                <button className="btn ghost" onClick={() => { setMenuFor(null); onHide(idea); }}>⊘ Hide</button>
-                <button className="btn ghost" onClick={() => { setMenuFor(null); onCopy(idea); }}>⧉ Copy</button>
+                <button className="btn ghost" onClick={() => { setMenuFor(null); onRegen(idea); }}>↻ {t.regenOne}</button>
+                <button className="btn ghost" onClick={() => { setMenuFor(null); onHide(idea); }}>⊘ {t.hide}</button>
+                <button className="btn ghost" onClick={() => { setMenuFor(null); onCopy(idea); }}>⧉ {t.copy}</button>
               </div>
             )}
             <p style={{ color: "var(--tx2)", fontSize: 12.5, margin: "8px 0 0" }}>{idea.pitch}</p>
             <div style={{ display: "flex", gap: 8, marginTop: 12, alignItems: "center", flexWrap: "wrap" }}>
-              <SeverityBadge severity={idea.effort === "S" ? "good" : idea.effort === "M" ? "suggested" : "optional"} label={`${en.ideas.effort} ${idea.effort}`} />
-              <SeverityBadge severity={idea.impact === "high" ? "good" : idea.impact === "med" ? "suggested" : "optional"} label={`${en.ideas.impact} ${idea.impact}`} />
+              <SeverityBadge severity={idea.effort === "S" ? "good" : idea.effort === "M" ? "suggested" : "optional"} label={`${strings.ideas.effort} ${idea.effort}`} />
+              <SeverityBadge severity={idea.impact === "high" ? "good" : idea.impact === "med" ? "suggested" : "optional"} label={`${strings.ideas.impact} ${strings.ideas.impacts[idea.impact] ?? idea.impact}`} />
             </div>
             {idea.tools_used.length > 0 && (
               <div style={{ display: "flex", gap: 4, marginTop: 10, flexWrap: "wrap" }}>

@@ -5,14 +5,6 @@ export type Axis = "missing" | "feature" | "outdated" | "ui" | "bloat";
 
 export const AXES: Axis[] = ["missing", "feature", "outdated", "ui", "bloat"];
 
-export const AXIS_LABELS: Record<Axis, string> = {
-  missing: "Missing pieces",
-  feature: "Feature suggestions",
-  outdated: "Outdated tech",
-  ui: "UI assessment",
-  bloat: "Bloat",
-};
-
 export interface Project {
   id: number;
   name: string;

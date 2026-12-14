@@ -4,20 +4,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { SegRadio, Shimmer, Stepper, TagInput } from "../components/ui";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { ipc } from "../lib/ipc";
 import type { Profile, SkillEntry } from "../lib/types";
 import { useApp } from "../state/AppContext";
 
-const t = en.aboutMe;
+const t = strings.aboutMe;
 
 const SUGGESTIONS = {
   skills: ["TypeScript", "Python", "React", "Rust", "Go", "SQL", "Docker", "C#"],
-  interests: ["home automation", "music production", "self-hosting", "game dev", "data viz", "electronics"],
-  tools: ["Raspberry Pi", "Home server", "3D printer", "NAS", "Arduino", "Steam Deck", "Home Assistant", "GPU"],
   goals: ["Learn a new stack", "Automate chores", "Build a portfolio piece", "Sharpen fundamentals", "Scratch an itch"],
   domains: ["Productivity", "Automation", "Music", "Crypto", "Home lab", "Health", "Gamedev", "Finance"],
 };
+
+/** Stored values; t.proficiency holds the words shown for them, in this order. */
+const LEVELS: SkillEntry["proficiency"][] = ["beginner", "comfortable", "expert"];
 
 const emptyProfile: Profile = {
   skills: [], interests: [], tools_hardware: [], goals: [], goals_freeform: "",
@@ -104,12 +105,12 @@ export function AboutMe() {
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
           <span style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12, color: "var(--good)" }}>
             <span style={{ width: 7, height: 7, borderRadius: "50%", background: saving ? "var(--sugg)" : "var(--good)" }} aria-hidden />
-            {saving ? "Saving…" : t.saved}
+            {saving ? t.saving : t.saved}
           </span>
           <div
             className="ring"
             role="img"
-            aria-label={`profile ${profile.completeness}% complete`}
+            aria-label={t.completeness(profile.completeness)}
             style={{ width: 44, height: 44, background: `conic-gradient(var(--accent) 0 ${profile.completeness}%, var(--line) ${profile.completeness}% 100%)` }}
           >
             <div className="inner" style={{ width: 34, height: 34, fontSize: 10 }}>{profile.completeness}%</div>
@@ -117,19 +118,19 @@ export function AboutMe() {
         </div>
       </div>
 
-      {webPreview && <div className="banner warn" style={{ fontSize: 12.5 }}>{en.onboarding.webPreview}</div>}
+      {webPreview && <div className="banner warn" style={{ fontSize: 12.5 }}>{strings.onboarding.webPreview}</div>}
 
       <Stepper steps={t.steps} current={step} done={stepsDone} onJump={jump} />
 
       <div className="card" style={{ padding: 24, marginTop: 20 }}>
-        <div className="lab" style={{ color: "var(--accent)" }}>Part {step + 1} of 6</div>
+        <div className="lab" style={{ color: "var(--accent)" }}>{t.part(step + 1)}</div>
         {/* h2 under the screen's h1 — h3 here skipped a level. */}
         <h2 style={{ fontSize: 19, margin: "8px 0 6px", fontWeight: 600 }}>{t.stepTitles[step]}</h2>
         <p style={{ color: "var(--tx2)", fontSize: 13, marginTop: 0 }}>{t.stepNotes[step]}</p>
 
         {step === 0 && (
           <div style={{ marginTop: 14 }}>
-            <label className="flab">Skills</label>
+            <label className="flab">{t.fieldSkills}</label>
             <TagInput
               tags={profile.skills.map((s) => s.name)}
               suggestions={SUGGESTIONS.skills}
@@ -151,7 +152,7 @@ export function AboutMe() {
                         name — three groups all called "Proficiency" would be
                         indistinguishable out of context. */}
                     <SegRadio
-                      label={`${s.name} proficiency`}
+                      label={t.proficiencyOf(s.name)}
                       value={s.proficiency}
                       onChange={(proficiency) =>
                         update({
@@ -160,7 +161,7 @@ export function AboutMe() {
                           ),
                         })
                       }
-                      options={t.proficiency.map((lvl) => ({ value: lvl, label: lvl }))}
+                      options={LEVELS.map((value, i) => ({ value, label: t.proficiency[i] }))}
                     />
                   </div>
                 ))}
@@ -171,37 +172,37 @@ export function AboutMe() {
 
         {step === 1 && (
           <div style={{ marginTop: 14 }}>
-            <label className="flab">Interests</label>
-            <TagInput tags={profile.interests} suggestions={SUGGESTIONS.interests} onChange={(interests) => update({ interests })} />
+            <label className="flab">{t.fieldInterests}</label>
+            <TagInput tags={profile.interests} suggestions={t.interestSuggestions} onChange={(interests) => update({ interests })} />
           </div>
         )}
 
         {step === 2 && (
           <div style={{ marginTop: 14 }}>
-            <label className="flab">Tools & hardware</label>
-            <TagInput tags={profile.tools_hardware} suggestions={SUGGESTIONS.tools} onChange={(tools_hardware) => update({ tools_hardware })} />
+            <label className="flab">{t.fieldTools}</label>
+            <TagInput tags={profile.tools_hardware} suggestions={t.toolSuggestions} onChange={(tools_hardware) => update({ tools_hardware })} />
           </div>
         )}
 
         {step === 3 && (
           <div style={{ marginTop: 14 }}>
-            <label className="flab">Goals</label>
+            <label className="flab">{t.fieldGoals}</label>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {SUGGESTIONS.goals.map((g) => {
                 const on = profile.goals.includes(g);
                 return (
                   <button key={g} className={`fchip ${on ? "on" : ""}`}
                     onClick={() => update({ goals: on ? profile.goals.filter((x) => x !== g) : [...profile.goals, g] })}>
-                    {g}
+                    {t.choices[g] ?? g}
                   </button>
                 );
               })}
             </div>
-            <label className="flab" style={{ marginTop: 14 }}>In your own words (optional)</label>
+            <label className="flab" style={{ marginTop: 14 }}>{t.ownWords}</label>
             <input
               className="tinput"
               value={profile.goals_freeform}
-              placeholder="e.g. finally learn embedded Rust on real hardware"
+              placeholder={t.ownWordsExample}
               onChange={(e) => update({ goals_freeform: e.target.value })}
             />
           </div>
@@ -226,14 +227,14 @@ export function AboutMe() {
 
         {step === 5 && (
           <div style={{ marginTop: 14 }}>
-            <label className="flab">Domains</label>
+            <label className="flab">{t.fieldDomains}</label>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {SUGGESTIONS.domains.map((d) => {
                 const on = profile.domains.includes(d);
                 return (
                   <button key={d} className={`fchip ${on ? "on" : ""}`}
                     onClick={() => update({ domains: on ? profile.domains.filter((x) => x !== d) : [...profile.domains, d] })}>
-                    {d}
+                    {t.choices[d] ?? d}
                   </button>
                 );
               })}
@@ -246,7 +247,7 @@ export function AboutMe() {
             )}
             {!canGenerate && model?.state !== "ready" && (
               <div className="banner warn" style={{ marginTop: 16, fontSize: 12.5 }}>
-                Can't generate yet — finish model setup in <button className="flink" style={{ color: "var(--accent)" }} onClick={() => navigate("/settings")}>Settings</button>. Your profile is saved.
+                {t.cantGenerateBefore} <button className="flink" style={{ color: "var(--accent)" }} onClick={() => navigate("/settings")}>{t.cantGenerateLink}</button>{t.cantGenerateAfter}
               </div>
             )}
           </div>

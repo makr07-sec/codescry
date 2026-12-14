@@ -197,6 +197,7 @@ section { position: relative; }
 .axtag { font-family: "JetBrains Mono", monospace; font-size: 10px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tx3); border: 1px solid var(--line); border-radius: 2px; padding: 2px 7px; -webkit-text-stroke: 0; }
 .axdesc { font-size: 15.5px; color: var(--tx2); margin-top: 8px; max-width: 560px; }
 .axsnip { font-size: 12px; color: var(--tx2); background: var(--smoke); border: 1px solid var(--line); border-radius: 3px; padding: 9px 13px; white-space: nowrap; }
+.axrow > * { min-width: 0; }
 .axsnip .ok { color: var(--good); }
 .axsnip .no { color: var(--crit); }
 @media (max-width: 920px) {
@@ -573,4 +574,40 @@ section { position: relative; }
   .chan-grid { grid-template-columns: 1fr; }
   .cform { padding: 20px 16px 18px; }
   .cbtns .cbtn { flex: 1 1 100%; justify-content: center; }
+}
+
+/* Language switch in the footer, and the note above English legal texts. */
+.lang-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+.lang-switch button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  opacity: 0.65;
+}
+.lang-switch button[aria-pressed="true"] {
+  opacity: 1;
+  font-weight: 700;
+  cursor: default;
+}
+.lang-note {
+  margin: 0 0 24px;
+  padding: 12px 14px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+}
+/* German words are long: let headings and cells break instead of overflowing. */
+html[lang="de"] body {
+  overflow-wrap: break-word;
+  hyphens: manual;
 }

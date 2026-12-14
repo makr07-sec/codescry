@@ -3,6 +3,7 @@
 //! market/monetization framing. Generated ideas are ephemeral; only favorites
 //! persist (spec Decision 8).
 
+use crate::i18n::{self, tr};
 use crate::model::Engine;
 use crate::types::{now_epoch, Idea, Profile};
 use serde_json::{json, Value};
@@ -64,7 +65,7 @@ pub async fn generate(
     let prompt = format!(
         "You are Codescry's idea generator. Based on this developer's profile, generate exactly {count} distinct project ideas spread across their domains. {RULES}\n\nProfile:\n{}",
         profile_prompt(profile)
-    );
+    ) + &i18n::prose_rule("title and pitch");
     let v = engine
         .generate_structured(model, &prompt, &ideas_schema(), &[], 300)
         .await?;
@@ -84,21 +85,21 @@ pub async fn regenerate_one(
         replacing.title,
         existing_titles.join("; "),
         profile_prompt(profile)
-    );
+    ) + &i18n::prose_rule("title and pitch");
     let v = engine
         .generate_structured(model, &prompt, &ideas_schema(), &[], 300)
         .await?;
     parse_ideas(&v)?
         .into_iter()
         .next()
-        .ok_or_else(|| "model returned no idea".to_string())
+        .ok_or_else(|| tr("model returned no idea", "Das Modell hat keine Idee geliefert").to_string())
 }
 
 fn parse_ideas(v: &Value) -> Result<Vec<Idea>, String> {
     let arr = v
         .get("ideas")
         .and_then(|i| i.as_array())
-        .ok_or_else(|| "missing ideas array".to_string())?;
+        .ok_or_else(|| tr("missing ideas array", "Die Antwort enthält keine Ideen").to_string())?;
     let batch = format!("batch-{}", now_epoch());
     let mut out = Vec::new();
     for (i, item) in arr.iter().enumerate() {
@@ -117,8 +118,8 @@ fn parse_ideas(v: &Value) -> Result<Vec<Idea>, String> {
         }
         out.push(Idea {
             id: format!("{batch}-{i}"),
-            title,
-            pitch: get("pitch"),
+            title: i18n::swiss(title),
+            pitch: i18n::swiss(get("pitch")),
             category: get("category"),
             effort,
             impact,
@@ -133,7 +134,11 @@ fn parse_ideas(v: &Value) -> Result<Vec<Idea>, String> {
         });
     }
     if out.is_empty() {
-        return Err("model returned no usable ideas".into());
+        return Err(tr(
+            "model returned no usable ideas",
+            "Das Modell hat keine brauchbaren Ideen geliefert",
+        )
+        .into());
     }
     Ok(out)
 }

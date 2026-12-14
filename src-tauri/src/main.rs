@@ -6,6 +6,7 @@ mod commands;
 mod db;
 mod detect;
 mod export;
+mod i18n;
 mod ideas;
 mod logs;
 mod model;
@@ -57,6 +58,7 @@ fn main() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            commands::set_language,
             commands::get_bootstrap,
             commands::get_settings,
             commands::update_settings,

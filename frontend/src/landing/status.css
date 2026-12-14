@@ -39,7 +39,7 @@
 .st-caveat b { color: var(--tx); font-weight: 600; }
 
 /* GROUPS + ROWS */
-.st-groups { padding: 48px 0 10px; display: flex; flex-direction: column; gap: 46px; }
+.st-groups { padding-block: 48px 10px; display: flex; flex-direction: column; gap: 46px; }
 .st-group-head { border-top: 1px solid var(--line); padding-top: 22px; }
 .st-group-t { font-size: 26px; }
 .st-group-n { font-size: 14px; color: var(--tx2); margin-top: 10px; max-width: 720px; }

@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Shell } from "./components/Shell";
+import { I18nProvider, useI18n } from "./i18n";
 import { AppProvider, useApp } from "./state/AppContext";
 import { AboutMe } from "./screens/AboutMe";
 import { Dashboard } from "./screens/Dashboard";
@@ -17,6 +18,8 @@ import { Settings } from "./screens/Settings";
 function Gate() {
   const { ready, settings } = useApp();
   const location = useLocation();
+  // A language switch re-renders everything below: the screens are created here.
+  useI18n();
   if (!ready) return null;
   // First run → onboarding (re-runnable from Settings).
   if (!settings.onboarded && location.pathname !== "/welcome") {
@@ -49,12 +52,14 @@ export default function App() {
   // The trade-off: a throw from AppProvider or HashRouter itself is above the
   // boundary and still white-screens (it is logged by the window handlers).
   return (
-    <AppProvider>
-      <HashRouter>
-        <ErrorBoundary>
-          <Gate />
-        </ErrorBoundary>
-      </HashRouter>
-    </AppProvider>
+    <I18nProvider>
+      <AppProvider>
+        <HashRouter>
+          <ErrorBoundary>
+            <Gate />
+          </ErrorBoundary>
+        </HashRouter>
+      </AppProvider>
+    </I18nProvider>
   );
 }

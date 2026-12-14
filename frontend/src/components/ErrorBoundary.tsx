@@ -9,11 +9,11 @@
 // properties, which `:root` defines unconditionally in index.css.
 
 import { Component, Fragment, useState, type ErrorInfo, type ReactNode } from "react";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { appVersion, ipc, isTauri } from "../lib/ipc";
 import type { ClientError } from "../lib/types";
 
-const t = en.crash;
+const t = strings.crash;
 
 /**
  * Fire-and-forget write to the local crash log. Never throws: in the web

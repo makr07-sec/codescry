@@ -3,6 +3,7 @@
 //! results persist per completed pair; the UI is fed by streamed events.
 
 use crate::axes::{self, AxisCtx};
+use crate::i18n::{german, tr, trf};
 use crate::retrieve::CodeIndex;
 use crate::model::Engine;
 use crate::paths;
@@ -215,12 +216,21 @@ async fn run_interruptible<F: std::future::Future>(
 
 pub fn axis_label(axis: &str) -> &'static str {
     match axis {
-        "missing" => "Missing pieces",
-        "feature" => "Feature suggestions",
-        "outdated" => "Outdated tech",
-        "ui" => "UI assessment",
-        "bloat" => "Bloat",
-        _ => "Analysis",
+        "missing" => tr("Missing pieces", "Fehlende Teile"),
+        "feature" => tr("Feature suggestions", "Funktionsvorschläge"),
+        "outdated" => tr("Outdated tech", "Veraltete Technik"),
+        "ui" => tr("UI assessment", "UI-Beurteilung"),
+        "bloat" => tr("Bloat", "Ballast"),
+        _ => tr("Analysis", "Analyse"),
+    }
+}
+
+/// The label as it reads mid-sentence: English lowercases it, German nouns stay.
+fn axis_inline(axis: &str) -> String {
+    if german() {
+        axis_label(axis).to_string()
+    } else {
+        axis_label(axis).to_lowercase()
     }
 }
 
@@ -256,13 +266,16 @@ pub struct RunRequest {
 fn resolve_project_dir(db: &Arc<Mutex<Connection>>, project: &Project) -> Result<PathBuf, String> {
     let root = {
         let conn = db.lock().expect("db lock");
-        store::get_root(&conn).ok_or("no projects folder is configured")?
+        store::get_root(&conn)
+            .ok_or_else(|| tr("no projects folder is configured", "Kein Projektordner eingerichtet"))?
     };
-    let root = paths::canonical(Path::new(&root.abs_path))
-        .map_err(|_| "the projects folder is not reachable".to_string())?;
+    let root = paths::canonical(Path::new(&root.abs_path)).map_err(|_| {
+        tr("the projects folder is not reachable", "Der Projektordner ist nicht erreichbar").to_string()
+    })?;
     paths::resolve_within(&root, Path::new(&project.abs_path)).map_err(|_| {
-        format!(
+        trf!(
             "{} is no longer inside your projects folder — re-detect to refresh the list",
+            "{} liegt nicht mehr in deinem Projektordner — erkenne die Projekte neu, damit die Liste stimmt",
             project.abs_path
         )
     })
@@ -278,7 +291,7 @@ pub async fn start_run(
     req: RunRequest,
 ) -> Result<(), String> {
     if scan.active.swap(true, Ordering::SeqCst) {
-        return Err("a run is already in progress".into());
+        return Err(tr("a run is already in progress", "Es läuft bereits ein Scan").into());
     }
     let settings = {
         let conn = db.lock().expect("db lock");
@@ -289,8 +302,16 @@ pub async fn start_run(
     if model_status.state != "ready" {
         scan.active.store(false, Ordering::SeqCst);
         return Err(match model_status.state.as_str() {
-            "engine_missing" => "model engine is not running — finish model setup in Settings".into(),
-            _ => format!("model {} is not installed — finish model setup in Settings", settings.model),
+            "engine_missing" => tr(
+                "model engine is not running — finish model setup in Settings",
+                "Die Modell-Engine läuft nicht — schliess die Modell-Einrichtung in den Einstellungen ab",
+            )
+            .into(),
+            _ => trf!(
+                "model {} is not installed — finish model setup in Settings",
+                "Das Modell {} ist nicht installiert — schliess die Modell-Einrichtung in den Einstellungen ab",
+                settings.model
+            ),
         });
     }
 
@@ -305,7 +326,7 @@ pub async fn start_run(
     };
     if projects.is_empty() {
         scan.active.store(false, Ordering::SeqCst);
-        return Err("no projects to scan".into());
+        return Err(tr("no projects to scan", "Keine Projekte zum Scannen").into());
     }
     let axes: Vec<String> = if req.axes.is_empty() {
         settings.axes_enabled.clone()
@@ -314,27 +335,31 @@ pub async fn start_run(
     };
     if axes.is_empty() {
         scan.active.store(false, Ordering::SeqCst);
-        return Err("no axes enabled".into());
+        return Err(tr("no axes enabled", "Kein Bereich ist eingeschaltet").into());
     }
 
     let scope_label = if req.project_ids.is_empty() {
-        format!("{} projects", projects.len())
+        if german() && projects.len() == 1 {
+            "1 Projekt".to_string()
+        } else {
+            trf!("{} projects", "{} Projekte", projects.len())
+        }
     } else if projects.len() == 1 {
         projects[0].name.clone()
     } else {
-        format!("{} selected projects", projects.len())
+        trf!("{} selected projects", "{} ausgewählte Projekte", projects.len())
     };
     let axis_part = if axes.len() == AXES.len() || req.axes.is_empty() {
-        "all axes".to_string()
+        tr("all axes", "alle Bereiche").to_string()
     } else if axes.len() == 1 {
-        axis_label(&axes[0]).to_lowercase()
+        axis_inline(&axes[0])
     } else {
-        format!("{} axes", axes.len())
+        trf!("{} axes", "{} Bereiche", axes.len())
     };
     let full = req.project_ids.is_empty() && (req.axes.is_empty() || axes.len() == AXES.len());
     let run_label = format!(
         "{} · {scope_label} · {axis_part}",
-        if full { "Full audit" } else { "Scan" }
+        if full { tr("Full audit", "Komplettprüfung") } else { "Scan" }
     );
 
     // Reset control flags + status.
@@ -483,7 +508,7 @@ async fn run_loop(
         // Source index for the model-graded axes; built once per project, off the
         // async executor, and only when one of those axes is in this run.
         let code = if axes.iter().any(|a| matches!(a.as_str(), "missing" | "feature" | "bloat")) {
-            push_log(&app, &scan, format!("› {} — indexing source", project.name));
+            push_log(&app, &scan, trf!("› {} — indexing source", "› {} — Quellcode wird indexiert", project.name));
             let index_dir = dir.clone();
             let build = tauri::async_runtime::spawn_blocking(move || CodeIndex::build(&index_dir));
             // A cancel or skip ends the wait, and the first axis gate below acts on
@@ -497,11 +522,19 @@ async fn run_loop(
                 None => CodeIndex::empty(),
                 Some(res) => {
                     let index = res.unwrap_or_else(|_| {
-                        push_log(&app, &scan, format!("! source index failed for {}; continuing without excerpts", project.name));
+                        push_log(&app, &scan, trf!(
+                            "! source index failed for {}; continuing without excerpts",
+                            "! Quellcode-Index für {} fehlgeschlagen; es geht ohne Auszüge weiter",
+                            project.name
+                        ));
                         CodeIndex::empty()
                     });
                     if index.partial {
-                        push_log(&app, &scan, format!("› source index of {} is partial: a walk limit was reached", project.name));
+                        push_log(&app, &scan, trf!(
+                            "› source index of {} is partial: a walk limit was reached",
+                            "› Quellcode-Index von {} ist unvollständig: eine Grenze beim Durchsuchen ist erreicht",
+                            project.name
+                        ));
                     }
                     index
                 }
@@ -549,7 +582,7 @@ async fn run_loop(
                     st.current_axis = Some(axis.clone());
                 }
                 emit_status(&app, &scan);
-                push_log(&app, &scan, format!("› {} — {}", project.name, axis_label(axis).to_lowercase()));
+                push_log(&app, &scan, format!("› {} — {}", project.name, axis_inline(axis)));
 
                 let work = async {
                     match axis.as_str() {
@@ -558,7 +591,7 @@ async fn run_loop(
                         "outdated" => axes::analyze_outdated(&ctx, &dir, project.id, &logger).await,
                         "ui" => axes::analyze_ui(&ctx, screenshot_path.as_deref(), &logger).await,
                         "bloat" => axes::analyze_bloat(&ctx, &dir, &project.detected_type_id, &logger).await,
-                        other => Err(format!("unknown axis {other}")),
+                        other => Err(trf!("unknown axis {other}", "Unbekannter Bereich {other}")),
                     }
                 };
                 match run_interruptible(&scan, project.id, work).await {
@@ -568,7 +601,11 @@ async fn run_loop(
                         push_log(
                             &app,
                             &scan,
-                            format!("⏸ paused — {} restarts when you resume", axis_label(axis).to_lowercase()),
+                            trf!(
+                                "⏸ paused — {} restarts when you resume",
+                                "⏸ pausiert — {} beginnt beim Fortsetzen von vorn",
+                                axis_inline(axis)
+                            ),
                         );
                         emit_status(&app, &scan);
                     }
@@ -590,7 +627,11 @@ async fn run_loop(
                 Err(Stop::SkipAxes) => {
                     scan.skip_axes_for.store(-1, Ordering::SeqCst);
                     skipped_axes = true;
-                    push_log(&app, &scan, format!("⤼ skipped the remaining axes on {}", project.name));
+                    push_log(&app, &scan, trf!(
+                        "⤼ skipped the remaining axes on {}",
+                        "⤼ restliche Bereiche von {} übersprungen",
+                        project.name
+                    ));
                     break 'axes;
                 }
             };
@@ -607,9 +648,13 @@ async fn run_loop(
                     .unwrap_or(0);
                     drop(conn);
                     let n = out.findings.len();
-                    let mut line = format!("✓ {} — {} ({n} findings)", project.name, axis_label(axis).to_lowercase());
+                    let found = match (german(), n) {
+                        (true, 1) => "1 Befund".to_string(),
+                        _ => trf!("{n} findings", "{n} Befunde"),
+                    };
+                    let mut line = format!("✓ {} — {} ({found})", project.name, axis_inline(axis));
                     if reopened > 0 {
-                        line.push_str(&format!(" · {reopened} reopened"));
+                        line.push_str(&trf!(" · {reopened} reopened", " · {reopened} wieder offen"));
                     }
                     push_log(&app, &scan, line);
                     mark_axis_done(&scan, project.id, axis);
@@ -619,7 +664,12 @@ async fn run_loop(
                     let conn = db.lock().expect("db lock");
                     let _ = store::record_axis_failure(&conn, scan_id, project.id, axis, &e);
                     drop(conn);
-                    push_log(&app, &scan, format!("✕ {} — {} failed: {e}", project.name, axis_label(axis).to_lowercase()));
+                    push_log(&app, &scan, trf!(
+                        "✕ {} — {} failed: {e}",
+                        "✕ {} — {} fehlgeschlagen: {e}",
+                        project.name,
+                        axis_inline(axis)
+                    ));
                 }
             }
             emit_status(&app, &scan);
@@ -628,7 +678,7 @@ async fn run_loop(
         if project_skipped {
             // Keep whatever axes finished; the project row leaves "analyzing".
             finalize_scan(&db, scan_id, "partial");
-            push_log(&app, &scan, format!("⤻ skipped {}", project.name));
+            push_log(&app, &scan, trf!("⤻ skipped {}", "⤻ {} übersprungen", project.name));
             // The finished axes changed the stored score; show it and its delta
             // in the queue like for a finished project.
             let health = current_health(&db, project.id);
@@ -715,7 +765,7 @@ fn mark_axis_done(scan: &ScanState, project_id: i64, axis: &str) {
 
 /// A project the user skipped before it started.
 fn mark_skipped(app: &AppHandle, scan: &ScanState, project: &Project) {
-    push_log(app, scan, format!("⤻ skipped {}", project.name));
+    push_log(app, scan, trf!("⤻ skipped {}", "⤻ {} übersprungen", project.name));
     mark_skipped_state(scan, project.id, None, None);
     emit_status(app, scan);
 }

@@ -4,21 +4,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EmptyState, SEV_GLYPH, SeverityBadge } from "../components/ui";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { bandLabel, healthColor, relativeTime } from "../lib/format";
 import { ipc } from "../lib/ipc";
-import { AXES, AXIS_LABELS, type Axis, type PortfolioReport, type PriorityItem } from "../lib/types";
+import { AXES, type Axis, type PortfolioReport, type PriorityItem } from "../lib/types";
 import { useApp } from "../state/AppContext";
 
-const t = en.portfolio;
-
-const AXIS_SHORT: Record<Axis, string> = {
-  missing: "MISSING",
-  feature: "FEATURE",
-  outdated: "TECH",
-  ui: "UI",
-  bloat: "BLOAT",
-};
+const t = strings.portfolio;
 
 // Every cell carries a glyph as well as its fill, so a column of reds and a
 // column of ambers are still tellable apart without color (WCAG 1.4.1). The
@@ -45,10 +37,10 @@ function cellStyle(state: string): { className: string; style: React.CSSProperti
 
 function cellLabel(axisLabel: string, project: string, state: string, count: number): string {
   const what =
-    state === "not_run" ? "not in this run" :
-    state === "error" ? "errored" :
-    state === "clean" ? "clean" :
-    `${count} open ${state}`;
+    state === "not_run" ? t.cellNotRun :
+    state === "error" ? t.cellErrored :
+    state === "clean" ? t.cellClean :
+    t.cellOpen(count, strings.severity[state as "critical" | "suggested" | "optional"]);
   return `${project} · ${axisLabel} · ${what}`;
 }
 
@@ -119,7 +111,7 @@ export function Portfolio() {
   const exportList = async () => {
     try {
       const path = await ipc.exportPriorityList("md");
-      if (path) toast({ kind: "good", text: en.toasts.exported(path) });
+      if (path) toast({ kind: "good", text: strings.toasts.exported(path) });
     } catch (e) {
       toast({ kind: "err", text: String(e) });
     }
@@ -131,7 +123,7 @@ export function Portfolio() {
         <div>
           <h1>{t.title}</h1>
           <div className="sub">
-            {data.scope_note || "Portfolio audit"} · {relativeTime(data.last_run_at)}
+            {data.scope_note || t.audit} · {relativeTime(data.last_run_at)}
             {scanning && <span className="chip" style={{ marginLeft: 8, color: "var(--accent)" }}>{t.partial}</span>}
           </div>
         </div>
@@ -167,12 +159,12 @@ export function Portfolio() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", margin: "22px 0 12px", flexWrap: "wrap", gap: 8 }}>
         <div className="lab">{t.heatmap}</div>
         <span style={{ fontSize: 12, color: "var(--tx3)" }}>
-          <select className="tinput" style={{ width: "auto", height: 26, display: "inline-block" }} value={sortMode} onChange={(e) => setSortMode(e.target.value as typeof sortMode)} aria-label="Heatmap sort">
-            <option value="worst">Worst-first</option>
-            <option value="name">By name</option>
-            <option value="score">By score</option>
+          <select className="tinput" style={{ width: "auto", height: 26, display: "inline-block" }} value={sortMode} onChange={(e) => setSortMode(e.target.value as typeof sortMode)} aria-label={t.sortLabel}>
+            <option value="worst">{t.sortWorst}</option>
+            <option value="name">{t.sortName}</option>
+            <option value="score">{t.sortScore}</option>
           </select>
-          {" · "}{axisFilter ? t.filteredHint(AXIS_LABELS[axisFilter]) : t.heatmapHint}
+          {" · "}{axisFilter ? t.filteredHint(strings.axes[axisFilter]) : t.heatmapHint}
         </span>
       </div>
       <div className="card" style={{ padding: 16, overflowX: "auto" }}>
@@ -190,12 +182,12 @@ export function Portfolio() {
               }}
               onClick={() => pickAxis(axis)}
               aria-pressed={axisFilter === axis}
-              aria-label={`Filter priority list to ${AXIS_LABELS[axis]}`}
+              aria-label={t.filterTo(strings.axes[axis])}
             >
-              {AXIS_SHORT[axis]}
+              {strings.axesShort[axis].toUpperCase()}
             </button>
           ))}
-          <div className="hcol">SCORE</div>
+          <div className="hcol">{t.score}</div>
           {rows.map((row) => (
             <FragmentRow key={row.project_id}>
               <button className="hrow" onClick={() => navigate(`/projects/${row.project_id}`)}>
@@ -209,7 +201,7 @@ export function Portfolio() {
                     key={cell.axis}
                     className={className}
                     style={{ ...style, opacity: axisFilter && axisFilter !== cell.axis ? 0.4 : undefined }}
-                    aria-label={cellLabel(AXIS_LABELS[cell.axis], row.project_name, cell.state, cell.count)}
+                    aria-label={cellLabel(strings.axes[cell.axis], row.project_name, cell.state, cell.count)}
                     onClick={() => navigate(`/projects/${row.project_id}?axis=${cell.axis}`)}
                   >
                     <span className="hglyph" aria-hidden>{CELL_GLYPH[cell.state] ?? "–"}</span>
@@ -224,7 +216,7 @@ export function Portfolio() {
             </FragmentRow>
           ))}
           {/* column totals */}
-          <div style={{ color: "var(--tx3)", fontSize: 12 }}>open findings</div>
+          <div style={{ color: "var(--tx3)", fontSize: 12 }}>{t.openFindings}</div>
           {columnTotals.map((n, i) => (
             <div key={AXES[i]} className="mono" style={{ textAlign: "center", fontSize: 11, color: n > 0 ? "var(--tx2)" : "var(--tx3)" }}>{n}</div>
           ))}
@@ -253,8 +245,8 @@ export function Portfolio() {
         {axisFilter && (
           <>
             <button className="chip" style={{ marginLeft: 8 }} onClick={() => setAxisFilter(null)}>
-              {AXIS_LABELS[axisFilter]} <span aria-hidden>✕</span>
-              <span className="sr-only">— clear axis filter</span>
+              {strings.axes[axisFilter]} <span aria-hidden>✕</span>
+              <span className="sr-only">{t.clearAxisFilter}</span>
             </button>
             <span role="status" style={{ marginLeft: 8 }}>{t.filteredCount(priority.length)}</span>
           </>
@@ -262,14 +254,14 @@ export function Portfolio() {
       </div>
       <div className="card" style={{ overflow: "hidden" }}>
         {priority.length === 0 && (
-          <div style={{ padding: 16, fontSize: 13, color: "var(--tx3)" }}>Nothing open{axisFilter ? ` on ${AXIS_LABELS[axisFilter]}` : ""}. ✓</div>
+          <div style={{ padding: 16, fontSize: 13, color: "var(--tx3)" }}>{t.nothingOpen(axisFilter ? strings.axes[axisFilter] : null)} ✓</div>
         )}
         {priority.slice(0, 50).map((item) => (
           <div key={item.finding_id} className="prow">
             <span className="rank">{item.rank}</span>
             <input
               type="checkbox"
-              aria-label={`Mark resolved: ${item.title}`}
+              aria-label={t.markResolved(item.title)}
               checked={checked.includes(item.finding_id)}
               onChange={() => resolveItem(item)}
             />
@@ -277,12 +269,12 @@ export function Portfolio() {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600, overflowWrap: "anywhere" }}>{item.title}</div>
               <div style={{ fontSize: 11.5, color: "var(--tx3)" }}>
-                {item.occurrences > 1 ? `recurring in ${item.occurrences} projects · ` : ""}{item.project_name}
+                {item.occurrences > 1 ? t.recurring(item.occurrences) : ""}{item.project_name}
               </div>
             </div>
-            <span className="chip">{item.axis}</span>
+            <span className="chip">{strings.axesShort[item.axis]}</span>
             <button className="flink" style={{ color: "var(--accent)" }} onClick={() => navigate(`/projects/${item.project_id}?axis=${item.axis}`)}>
-              Fix ▸
+              {t.fix}
             </button>
           </div>
         ))}

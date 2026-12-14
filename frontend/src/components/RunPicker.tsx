@@ -6,9 +6,9 @@
 // leaves the dialog through Modal.
 
 import { useEffect, useState } from "react";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { ipc } from "../lib/ipc";
-import { AXES, AXIS_LABELS, type Project } from "../lib/types";
+import { AXES, type Project } from "../lib/types";
 import { useApp } from "../state/AppContext";
 import { Modal, SegRadio, SevDot, type SegOption } from "./ui";
 
@@ -60,22 +60,22 @@ export function RunPicker() {
   const axisOptions: Array<SegOption<string>> = [
     {
       value: ALL_AXES,
-      label: en.picker.allAxes,
+      label: strings.picker.allAxes,
       className: "axnav",
-      content: <><span aria-hidden>◎</span> {en.picker.allAxes}</>,
+      content: <><span aria-hidden>◎</span> {strings.picker.allAxes}</>,
     },
     ...AXES.map((a) => ({
       value: a as string,
-      label: AXIS_LABELS[a],
+      label: strings.axes[a],
       className: "axnav",
       content: (
         <>
           <SevDot
             severity={a === "outdated" ? "suggested" : "clean"}
-            label={a === "outdated" ? "uses the network" : "fully offline"}
+            label={a === "outdated" ? strings.picker.usesNetwork : strings.picker.fullyOffline}
           />
-          {AXIS_LABELS[a]}
-          {a === "outdated" && <span className="axn">network · opt-in</span>}
+          {strings.axes[a]}
+          {a === "outdated" && <span className="axn">{strings.picker.network}</span>}
         </>
       ),
     })),
@@ -83,44 +83,44 @@ export function RunPicker() {
 
   return (
     <Modal
-      title={en.picker.title}
+      title={strings.picker.title}
       onClose={closePicker}
       footer={
         <>
-          <button className="btn ghost" onClick={closePicker}>Cancel</button>
+          <button className="btn ghost" onClick={closePicker}>{strings.common.cancel}</button>
           <button className="btn pri" disabled={!canRun} onClick={launch}>
-            <span aria-hidden>▶</span> {en.picker.start}
+            <span aria-hidden>▶</span> {strings.picker.start}
           </button>
         </>
       }
     >
       {!modelReady && (
         <div className="banner warn" role="alert" style={{ fontSize: 12.5 }}>
-          {en.picker.modelGate}
+          {strings.picker.modelGate}
         </div>
       )}
-      <div className="lab" style={{ marginBottom: 8 }}>{en.picker.scope}</div>
+      <div className="lab" style={{ marginBottom: 8 }}>{strings.picker.scope}</div>
       <SegRadio
-        label={en.picker.scope}
+        label={strings.picker.scope}
         value={scope}
         onChange={setScope}
         options={[
-          { value: "all", label: en.picker.allProjects },
-          { value: "one", label: en.picker.oneProject },
+          { value: "all", label: strings.picker.allProjects },
+          { value: "one", label: strings.picker.oneProject },
         ]}
       />
       {scope === "one" && (
         <div style={{ marginTop: 12 }}>
           <input
             className="tinput"
-            aria-label={en.picker.searchProject}
-            placeholder={en.picker.searchProject}
+            aria-label={strings.picker.searchProject}
+            placeholder={strings.picker.searchProject}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
           <div
             role="group"
-            aria-label={en.picker.oneProject}
+            aria-label={strings.picker.oneProject}
             style={{ maxHeight: 180, overflowY: "auto", marginTop: 8, border: "1px solid var(--line)", borderRadius: 8 }}
           >
             {filtered.map((p) => {
@@ -147,14 +147,14 @@ export function RunPicker() {
               );
             })}
             {filtered.length === 0 && (
-              <div style={{ padding: 12, fontSize: 12.5, color: "var(--tx3)" }}>No matching projects.</div>
+              <div style={{ padding: 12, fontSize: 12.5, color: "var(--tx3)" }}>{strings.picker.noMatch}</div>
             )}
           </div>
         </div>
       )}
-      <div className="lab" style={{ margin: "16px 0 8px" }}>{en.picker.axis}</div>
+      <div className="lab" style={{ margin: "16px 0 8px" }}>{strings.picker.axis}</div>
       <SegRadio
-        label={en.picker.axis}
+        label={strings.picker.axis}
         orientation="vertical"
         className="axlist"
         style={{ display: "grid", gap: 4 }}

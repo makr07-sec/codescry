@@ -15,6 +15,8 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
+
+    "i18n:review": "node scripts/i18n-review.mjs",
     "test": "vitest run --passWithNoTests",
     "e2e": "playwright test",
     "tauri": "cd .. && tauri",

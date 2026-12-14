@@ -14,6 +14,7 @@
 //! outbound traffic, and like those it is skipped entirely in offline mode
 //! (spec §9): no check, no download.
 
+use crate::i18n::tr;
 use serde::Serialize;
 use tauri::{AppHandle, Emitter};
 
@@ -203,11 +204,21 @@ pub async fn download(app: &AppHandle) -> Result<Downloaded, String> {
         .map_err(|e| e.to_string())?;
     let update = tokio::time::timeout(CHECK_TIMEOUT, updater.check())
         .await
-        .map_err(|_| "the update server did not answer in time".to_string())?
+        .map_err(|_| {
+            tr(
+                "the update server did not answer in time",
+                "Der Update-Server hat nicht rechtzeitig geantwortet",
+            )
+            .to_string()
+        })?
         .map_err(|e| e.to_string())?
-        .ok_or_else(|| "no update is available".to_string())?;
+        .ok_or_else(|| tr("no update is available", "Es gibt kein Update").to_string())?;
     if !is_trusted_download(update.download_url.as_str()) {
-        return Err("the update points outside the Codescry download repository — not downloading it".into());
+        return Err(tr(
+            "the update points outside the Codescry download repository — not downloading it",
+            "Das Update zeigt auf eine Adresse ausserhalb des Download-Repositorys von Codescry — es wird nicht heruntergeladen",
+        )
+        .into());
     }
 
     emit_progress(app, "downloading", 0, None);

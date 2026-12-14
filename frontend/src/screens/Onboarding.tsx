@@ -3,18 +3,20 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { LanguageSetting } from "../components/LanguageSetting";
 import { SegRadio, Stepper, Toggle } from "../components/ui";
-import { en } from "../i18n/en";
+import { strings, useI18n } from "../i18n";
 import { bytes } from "../lib/format";
 import { ipc, listen } from "../lib/ipc";
-import { AXES, AXIS_LABELS, type DetectionResult, type ModelInfo, type PullProgress } from "../lib/types";
+import { AXES, type DetectionResult, type ModelInfo, type PullProgress } from "../lib/types";
 import { useApp } from "../state/AppContext";
 
-const t = en.onboarding;
+const t = strings.onboarding;
 
 export function Onboarding() {
   const { settings, setSettings, model, refreshModel, webPreview, toast } = useApp();
   const navigate = useNavigate();
+  const { lang } = useI18n();
   const [step, setStep] = useState(0);
   const [depth, setDepth] = useState(settings.scan_depth);
   const [detection, setDetection] = useState<DetectionResult | null>(null);
@@ -26,7 +28,7 @@ export function Onboarding() {
 
   useEffect(() => {
     ipc.listModels().then(setModels).catch(() => {});
-  }, []);
+  }, [lang]); // the model descriptions come in the app's language
 
   useEffect(() => {
     let un: (() => void) | undefined;
@@ -35,7 +37,7 @@ export function Onboarding() {
       if (p.done) {
         setPulling(false);
         if (!p.error) {
-          toast({ kind: "good", text: en.toasts.modelReady });
+          toast({ kind: "good", text: strings.toasts.modelReady });
           refreshModel();
         }
       }
@@ -97,7 +99,7 @@ export function Onboarding() {
       <div className="onboard-card">
         <div style={{ textAlign: "center", marginBottom: 22 }}>
           <div className="brand" style={{ justifyContent: "center" }}>
-            <span className="glyph" aria-hidden />{en.brand}
+            <span className="glyph" aria-hidden />{strings.brand}
           </div>
           <div className="lab" style={{ color: "var(--accent)" }}>{t.kicker}</div>
         </div>
@@ -167,10 +169,10 @@ export function Onboarding() {
                   <div>
                     <div style={{ fontWeight: 600 }}>{settings.model}</div>
                     <div className="mono" style={{ fontSize: 11, color: "var(--tx3)", marginTop: 3 }}>
-                      {selectedInfo ? `${bytes(selectedInfo.size_bytes)} · needs ${selectedInfo.ram_gb} GB RAM` : "local model"}
+                      {selectedInfo ? t.needsRam(bytes(selectedInfo.size_bytes), selectedInfo.ram_gb) : t.localModel}
                       {" · "}
                       <span style={{ color: modelReady ? "var(--good)" : "var(--sugg)" }}>
-                        {modelReady ? t.modelReady : model?.state === "engine_missing" ? "engine not running" : t.modelMissing}
+                        {modelReady ? t.modelReady : model?.state === "engine_missing" ? t.engineNotRunning : t.modelMissing}
                       </span>
                     </div>
                   </div>
@@ -178,7 +180,7 @@ export function Onboarding() {
                     <button className="btn pri" onClick={startPull}>⤓ {t.downloadModel}</button>
                   )}
                   {!modelReady && (
-                    <button className="btn ghost" onClick={refreshModel}>↻ Re-check</button>
+                    <button className="btn ghost" onClick={refreshModel}>↻ {t.recheck}</button>
                   )}
                 </div>
                 {model?.state === "engine_missing" && (
@@ -190,7 +192,7 @@ export function Onboarding() {
                       <div style={{ width: `${pctOf(pull) ?? 8}%` }} />
                     </div>
                     <div className="mono" style={{ fontSize: 11, color: "var(--tx3)", marginTop: 6, display: "flex", justifyContent: "space-between" }}>
-                      <span>{pull?.status?.includes("verifying") ? t.verifying : pull?.status ?? "starting…"}</span>
+                      <span>{pull?.status?.includes("verifying") ? t.verifying : pull?.status ? t.pullStatus(pull.status) : t.starting}</span>
                       <span>
                         {pull?.completed != null && pull?.total ? `${bytes(pull.completed)} / ${bytes(pull.total)}` : ""}
                       </span>
@@ -200,7 +202,7 @@ export function Onboarding() {
                 )}
                 {pull?.error && (
                   <div className="banner" role="alert" style={{ marginTop: 12, marginBottom: 0, fontSize: 12.5 }}>
-                    {pull.error} <button className="btn ghost" onClick={startPull}>Retry</button>
+                    {pull.error} <button className="btn ghost" onClick={startPull}>{strings.common.retry}</button>
                   </div>
                 )}
               </div>
@@ -213,18 +215,22 @@ export function Onboarding() {
               {AXES.map((a) => (
                 <div className="setrow" key={a}>
                   <div>
-                    <div style={{ fontWeight: 500 }}>{AXIS_LABELS[a]}</div>
+                    <div style={{ fontWeight: 500 }}>{strings.axes[a]}</div>
                     <div style={{ fontSize: 11.5, color: a === "outdated" ? "var(--sugg-text)" : "var(--tx3)" }}>
-                      {a === "outdated" ? t.networkNote : en.report.whatChecks[a]}
+                      {a === "outdated" ? t.networkNote : strings.report.whatChecks[a]}
                     </div>
                   </div>
                   <Toggle
                     on={axes.includes(a)}
-                    label={AXIS_LABELS[a]}
+                    label={strings.axes[a]}
                     onChange={(v) => setAxes((prev) => (v ? [...prev, a] : prev.filter((x) => x !== a)))}
                   />
                 </div>
               ))}
+              <div className="setrow">
+                <div style={{ fontWeight: 500 }}>{strings.settings.language}</div>
+                <LanguageSetting />
+              </div>
             </>
           )}
         </div>

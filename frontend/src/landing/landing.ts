@@ -16,6 +16,7 @@ import "@fontsource/jetbrains-mono/700.css";
 import "./landing.css";
 import { initAnalytics } from "./analytics";
 import { wireMenu, wireNav } from "./chrome";
+import { localizePage, tr } from "./i18n";
 
 type Os = "Windows" | "Linux" | "macOS" | null;
 
@@ -51,7 +52,7 @@ function applyOs(os: Os): void {
     if (metaEl) metaEl.textContent = `[${BUILD_META[os]}]`;
     if (suffixEl) suffixEl.textContent = ` · ${os}`;
   } else {
-    if (nameEl) nameEl.textContent = "YOUR OS";
+    if (nameEl) nameEl.textContent = tr("YOUR OS", "DEIN SYSTEM");
     if (metaEl) metaEl.textContent = "[Win·Linux·macOS]";
   }
   document.querySelectorAll<HTMLElement>("[data-dl]").forEach((row) => {
@@ -70,9 +71,9 @@ function wireDownloads(): void {
 function wireGallery(): void {
   const titles: Record<string, string> = {
     dashboard: "~/dev/projects — portfolio",
-    report: "payment-gateway — report",
+    report: tr("payment-gateway — report", "payment-gateway — Bericht"),
     heatmap: "portfolio — heatmap",
-    ideas: "ideas — for you",
+    ideas: tr("ideas — for you", "Ideen — für dich"),
   };
   const tabs = document.querySelectorAll<HTMLButtonElement>(".gtab");
   const panes = document.querySelectorAll<HTMLElement>("[data-pane]");
@@ -93,6 +94,7 @@ function wireGallery(): void {
   });
 }
 
+localizePage();
 applyOs(detectOs());
 wireDownloads();
 wireNav();

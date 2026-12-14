@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Codescry** — local-first portfolio auditor
-Last updated: 2026-12-03 · Applies to all desktop builds (Windows, macOS, Linux)
+Last updated: 2026-12-10 · Applies to all desktop builds (Windows, macOS, Linux)
 and to the codescry.app website
 
 ## The short version
@@ -175,9 +175,11 @@ an uninstaller may leave it behind:
 | macOS | `~/Library/WebKit/org.helveticlabs.codescry`, `~/Library/Caches/org.helveticlabs.codescry`, `~/Library/Saved Application State/org.helveticlabs.codescry.savedState` |
 | Linux | `~/.cache/org.helveticlabs.codescry` (WebKitGTK) |
 
-Codescry keeps nothing of substance there — it writes no `localStorage`, and the
-one `sessionStorage` key it uses (`codescry.ideas`, the unsaved idea list) dies
-with the window. Delete these folders freely; the app rebuilds them.
+Codescry keeps nothing of substance there. Its one `localStorage` entry, `lang`,
+exists only if you pick a language in Settings (**Delete all local data & reset**
+removes it), and the one `sessionStorage` key it uses (`codescry.ideas`, the
+unsaved idea list) dies with the window. Delete these folders freely; the app
+rebuilds them.
 
 Two further things are **not** Codescry's to delete, and survive any reset:
 
@@ -249,10 +251,13 @@ visitors.
 - **What it is.** Plausible Analytics, loaded on the home page only. It records
   a page view and clicks on outbound links — the download buttons — so we can
   tell whether anyone is actually downloading Codescry.
-- **No cookies, no identifier.** Nothing is written to your browser: no cookie,
-  no localStorage entry, no cross-site ID. Counts are aggregate. We cannot
-  single you out, follow you between sites, or connect a visit to anything you
-  later do in the app.
+- **No cookies, no identifier.** The count writes nothing to your browser: no
+  cookie, no localStorage entry, no cross-site ID. Counts are aggregate. We
+  cannot single you out, follow you between sites, or connect a visit to
+  anything you later do in the app.
+- **Your language choice.** If you pick English or Deutsch with the switch in the
+  footer, the site remembers it in your browser's localStorage. It is never sent
+  anywhere.
 - **Opt-out is honoured before the request.** With Do Not Track or Global
   Privacy Control set in your browser, the analytics script is never requested
   at all — that check runs in the site's own code, not on someone else's server.

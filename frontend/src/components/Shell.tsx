@@ -3,25 +3,27 @@
 
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { useApp } from "../state/AppContext";
 import { RunPicker } from "./RunPicker";
 import { UpdateInstaller, UpdateResumeBar } from "./UpdateFlow";
 import { WhatsNew } from "./WhatsNew";
 
-const TITLES: Array<[RegExp, string]> = [
-  [/^\/projects\/\d+\/history/, en.history.title],
-  [/^\/projects\/\d+/, "Project Report"],
-  [/^\/projects/, en.nav.projects],
-  [/^\/portfolio/, en.nav.portfolio],
-  [/^\/run/, "Live Scan"],
-  [/^\/about-me/, en.nav.aboutMe],
-  [/^\/ideas/, en.nav.ideas],
-  [/^\/settings/, en.nav.settings],
-  [/^\/$/, en.nav.dashboard],
-  // Catch-all: every real route is matched above, so anything left is NotFound.
-  [/.*/, en.notFound.title],
-];
+function titleFor(path: string): string {
+  const titles: Array<[RegExp, string]> = [
+    [/^\/projects\/\d+\/history/, strings.history.title],
+    [/^\/projects\/\d+/, strings.shell.reportTitle],
+    [/^\/projects/, strings.nav.projects],
+    [/^\/portfolio/, strings.nav.portfolio],
+    [/^\/run/, strings.shell.liveScan],
+    [/^\/about-me/, strings.nav.aboutMe],
+    [/^\/ideas/, strings.nav.ideas],
+    [/^\/settings/, strings.nav.settings],
+    [/^\/$/, strings.nav.dashboard],
+  ];
+  // Every real route is matched above, so anything left is NotFound.
+  return titles.find(([re]) => re.test(path))?.[1] ?? strings.notFound.title;
+}
 
 export function Shell() {
   const { model, run, settings, toasts, dismissToast, openPicker, toast } = useApp();
@@ -31,7 +33,7 @@ export function Shell() {
   const [search, setSearch] = useState("");
   const prevFinished = useRef<boolean>(true);
 
-  const title = TITLES.find(([re]) => re.test(location.pathname))?.[1] ?? en.brand;
+  const title = titleFor(location.pathname);
 
   // Completion toast fires wherever the user is (runs continue across navigation).
   useEffect(() => {
@@ -39,8 +41,8 @@ export function Shell() {
     if (prevFinished.current === false && run.finished) {
       toast({
         kind: run.outcome === "complete" ? "good" : "info",
-        text: run.outcome === "canceled" ? en.toasts.scanCanceled : en.run.complete(run.done_projects, run.failed_projects),
-        actionLabel: en.run.viewPortfolio,
+        text: run.outcome === "canceled" ? strings.toasts.scanCanceled : strings.run.complete(run.done_projects, run.failed_projects),
+        actionLabel: strings.run.viewPortfolio,
         onAction: () => navigate("/portfolio"),
       });
     }
@@ -56,7 +58,7 @@ export function Shell() {
   return (
     <div className="app">
       <aside className="rail">
-        <div className="brand"><span className="glyph" aria-hidden />{en.brand}</div>
+        <div className="brand"><span className="glyph" aria-hidden />{strings.brand}</div>
         <div style={{ position: "relative" }}>
           <button
             className="offbadge"
@@ -65,7 +67,7 @@ export function Shell() {
             aria-controls="privacy-popover"
           >
             <span className="dot" aria-hidden />
-            <span aria-hidden>⦿</span> {settings.offline_mode ? "Fully offline" : "Local"} · <span className="mono" style={{ color: "var(--tx)" }}>on-device</span>
+            <span aria-hidden>⦿</span> {settings.offline_mode ? strings.shell.fullyOffline : strings.shell.local} · <span className="mono" style={{ color: "var(--tx)" }}>{strings.shell.onDevice}</span>
           </button>
           {privacyOpen && (
             // Pointer users leave by moving away; keyboard users need Escape.
@@ -76,37 +78,37 @@ export function Shell() {
               onMouseLeave={() => setPrivacyOpen(false)}
               onKeyDown={(e) => e.key === "Escape" && setPrivacyOpen(false)}
             >
-              {en.privacyPopover}
+              {strings.privacyPopover}
             </div>
           )}
         </div>
-        <nav className="navgrp" aria-label={en.nav.auditor}>
-          <div className="glabel">{en.nav.auditor}</div>
+        <nav className="navgrp" aria-label={strings.nav.auditor}>
+          <div className="glabel">{strings.nav.auditor}</div>
           <NavLink to="/" end className={({ isActive }) => `navitem ${isActive ? "on" : ""}`}>
-            <span className="ic" aria-hidden>▦</span>{en.nav.dashboard}
+            <span className="ic" aria-hidden>▦</span>{strings.nav.dashboard}
           </NavLink>
           <NavLink to="/projects" className={({ isActive }) => `navitem ${isActive ? "on" : ""}`}>
-            <span className="ic" aria-hidden>◫</span>{en.nav.projects}
+            <span className="ic" aria-hidden>◫</span>{strings.nav.projects}
           </NavLink>
           <NavLink to="/portfolio" className={({ isActive }) => `navitem ${isActive ? "on" : ""}`}>
-            <span className="ic" aria-hidden>▤</span>{en.nav.portfolio}
+            <span className="ic" aria-hidden>▤</span>{strings.nav.portfolio}
           </NavLink>
         </nav>
-        <nav className="navgrp" aria-label={en.nav.ideagen}>
-          <div className="glabel">{en.nav.ideagen}</div>
+        <nav className="navgrp" aria-label={strings.nav.ideagen}>
+          <div className="glabel">{strings.nav.ideagen}</div>
           <NavLink to="/about-me" className={({ isActive }) => `navitem ${isActive ? "on" : ""}`}>
-            <span className="ic" aria-hidden>☰</span>{en.nav.aboutMe}
+            <span className="ic" aria-hidden>☰</span>{strings.nav.aboutMe}
           </NavLink>
           <NavLink to="/ideas" className={({ isActive }) => `navitem ${isActive ? "on" : ""}`}>
-            <span className="ic" aria-hidden>✦</span>{en.nav.ideas}
+            <span className="ic" aria-hidden>✦</span>{strings.nav.ideas}
           </NavLink>
         </nav>
         <div className="railbtm">
           <button className="runbtn" onClick={() => openPicker()} disabled={runActive}>
-            <span aria-hidden>▶</span> {en.nav.run}
+            <span aria-hidden>▶</span> {strings.nav.run}
           </button>
           <NavLink to="/settings" className={({ isActive }) => `navitem ${isActive ? "on" : ""}`}>
-            <span className="ic" aria-hidden>⚙</span>{en.nav.settings}
+            <span className="ic" aria-hidden>⚙</span>{strings.nav.settings}
           </NavLink>
           <div className="modelchip">
             <span
@@ -114,20 +116,20 @@ export function Shell() {
               style={{ background: modelReady ? "var(--good)" : "var(--sugg)" }}
               aria-hidden
             />
-            model: <span className="mono" style={{ color: "var(--tx)", overflowWrap: "anywhere" }}>{settings.model}</span>
-            · {modelReady ? "ready" : model?.state === "engine_missing" ? "engine off" : "not installed"}
+            {strings.shell.model} <span className="mono" style={{ color: "var(--tx)", overflowWrap: "anywhere" }}>{settings.model}</span>
+            · {modelReady ? strings.shell.ready : model?.state === "engine_missing" ? strings.shell.engineOff : strings.shell.notInstalled}
           </div>
         </div>
       </aside>
       <main className="main">
         <div className="topbar">
-          <span className="crumb">{en.brand} /</span>
+          <span className="crumb">{strings.brand} /</span>
           <span className="ttl">{title}</span>
           <div className="topsearch">
             <span aria-hidden>⌕</span>
             <input
-              aria-label="Search projects"
-              placeholder="Search projects…"
+              aria-label={strings.shell.search}
+              placeholder={strings.shell.searchPlaceholder}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               onKeyDown={(e) => {
@@ -143,8 +145,8 @@ export function Shell() {
             onClick={() => navigate("/run")}
             aria-label={
               runActive
-                ? `Scan in progress: ${handled} of ${run?.total_projects ?? 0} projects processed. Open live scan.`
-                : "No scan running. Open live scan."
+                ? strings.shell.scanLabel(handled, run?.total_projects ?? 0)
+                : strings.shell.idleLabel
             }
           >
             <span
@@ -156,8 +158,8 @@ export function Shell() {
               aria-hidden
             />
             {runActive
-              ? `${handled}/${run?.total_projects ?? 0} · ${run?.current_project_name ?? "scanning"}${run?.paused ? ` · ${en.run.paused}` : ""}`
-              : "Idle"}
+              ? `${handled}/${run?.total_projects ?? 0} · ${run?.current_project_name ?? strings.shell.scanning}${run?.paused ? ` · ${strings.run.paused}` : ""}`
+              : strings.shell.idle}
           </button>
         </div>
         <div className="content">
@@ -177,7 +179,7 @@ export function Shell() {
                 {t.actionLabel}
               </button>
             )}
-            <button onClick={() => dismissToast(t.id)} aria-label="Dismiss">✕</button>
+            <button onClick={() => dismissToast(t.id)} aria-label={strings.common.dismiss}>✕</button>
           </div>
         ))}
       </div>

@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EmptyState, SeverityBadge, SevCounts } from "../components/ui";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { bandLabel, relativeTime, healthColor, typeIcon } from "../lib/format";
 import { ipc } from "../lib/ipc";
 import type { DashboardData } from "../lib/types";
 import { useApp } from "../state/AppContext";
 
-const t = en.dashboard;
+const t = strings.dashboard;
 
 export function Dashboard() {
   const { openPicker, model, run, dataVersion, webPreview } = useApp();
@@ -28,8 +28,8 @@ export function Dashboard() {
       <EmptyState
         heading="h1"
         icon="▦"
-        title={webPreview ? "Web preview" : "Loading…"}
-        note={webPreview ? en.onboarding.webPreview : undefined}
+        title={webPreview ? strings.common.webPreview : strings.common.loading}
+        note={webPreview ? strings.onboarding.webPreview : undefined}
       />
     );
   }
@@ -60,8 +60,8 @@ export function Dashboard() {
         <div>
           <h1>{t.title}</h1>
           <div className="sub">
-            <span className="mono">{data.root?.abs_path ?? "no folder"}</span>
-            {" · "}Last full scan {relativeTime(data.last_full_scan_at)} · {data.projects.length} projects
+            <span className="mono">{data.root?.abs_path ?? t.noFolder}</span>
+            {" · "}{t.lastFullScan(relativeTime(data.last_full_scan_at))} · {t.projectCount(data.projects.length)}
           </div>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
@@ -93,14 +93,14 @@ export function Dashboard() {
             <div className="statcard">
               <div className="lab">{t.stats.projects}</div>
               <div className="val">{data.projects.length}</div>
-              <div className="note">across 1 root folder</div>
+              <div className="note">{t.acrossRoots}</div>
             </div>
             <div className="statcard">
               <div className="lab">{t.stats.avgHealth}</div>
               <div className="val" style={{ color: healthColor(data.avg_health) }}>{data.avg_health ?? "—"}</div>
               <div className="note" style={{ color: (data.avg_health_delta ?? 0) >= 0 ? "var(--good)" : "var(--crit)" }}>
                 {data.avg_health_delta != null
-                  ? `${data.avg_health_delta >= 0 ? "▲ +" : "▼ "}${data.avg_health_delta} since last scan`
+                  ? t.sinceLastScan(data.avg_health_delta)
                   : " "}
               </div>
             </div>
@@ -109,12 +109,12 @@ export function Dashboard() {
               <div className="val" style={{ color: data.open_criticals > 0 ? "var(--crit)" : "var(--good)" }}>
                 {data.open_criticals}
               </div>
-              <div className="note">in {data.criticals_projects} projects</div>
+              <div className="note">{t.inProjects(data.criticals_projects)}</div>
             </div>
             <div className="statcard">
               <div className="lab">{t.stats.resolved7d}</div>
               <div className="val" style={{ color: "var(--good)" }}>+{data.resolved_7d}</div>
-              <div className="note">findings closed</div>
+              <div className="note">{t.findingsClosed}</div>
             </div>
           </div>
 
@@ -125,7 +125,7 @@ export function Dashboard() {
                 <span style={{ fontSize: 12, color: "var(--tx3)" }}>{t.needsAttentionSub}</span>
               </div>
               {data.needs_attention.length === 0 && (
-                <div style={{ fontSize: 12.5, color: "var(--tx3)", padding: "8px 0" }}>Nothing critical open. Nice.</div>
+                <div style={{ fontSize: 12.5, color: "var(--tx3)", padding: "8px 0" }}>{t.nothingCritical}</div>
               )}
               {data.needs_attention.map((item) => (
                 <button
@@ -140,7 +140,7 @@ export function Dashboard() {
                       {item.title}
                     </span>
                   </span>
-                  <span className="chip">{item.axis}</span>
+                  <span className="chip">{strings.axesShort[item.axis]}</span>
                   <span style={{ color: "var(--tx3)" }}>{t.fix}</span>
                 </button>
               ))}
@@ -186,7 +186,7 @@ export function Dashboard() {
                   <span className="ptype"><span aria-hidden>{typeIcon(p.detected_type_id)}</span> {p.type_display}</span>
                   <span className="hs" style={{ color: healthColor(p.health_score) }}>
                     {p.status === "analyzing" ? "…" : p.health_score ?? "—"}
-                    <span className="sr-only"> {p.status === "analyzing" ? "analyzing" : bandLabel(p.health_score)}</span>
+                    <span className="sr-only"> {p.status === "analyzing" ? t.analyzing : bandLabel(p.health_score)}</span>
                   </span>
                 </div>
                 <div className="pcname">{p.name}</div>

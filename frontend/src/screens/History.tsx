@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { EmptyState, SeverityBadge, SevCounts } from "../components/ui";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { bandLabel, healthColor, relativeTime } from "../lib/format";
 import { ipc } from "../lib/ipc";
 import type { ScanDiff, ScanRow } from "../lib/types";
 import { useApp } from "../state/AppContext";
 
-const t = en.history;
+const t = strings.history;
 
 export function History() {
   const { id } = useParams();
@@ -44,9 +44,9 @@ export function History() {
       <EmptyState
         heading="h1"
         icon="✕"
-        title="Couldn't read history for this project"
+        title={t.readFailed}
         note={error}
-        action={<button className="btn sec" onClick={() => { setError(null); load(); }}>Rebuild</button>}
+        action={<button className="btn sec" onClick={() => { setError(null); load(); }}>{t.rebuild}</button>}
       />
     );
   }
@@ -66,7 +66,7 @@ export function History() {
   const exportHistory = async () => {
     try {
       const path = await ipc.exportReport(projectId, "json");
-      if (path) toast({ kind: "good", text: en.toasts.exported(path) });
+      if (path) toast({ kind: "good", text: strings.toasts.exported(path) });
     } catch (e) {
       toast({ kind: "err", text: String(e) });
     }
@@ -75,12 +75,12 @@ export function History() {
   return (
     <div>
       <div style={{ marginBottom: 6 }}>
-        <button className="flink" onClick={() => navigate(`/projects/${projectId}`)}>◂ {projectName || "Report"}</button>
+        <button className="flink" onClick={() => navigate(`/projects/${projectId}`)}>◂ {projectName || t.report}</button>
       </div>
       <div className="screen-h">
         <div>
           <h1>{t.title}</h1>
-          <div className="sub">{projectName} · {scans.length} scan{scans.length === 1 ? "" : "s"} · health over time</div>
+          <div className="sub">{t.sub(projectName, scans.length)}</div>
         </div>
         <button className="btn sec" onClick={exportHistory}>⤓ {t.export}</button>
       </div>
@@ -113,7 +113,7 @@ export function History() {
                 <select
                   className="tinput"
                   style={{ width: "auto", height: 26, display: "inline-block" }}
-                  aria-label="Diff selection"
+                  aria-label={t.diffSelection}
                   value={diffPair ? `${diffPair[0]}:${diffPair[1]}` : ""}
                   onChange={(e) => {
                     const [a, b] = e.target.value.split(":").map(Number);
@@ -122,7 +122,7 @@ export function History() {
                 >
                   {scans.slice(1).map((older) => (
                     <option key={older.id} value={`${older.id}:${scans[0].id}`}>
-                      {older.id === scans[1].id ? t.sinceLast : `vs ${relativeTime(older.finished_at)}`}
+                      {older.id === scans[1].id ? t.sinceLast : t.vs(relativeTime(older.finished_at))}
                     </option>
                   ))}
                 </select>
@@ -168,7 +168,7 @@ export function History() {
             </div>
           </div>
 
-          <div className="lab" style={{ margin: "22px 0 12px" }}>Run timeline</div>
+          <div className="lab" style={{ margin: "22px 0 12px" }}>{t.timeline}</div>
           <div className="card" style={{ overflow: "hidden" }}>
             {scans.map((s) => (
               <TimelineRow
@@ -183,18 +183,18 @@ export function History() {
           {diff && (
             <>
               <div className="lab" style={{ margin: "22px 0 12px" }}>
-                {t.changeLog} · {diffPair?.[0] === scans[1]?.id ? t.sinceLast : "selected diff"}
+                {t.changeLog} · {diffPair?.[0] === scans[1]?.id ? t.sinceLast : t.selectedDiff}
               </div>
               <div className="card" style={{ overflow: "hidden" }}>
                 {diff.resolved.length + diff.new_items.length + diff.persisting.length === 0 && (
-                  <div style={{ padding: 16, fontSize: 13, color: "var(--tx3)" }}>No changes between these scans.</div>
+                  <div style={{ padding: 16, fontSize: 13, color: "var(--tx3)" }}>{t.noChanges}</div>
                 )}
                 {diff.resolved.map((d) => (
                   <div key={`r-${d.fingerprint}`} className="prow">
                     <SeverityBadge severity="good" label={t.resolvedTag} />
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 600 }}>{d.title}</div>
-                      <div style={{ fontSize: 11.5, color: "var(--tx3)" }}>{d.axis}</div>
+                      <div style={{ fontSize: 11.5, color: "var(--tx3)" }}>{strings.axesShort[d.axis]}</div>
                     </div>
                   </div>
                 ))}
@@ -203,7 +203,7 @@ export function History() {
                     <SeverityBadge severity="critical" label={t.newTag} />
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 600 }}>{d.title}</div>
-                      <div style={{ fontSize: 11.5, color: "var(--tx3)" }}>{d.axis} · appeared this scan</div>
+                      <div style={{ fontSize: 11.5, color: "var(--tx3)" }}>{strings.axesShort[d.axis]} · {t.appeared}</div>
                     </div>
                   </div>
                 ))}
@@ -213,7 +213,7 @@ export function History() {
                     <div style={{ flex: 1 }}>
                       <div style={{ fontWeight: 600 }}>{d.title}</div>
                       <div style={{ fontSize: 11.5, color: d.severity === "critical" && d.open_scans >= 3 ? "var(--crit)" : "var(--tx3)" }}>
-                        {d.axis} · {t.openScans(d.open_scans)}
+                        {strings.axesShort[d.axis]} · {t.openScans(d.open_scans)}
                       </div>
                     </div>
                   </div>
@@ -240,7 +240,7 @@ function TimelineRow({ scan, selected, onSelect }: { scan: ScanRow; selected: bo
     >
       <span className="mono" style={{ color: "var(--tx3)", fontSize: 11, width: 64 }}>{relativeTime(scan.finished_at)}</span>
       <span style={{ flex: 1, fontSize: 12.5, color: "var(--tx2)", textAlign: "left" }}>{scan.run_mode_label || scan.scope}</span>
-      <span className="chip">{scan.status}</span>
+      <span className="chip">{t.statuses[scan.status] ?? scan.status}</span>
       <span className="mono" style={{ fontSize: 12, color: healthColor(scan.health_score_at_scan) }}>
         {scan.health_score_at_scan ?? "—"}
         <span className="sr-only"> {bandLabel(scan.health_score_at_scan)}</span>

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Codescry · Status</title>
+    <title data-de='Codescry · Status'>Codescry · Status</title>
     <meta
       name="description"
       content="Codescry runs entirely on your machine, so there is no service to go down. This page checks, from your browser, the third-party endpoints Codescry touches: the download host, the model host, and the npm / PyPI / NuGet version-check APIs."
@@ -30,29 +30,29 @@
     <div class="content">
       <nav class="top solid" id="topnav">
         <div class="wrap navrow">
-          <a href="/" class="wm"><span class="mk" aria-hidden="true"></span>CODESCRY</a>
+          <a href="/" class="wm" translate="no"><span class="mk" aria-hidden="true"></span>CODESCRY</a>
           <div class="navlinks">
-            <a href="/#modules">Modules</a>
-            <a href="/#axes">Analysis</a>
-            <a href="/#how">Method</a>
-            <a href="/#privacy">Privacy</a>
-            <a href="/#get">Download</a>
-            <a href="/#faq">FAQ</a>
-            <a href="/status" aria-current="page">Status</a>
-            <a href="https://github.com/makr07-sec/codescry" rel="noopener">Source</a>
+            <a href="/#modules" data-de='Module'>Modules</a>
+            <a href="/#axes" data-de='Analyse'>Analysis</a>
+            <a href="/#how" data-de='Methode'>Method</a>
+            <a href="/#privacy" data-de='Privatsphäre'>Privacy</a>
+            <a href="/#get" data-de='Download'>Download</a>
+            <a href="/#faq" translate="no">FAQ</a>
+            <a href="/status" aria-current="page" data-de='Status'>Status</a>
+            <a href="https://github.com/makr07-sec/codescry" rel="noopener" data-de='Quellcode'>Source</a>
           </div>
           <div style="display: flex; align-items: center; gap: 12px">
-            <a href="/#get" class="btn-dl">↓ Get it</a>
-            <button class="navtoggle" data-menu-toggle aria-label="Menu">≡</button>
+            <a href="/#get" class="btn-dl" data-de='↓ Holen'>↓ Get it</a>
+            <button class="navtoggle" data-menu-toggle aria-label="Menu" data-de-aria-label='Menü'>≡</button>
           </div>
         </div>
       </nav>
 
       <header class="st-head">
         <div class="wrap">
-          <span class="eyebrow">SYSTEM STATUS</span>
-          <h1 class="st-h1 disp">Nothing of ours<br />can go <span class="teal-t">down</span>.</h1>
-          <p class="st-lede">
+          <span class="eyebrow" data-de='SYSTEMSTATUS'>SYSTEM STATUS</span>
+          <h1 class="st-h1 disp" data-de='Bei uns kann<br />nichts <span class="teal-t">ausfallen</span>.'>Nothing of ours<br />can go <span class="teal-t">down</span>.</h1>
+          <p class="st-lede" data-de='Codescry scannt, bewertet und speichert alles <strong>auf deinem Rechner</strong> — keine Konten, keine API, kein Server von uns dazwischen. Das hier ist darum keine Verfügbarkeitsseite eines Dienstes. Es ist eine Live-Prüfung der wenigen <strong>fremden Adressen</strong>, die die App anspricht, jetzt gerade aus deinem Browser.'>
             Codescry scans, scores and stores everything <strong>on your machine</strong> — no accounts,
             no API, no server of ours in the path. So this is not an uptime page for a service. It is a
             live check of the few <strong>third-party endpoints</strong> the app touches, run from your
@@ -61,12 +61,12 @@
 
           <div class="st-banner" data-banner data-state="unknown">
             <span class="st-bdot" aria-hidden="true"></span>
-            <span class="st-btext" data-banner-text>Checking from your browser…</span>
-            <span class="st-bmeta" data-checked>checking…</span>
-            <button class="st-btn" data-recheck type="button">Re-check now</button>
+            <span class="st-btext" data-banner-text data-de='Wird aus deinem Browser geprüft …'>Checking from your browser…</span>
+            <span class="st-bmeta" data-checked data-de='wird geprüft …'>checking…</span>
+            <button class="st-btn" data-recheck type="button" data-de='Neu prüfen'>Re-check now</button>
           </div>
 
-          <p class="st-caveat">
+          <p class="st-caveat" data-de='<b>Lies die Ergebnisse als „von hier erreichbar“, nicht als „der Dienst läuft“.</b> Die Prüfungen laufen in deinem Browser. Ein Firmen-Proxy, eine Anmeldeseite im WLAN oder ein Inhaltsblocker erzeugen darum genau denselben roten Balken wie ein echter Ausfall. Der Verlauf liegt nur in diesem Browser (localStorage, die letzten 40 Prüfungen) — an uns wird nichts gemeldet, weil es kein Ziel dafür gibt.'>
             <b>Read these results as "reachable from here", not "the service is up".</b> The checks run in
             your browser, so a corporate proxy, a captive portal or a content blocker produces exactly the
             same red bar as a real outage. History is stored in this browser only (localStorage, last 40
@@ -94,30 +94,30 @@
 
       <section class="st-local">
         <div class="wrap">
-          <span class="eyebrow">ON YOUR MACHINE</span>
-          <h2 class="st-group-t disp" style="margin-top: 12px">The parts that actually decide whether a scan runs</h2>
-          <p class="st-group-n">
+          <span class="eyebrow" data-de='AUF DEINEM RECHNER'>ON YOUR MACHINE</span>
+          <h2 class="st-group-t disp" style="margin-top: 12px" data-de='Die Teile, die wirklich entscheiden, ob ein Scan läuft'>The parts that actually decide whether a scan runs</h2>
+          <p class="st-group-n" data-de='Sie liegen auf deinem Rechner, darum kann keine Webseite sie messen — die App prüft sie selbst und sperrt den Start mit einer klaren Begründung, wenn etwas fehlt.'>
             These live inside your machine, so no web page can measure them — the app checks them itself
             and blocks a run with a plain reason when one is missing (Spec §5.2, model gate).
           </p>
           <div class="st-local-grid">
             <div class="st-lcard">
-              <span class="st-k">LOCAL MODEL SERVER</span>
-              <b>Ollama · 127.0.0.1:11434</b>
-              <p>Every analysis call goes here. Not running means the run never starts, with a fix-it prompt instead of a stack trace.</p>
-              <code class="st-code">curl http://127.0.0.1:11434/api/tags</code>
+              <span class="st-k" data-de='LOKALER MODELLSERVER'>LOCAL MODEL SERVER</span>
+              <b translate="no">Ollama · 127.0.0.1:11434</b>
+              <p data-de='Jede Analyse geht hierhin. Läuft er nicht, startet der Scan gar nicht, und du bekommst eine Anleitung statt einer Fehlerwand.'>Every analysis call goes here. Not running means the run never starts, with a fix-it prompt instead of a stack trace.</p>
+              <code class="st-code" translate="no">curl http://127.0.0.1:11434/api/tags</code>
             </div>
             <div class="st-lcard">
-              <span class="st-k">MODEL WEIGHTS</span>
-              <b>Pulled once, then offline</b>
-              <p>Onboarding pulls the model and verifies it with a test prompt. After that the model host can vanish and scanning is unaffected.</p>
-              <code class="st-code">ollama list</code>
+              <span class="st-k" data-de='MODELLDATEIEN'>MODEL WEIGHTS</span>
+              <b data-de='Einmal laden, dann offline'>Pulled once, then offline</b>
+              <p data-de='Beim Einrichten wird das Modell geladen und mit einer Testfrage geprüft. Danach darf der Modell-Anbieter ausfallen, die Scans laufen weiter.'>Onboarding pulls the model and verifies it with a test prompt. After that the model host can vanish and scanning is unaffected.</p>
+              <code class="st-code" translate="no">ollama list</code>
             </div>
             <div class="st-lcard">
-              <span class="st-k">RESULTS STORE</span>
-              <b>SQLite in the app-data dir</b>
-              <p>Findings, scores and history. Settings shows the exact path, exports everything to JSON, and deletes it on request.</p>
-              <code class="st-code">Settings → Data → Open data folder</code>
+              <span class="st-k" data-de='ERGEBNISSPEICHER'>RESULTS STORE</span>
+              <b data-de='SQLite im Datenordner der App'>SQLite in the app-data dir</b>
+              <p data-de='Befunde, Bewertungen und Verlauf. Die Einstellungen zeigen den genauen Pfad, exportieren alles als JSON und löschen es auf Wunsch.'>Findings, scores and history. Settings shows the exact path, exports everything to JSON, and deletes it on request.</p>
+              <code class="st-code" data-de='Einstellungen → Daten → Datenordner öffnen'>Settings → Data → Open data folder</code>
             </div>
           </div>
         </div>
@@ -125,19 +125,19 @@
 
       <section class="st-inc">
         <div class="wrap">
-          <span class="eyebrow">INCIDENTS</span>
+          <span class="eyebrow" data-de='STÖRUNGEN'>INCIDENTS</span>
           <div class="st-inc-card">
-            <b>No incident history — there is no service to have incidents.</b>
-            <p>
+            <b data-de='Kein Störungsverlauf — es gibt keinen Dienst, der gestört sein könnte.'>No incident history — there is no service to have incidents.</b>
+            <p data-de='Schiefgehen kann ein fehlerhafter Build, kein Ausfall: eine Version, die sich nicht installieren lässt, ein abgebrochener Modell-Download, ein Scan, der hängt. Das wird offen auf GitHub verfolgt, und eine Korrektur kommt als neue Version statt als Statusmeldung.'>
               What can go wrong is a bad build, not an outage: a release that fails to install, a broken
               model pull, a scan that hangs. Those are tracked in the open on GitHub, and a fix ships as a
               new version rather than a status update.
             </p>
             <div class="st-inc-links">
-              <a href="https://github.com/makr07-sec/codescry-downloads/issues">▸ Open issues</a>
-              <a href="https://github.com/makr07-sec/codescry-downloads/releases">▸ Releases &amp; changelog</a>
-              <a href="mailto:support@codescry.app">▸ support@codescry.app</a>
-              <button type="button" class="st-inc-clear mono" data-clear>▸ Clear this browser's check history</button>
+              <a href="https://github.com/makr07-sec/codescry-downloads/issues" data-de='▸ Offene Meldungen'>▸ Open issues</a>
+              <a href="https://github.com/makr07-sec/codescry-downloads/releases" data-de='▸ Versionen und Changelog'>▸ Releases &amp; changelog</a>
+              <a href="mailto:support@codescry.app" translate="no">▸ support@codescry.app</a>
+              <button type="button" class="st-inc-clear mono" data-clear data-de='▸ Prüfverlauf dieses Browsers löschen'>▸ Clear this browser's check history</button>
             </div>
           </div>
         </div>
@@ -146,47 +146,47 @@
       <footer class="foot">
         <div class="wrap">
           <div class="foot-top">
-            <a href="/" class="wm wm-big"><span class="mk mk-big" aria-hidden="true"></span>CODESCRY</a>
-            <p class="foot-tag">Audit everything you've built. Spark what's next. Entirely on your machine.</p>
-            <p class="foot-source mono">SOURCE AVAILABLE · <a href="https://github.com/makr07-sec/codescry" rel="noopener">source code on GitHub</a> · <a href="/license">PolyForm Noncommercial 1.0.0</a> · <a href="/license#commercial-licence">commercial licence</a></p>
+            <a href="/" class="wm wm-big" translate="no"><span class="mk mk-big" aria-hidden="true"></span>CODESCRY</a>
+            <p class="foot-tag" data-de='Prüfe alles, was du gebaut hast. Finde, was als Nächstes kommt. Ganz auf deinem Rechner.'>Audit everything you've built. Spark what's next. Entirely on your machine.</p>
+            <p class="foot-source mono" data-de='QUELLCODE EINSEHBAR · <a href="https://github.com/makr07-sec/codescry" rel="noopener">Quellcode auf GitHub</a> · <a href="/license">PolyForm Noncommercial 1.0.0</a> · <a href="/license#commercial-licence">Geschäftslizenz</a>'>SOURCE AVAILABLE · <a href="https://github.com/makr07-sec/codescry" rel="noopener">source code on GitHub</a> · <a href="/license">PolyForm Noncommercial 1.0.0</a> · <a href="/license#commercial-licence">commercial licence</a></p>
           </div>
           <div class="foot-cols">
-            <div class="foot-badge mono"><span class="fb-dot" aria-hidden="true"></span>LOCAL · OFFLINE · ON-DEVICE</div>
-            <div class="foot-col"><span class="foot-h mono">PRODUCT</span><a href="/#axes">Analysis</a><a href="/#get">Download</a><a href="/changelog">Changelog</a></div>
-            <div class="foot-col"><span class="foot-h mono">RESOURCES</span><a href="/guide">User guide</a><a href="/requirements">System requirements</a><a href="https://ollama.com/library">Model info</a><a href="https://github.com/makr07-sec/codescry-downloads/releases/latest">Verify builds</a><a href="/status">Status</a><a href="https://github.com/makr07-sec/codescry">Source code (GitHub)</a></div>
-            <div class="foot-col"><span class="foot-h mono">LEGAL</span><a href="/privacy">Privacy policy</a><a href="/imprint">Imprint / Impressum</a><a href="/license">License (noncommercial)</a><a href="/license#commercial-licence">Commercial licence</a><a href="/terms">Terms of use</a><a href="https://github.com/makr07-sec/codescry-downloads">Community</a></div>
+            <div class="foot-badge mono" data-de='<span class="fb-dot" aria-hidden="true"></span>LOKAL · OFFLINE · AUF DEM GERÄT'><span class="fb-dot" aria-hidden="true"></span>LOCAL · OFFLINE · ON-DEVICE</div>
+            <div class="foot-col"><span class="foot-h mono" data-de='PRODUKT'>PRODUCT</span><a href="/#axes" data-de='Analyse'>Analysis</a><a href="/#get" data-de='Download'>Download</a><a href="/changelog" data-de='Changelog'>Changelog</a></div>
+            <div class="foot-col"><span class="foot-h mono" data-de='HILFE'>RESOURCES</span><a href="/guide" data-de='Anleitung'>User guide</a><a href="/requirements" data-de='Systemanforderungen'>System requirements</a><a href="https://ollama.com/library" data-de='Modell-Infos'>Model info</a><a href="https://github.com/makr07-sec/codescry-downloads/releases/latest" data-de='Builds prüfen'>Verify builds</a><a href="/status" data-de='Status'>Status</a><a href="https://github.com/makr07-sec/codescry" data-de='Quellcode (GitHub)'>Source code (GitHub)</a></div>
+            <div class="foot-col"><span class="foot-h mono" data-de='RECHTLICHES'>LEGAL</span><a href="/privacy" data-de='Datenschutz'>Privacy policy</a><a href="/imprint" data-de='Impressum'>Imprint / Impressum</a><a href="/license" data-de='Lizenz (nicht kommerziell)'>License (noncommercial)</a><a href="/license#commercial-licence" data-de='Geschäftslizenz'>Commercial licence</a><a href="/terms" data-de='Nutzungsbedingungen'>Terms of use</a><a href="https://github.com/makr07-sec/codescry-downloads" data-de='Community'>Community</a></div>
             <div class="foot-col">
-              <span class="foot-h mono">CONTACT</span>
-              <a href="/contact">Contact</a>
-              <a href="mailto:support@codescry.app" class="foot-mail mono">support@codescry.app</a>
-              <a href="https://github.com/makr07-sec/codescry-downloads/issues">Report an issue</a>
-              <span class="foot-fine">No form to a server, no ticket queue — plain email and a public issue tracker.</span>
+              <span class="foot-h mono" data-de='KONTAKT'>CONTACT</span>
+              <a href="/contact" data-de='Kontakt'>Contact</a>
+              <a href="mailto:support@codescry.app" class="foot-mail mono" translate="no">support@codescry.app</a>
+              <a href="https://github.com/makr07-sec/codescry-downloads/issues" data-de='Fehler melden'>Report an issue</a>
+              <span class="foot-fine" data-de='Kein Formular an einen Server, kein Ticketsystem — normale E-Mail und eine öffentliche Fehlerliste.'>No form to a server, no ticket queue — plain email and a public issue tracker.</span>
             </div>
           </div>
           <div class="foot-imprint mono">
-            <span class="fi-h">IMPRINT</span>
-            <span><b>Marvin Krieg</b> — HelveticLabs (sole proprietorship)</span>
-            <span>c/o SwissMailBox 170, 12 Rue Le Corbusier, 1208 Genève, Switzerland</span>
-            <span><a href="mailto:support@codescry.app">support@codescry.app</a></span>
-            <span>Swiss law · courts of Genève</span>
-            <span><a href="/imprint">Full imprint / Impressum</a></span>
+            <span class="fi-h" data-de='IMPRESSUM'>IMPRINT</span>
+            <span data-de='<b>Marvin Krieg</b> — HelveticLabs (Einzelunternehmen)'><b>Marvin Krieg</b> — HelveticLabs (sole proprietorship)</span>
+            <span data-de='c/o SwissMailBox 170, 12 Rue Le Corbusier, 1208 Genève, Schweiz'>c/o SwissMailBox 170, 12 Rue Le Corbusier, 1208 Genève, Switzerland</span>
+            <span><a href="mailto:support@codescry.app" translate="no">support@codescry.app</a></span>
+            <span data-de='Schweizer Recht · Gerichtsstand Genf'>Swiss law · courts of Genève</span>
+            <span><a href="/imprint" data-de='Ganzes Impressum'>Full imprint / Impressum</a></span>
           </div>
           <div class="foot-bottom mono">
-            <span>codescry.app/status</span>
-            <span>© 2026 Codescry — a <a href="https://www.helveticlabs.org/" target="_blank" rel="noopener noreferrer">HelveticLabs</a> project · free for personal use</span>
+            <span translate="no">codescry.app/status</span>
+            <span data-de='© 2026 Codescry — ein Projekt von <a href="https://www.helveticlabs.org/" target="_blank" rel="noopener noreferrer">HelveticLabs</a> · gratis für private Nutzung'>© 2026 Codescry — a <a href="https://www.helveticlabs.org/" target="_blank" rel="noopener noreferrer">HelveticLabs</a> project · free for personal use</span>
           </div>
         </div>
       </footer>
 
       <div class="mobmenu" data-mobmenu hidden>
-        <button class="mm-x" data-menu-toggle aria-label="Close menu">✕</button>
-        <a href="/#modules" class="disp">Modules</a>
-        <a href="/#axes" class="disp">Analysis</a>
-        <a href="/#how" class="disp">Method</a>
-        <a href="/#privacy" class="disp">Privacy</a>
-        <a href="/#get" class="disp">Download</a>
-        <a href="/status" class="disp">Status</a>
-        <a href="https://github.com/makr07-sec/codescry" rel="noopener" class="disp">Source</a>
+        <button class="mm-x" data-menu-toggle aria-label="Close menu" data-de-aria-label='Menü schliessen'>✕</button>
+        <a href="/#modules" class="disp" data-de='Module'>Modules</a>
+        <a href="/#axes" class="disp" data-de='Analyse'>Analysis</a>
+        <a href="/#how" class="disp" data-de='Methode'>Method</a>
+        <a href="/#privacy" class="disp" data-de='Privatsphäre'>Privacy</a>
+        <a href="/#get" class="disp" data-de='Download'>Download</a>
+        <a href="/status" class="disp" data-de='Status'>Status</a>
+        <a href="https://github.com/makr07-sec/codescry" rel="noopener" class="disp" data-de='Quellcode'>Source</a>
       </div>
     </div>
     <script type="module" src="/src/landing/status.ts"></script>

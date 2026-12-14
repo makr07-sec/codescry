@@ -9,6 +9,8 @@
  * by us, because we have no vantage point to assert from.
  */
 
+import { tr } from "./i18n";
+
 export type CheckState = "up" | "degraded" | "down" | "unknown";
 
 /** One measurement of one monitor, from this browser. */
@@ -51,10 +53,10 @@ export function overall(states: readonly CheckState[]): CheckState {
 }
 
 const BANNERS: Record<CheckState, string> = {
-  up: "All external endpoints reachable",
-  degraded: "Some endpoints answering slowly or partially",
-  down: "Some endpoints unreachable from this browser",
-  unknown: "Checking from your browser…",
+  up: tr("All external endpoints reachable", "Alle fremden Adressen erreichbar"),
+  degraded: tr("Some endpoints answering slowly or partially", "Einige Adressen antworten langsam oder nur teilweise"),
+  down: tr("Some endpoints unreachable from this browser", "Einige Adressen sind von diesem Browser aus nicht erreichbar"),
+  unknown: tr("Checking from your browser…", "Wird aus deinem Browser geprüft …"),
 };
 
 export function bannerText(state: CheckState): string {
@@ -127,11 +129,12 @@ export function formatPct(pct: number | null): string {
 /** Coarse "when" for beat tooltips and the last-checked line. */
 export function formatAgo(from: number, now: number): string {
   const secs = Math.max(0, Math.round((now - from) / 1000));
-  if (secs < 10) return "just now";
-  if (secs < 60) return `${secs}s ago`;
+  if (secs < 10) return tr("just now", "gerade eben");
+  if (secs < 60) return tr(`${secs}s ago`, `vor ${secs} s`);
   const mins = Math.round(secs / 60);
-  if (mins < 60) return `${mins}m ago`;
+  if (mins < 60) return tr(`${mins}m ago`, `vor ${mins} min`);
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
-  return `${Math.round(hours / 24)}d ago`;
+  if (hours < 24) return tr(`${hours}h ago`, `vor ${hours} h`);
+  const days = Math.round(hours / 24);
+  return tr(`${days}d ago`, `vor ${days} T.`);
 }

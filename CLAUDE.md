@@ -21,7 +21,8 @@ Key implementation points:
   constrained output, one bounded retry (`src-tauri/src/model.rs`). Model gate blocks runs.
 - Scan queue with pause/cancel/skip + streamed `run:status`/`run:log` events (`scan.rs`).
 - Health score hardcoded 15/5/1; finding fingerprints drive resolve/snooze/reopened.
-- UI strings live in `frontend/src/i18n/en.ts` (EN-only, externalized).
+- UI strings: `frontend/src/i18n/en.ts` and `de.ts` (same type, so a missing German text fails
+  the build); read them through `strings` from `src/i18n`.
 - Landing page = second Vite entry `frontend/landing.html` (v2 layout, teal accent).
 - Website admin console = `frontend/admin.html` + `src/landing/admin.ts` (vanilla TS like the
   other site pages), served at `/admin`; API in `backend/src/app/` (`routes/auth_helvetic.py`,
@@ -70,6 +71,14 @@ user-changelog skill before every PR.
 
 ## Conventions
 
+- **Every text a person reads exists in English and German** — screens, native dialogs, Rust
+  messages and findings (`tr("English", "Deutsch")` / `trf!` from `src-tauri/src/i18n.rs`; stored
+  enum values stay English), website (`data-de` next to the English in the page, `tr()` from
+  `src/landing/i18n.ts`), guide and requirements (`docs/*.de.md`, same headings), store listing.
+  German is Swiss: "ss", never the sharp s, and "du". Legal texts and changelog entries stay
+  English. `src/i18n/literals.test.ts` and `src/landing/siteI18n.test.ts` fail on English-only
+  text; check new screens in German in the 980 px window and the site at 320 px. Method:
+  app-template `docs/I18N.md`.
 - **Text is never cut off.** No `text-overflow: ellipsis`, `nowrap` or clipping on anything a
   person reads. Let it wrap (`overflow-wrap: anywhere` for URLs and paths) and check a 320px
   phone width, not only the desktop.

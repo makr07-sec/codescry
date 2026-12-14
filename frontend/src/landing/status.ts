@@ -20,6 +20,7 @@ import "@fontsource/jetbrains-mono/700.css";
 import "./landing.css";
 import "./status.css";
 import { wireMenu, wireNav } from "./chrome";
+import { localizePage, tr } from "./i18n";
 import {
   BEAT_CAP,
   HISTORY_KEY,
@@ -61,50 +62,61 @@ const AGO_TICK_MS = 10_000;
 
 const GROUPS: MonitorGroup[] = [
   {
-    title: "Getting Codescry",
-    note: "What has to answer for a first install to work. Only the download host is ours.",
+    title: tr("Getting Codescry", "Codescry bekommen"),
+    note: tr(
+      "What has to answer for a first install to work. Only the download host is ours.",
+      "Was antworten muss, damit die erste Installation klappt. Nur die Download-Adresse ist von uns.",
+    ),
     monitors: [
       {
         id: "releases",
-        name: "Download host",
+        name: tr("Download host", "Download-Server"),
         host: "github.com",
         // no-cors: GitHub serves release files without CORS headers, so a
         // cors-mode probe would fail on a host that is perfectly healthy. An
         // opaque response still proves reach.
         url: "https://github.com/makr07-sec/codescry-downloads/releases/latest/download/SHA256SUMS",
         mode: "no-cors",
-        why: "Installers, SHA256SUMS and the updater manifest are served from here.",
+        why: tr(
+          "Installers, SHA256SUMS and the updater manifest are served from here.",
+          "Von hier kommen die Installer, SHA256SUMS und die Update-Liste.",
+        ),
       },
       {
         id: "ollama",
-        name: "Model host",
+        name: tr("Model host", "Modell-Server"),
         host: "ollama.com",
         url: "https://ollama.com/favicon.ico",
         mode: "no-cors",
-        why: "The first-run model pull goes to the Ollama library.",
+        why: tr(
+          "The first-run model pull goes to the Ollama library.",
+          "Beim ersten Start wird das Modell aus der Ollama-Bibliothek geladen.",
+        ),
       },
       {
         id: "site",
-        name: "This page",
+        name: tr("This page", "Diese Seite"),
         host: "codescry.app",
         url: "/favicon.ico",
         mode: "cors",
-        why: "You are reading it, so it answered at least once.",
+        why: tr("You are reading it, so it answered at least once.", "Du liest sie, also hat sie mindestens einmal geantwortet."),
       },
     ],
   },
   {
-    title: "Version checks (opt-in)",
-    note:
+    title: tr("Version checks", "Versionsabfragen"),
+    note: tr(
       "Touched only by the outdated axis, and only with offline mode off. Package names go out; your code never does. All three failing costs you version numbers — scans still run.",
+      "Nur der Bereich „Veraltete Technik“ spricht sie an, und nur ohne Offline-Modus. Paketnamen gehen raus, dein Code nie. Fallen alle drei aus, fehlen dir nur die Versionsnummern — die Scans laufen trotzdem.",
+    ),
     monitors: [
       {
         id: "npm",
-        name: "npm registry",
+        name: tr("npm registry", "npm-Registry"),
         host: "registry.npmjs.org",
         url: "https://registry.npmjs.org/react/latest",
         mode: "cors",
-        why: "Latest versions for package.json dependencies.",
+        why: tr("Latest versions for package.json dependencies.", "Neuste Versionen zu den Paketen aus package.json."),
       },
       {
         id: "pypi",
@@ -112,7 +124,10 @@ const GROUPS: MonitorGroup[] = [
         host: "pypi.org",
         url: "https://pypi.org/pypi/pip/json",
         mode: "cors",
-        why: "Latest versions for requirements / pyproject dependencies.",
+        why: tr(
+          "Latest versions for requirements / pyproject dependencies.",
+          "Neuste Versionen zu den Paketen aus requirements / pyproject.",
+        ),
       },
       {
         id: "nuget",
@@ -120,7 +135,10 @@ const GROUPS: MonitorGroup[] = [
         host: "api.nuget.org",
         url: "https://api.nuget.org/v3/index.json",
         mode: "cors",
-        why: "Latest versions for .csproj / packages.config dependencies.",
+        why: tr(
+          "Latest versions for .csproj / packages.config dependencies.",
+          "Neuste Versionen zu den Paketen aus .csproj / packages.config.",
+        ),
       },
     ],
   },
@@ -129,10 +147,10 @@ const GROUPS: MonitorGroup[] = [
 const ALL: Monitor[] = GROUPS.flatMap((g) => g.monitors);
 
 const STATE_LABEL: Record<CheckState, string> = {
-  up: "Reachable",
-  degraded: "Degraded",
-  down: "Unreachable",
-  unknown: "Checking…",
+  up: tr("Reachable", "Erreichbar"),
+  degraded: tr("Degraded", "Eingeschränkt"),
+  down: tr("Unreachable", "Nicht erreichbar"),
+  unknown: tr("Checking…", "Wird geprüft …"),
 };
 
 let history: History = {};
@@ -212,13 +230,19 @@ function renderRow(monitor: Monitor): HTMLElement {
   const strip = el("div", "st-strip");
   strip.dataset.strip = monitor.id;
   strip.setAttribute("role", "img");
-  strip.setAttribute("aria-label", monitor.name + ": last " + BEAT_CAP + " checks from this browser");
+  strip.setAttribute(
+    "aria-label",
+    tr(
+      `${monitor.name}: last ${BEAT_CAP} checks from this browser`,
+      `${monitor.name}: die letzten ${BEAT_CAP} Prüfungen dieses Browsers`,
+    ),
+  );
 
   const meta = el("div", "st-meta mono");
   meta.append(
-    el("span", "st-uptime", "no history yet"),
+    el("span", "st-uptime", tr("no history yet", "noch kein Verlauf")),
     el("span", "st-sep", "·"),
-    el("span", "st-lat", "median —"),
+    el("span", "st-lat", tr("median —", "Median —")),
   );
 
   row.append(head, strip, meta, el("p", "st-why", monitor.why));
@@ -259,9 +283,12 @@ function renderRowState(monitor: Monitor): void {
   }
   if (uptime) {
     const pct = uptimePct(beats);
-    uptime.textContent = pct === null ? "no history yet" : formatPct(pct) + " reachable";
+    uptime.textContent =
+      pct === null
+        ? tr("no history yet", "noch kein Verlauf")
+        : tr(`${formatPct(pct)} reachable`, `${formatPct(pct)} erreichbar`);
   }
-  if (latency) latency.textContent = "median " + formatMs(medianMs(beats));
+  if (latency) latency.textContent = tr("median ", "Median ") + formatMs(medianMs(beats));
   renderStrip(monitor);
 }
 
@@ -281,7 +308,9 @@ function renderChecked(): void {
   const node = document.querySelector<HTMLElement>("[data-checked]");
   if (!node) return;
   node.textContent =
-    lastChecked === null ? "checking…" : "last checked " + formatAgo(lastChecked, Date.now());
+    lastChecked === null
+      ? tr("checking…", "wird geprüft …")
+      : tr("last checked ", "zuletzt geprüft ") + formatAgo(lastChecked, Date.now());
 }
 
 async function runChecks(): Promise<void> {
@@ -338,6 +367,7 @@ function wireClear(): void {
   });
 }
 
+localizePage();
 history = loadHistory();
 wireNav();
 wireMenu();

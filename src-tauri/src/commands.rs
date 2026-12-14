@@ -1,5 +1,6 @@
 //! Tauri command surface — mirrors the conceptual operation surface (spec §8).
 
+use crate::i18n::{self, tr, trf};
 use crate::model::Engine;
 use crate::paths;
 use crate::scan::{ScanState, CANCEL_HARD, CANCEL_NONE, CANCEL_SOFT};
@@ -27,7 +28,7 @@ pub struct AppState {
 type Cmd<T> = Result<T, String>;
 
 fn db_err(e: rusqlite::Error) -> String {
-    format!("storage error: {e}")
+    trf!("storage error: {e}", "Speicherfehler: {e}")
 }
 
 fn file_path_to_string(fp: FilePath) -> String {
@@ -42,6 +43,15 @@ fn file_path_to_string(fp: FilePath) -> String {
             Err(_) => u.path().to_string(),
         },
     }
+}
+
+// ---------- language ----------
+
+/// The webview's language, so errors, logs, findings and exports match it. Not
+/// async on purpose: it takes effect before any command sent after it.
+#[tauri::command]
+pub fn set_language(lang: String) {
+    i18n::set(&lang);
 }
 
 // ---------- bootstrap & settings ----------
@@ -111,15 +121,19 @@ pub async fn set_root(state: State<'_, AppState>, path: String, depth: i64) -> C
     // treats the stored root as the boundary for reads, so it has to be a real,
     // canonical, absolute directory rather than whatever was passed in.
     if paths::is_suspicious(&path) {
-        return Err("that is not a valid folder path — choose a folder".into());
+        return Err(tr(
+            "that is not a valid folder path — choose a folder",
+            "Das ist kein gültiger Ordnerpfad — wähle einen Ordner",
+        )
+        .into());
     }
     let dir = paths::canonical(Path::new(&path))
-        .map_err(|_| "folder is not readable — choose another folder".to_string())?;
+        .map_err(|_| unreadable_folder())?;
     if !dir.is_dir() {
-        return Err("folder is not readable — choose another folder".into());
+        return Err(unreadable_folder());
     }
     let detected = detect::detect_projects(&dir, depth)
-        .map_err(|e| format!("couldn't read that folder: {e}"))?;
+        .map_err(|e| trf!("couldn't read that folder: {e}", "Der Ordner liess sich nicht lesen: {e}"))?;
     // Store the canonical form so re-pointing the root compares like with like
     // (store::set_root matches on the string, and a differently-spelled path to
     // the same folder would otherwise wipe the portfolio).
@@ -127,15 +141,41 @@ pub async fn set_root(state: State<'_, AppState>, path: String, depth: i64) -> C
     let conn = state.db.lock().expect("db lock");
     let root_id = store::set_root(&conn, &path, depth).map_err(db_err)?;
     store::sync_detected(&conn, root_id, &detected).map_err(db_err)?;
-    let root = store::get_root(&conn).ok_or("root missing after save")?;
+    let root = store::get_root(&conn)
+        .ok_or_else(|| tr("root missing after save", "Der Ordner fehlt nach dem Speichern"))?;
     Ok(DetectionResult { root, projects: detected })
+}
+
+fn unreadable_folder() -> String {
+    tr(
+        "folder is not readable — choose another folder",
+        "Der Ordner ist nicht lesbar — wähle einen anderen",
+    )
+    .into()
+}
+
+fn project_not_found() -> String {
+    tr("project not found", "Projekt nicht gefunden").into()
+}
+
+fn unreadable_image() -> String {
+    tr(
+        "couldn't read that image — try PNG/JPG",
+        "Das Bild liess sich nicht lesen — nimm PNG oder JPG",
+    )
+    .into()
+}
+
+fn scan_running() -> String {
+    tr("a scan is running — cancel it first", "Ein Scan läuft — brich ihn zuerst ab").into()
 }
 
 #[tauri::command]
 pub async fn redetect(state: State<'_, AppState>) -> Cmd<DetectionResult> {
     let (path, depth) = {
         let conn = state.db.lock().expect("db lock");
-        let root = store::get_root(&conn).ok_or("no projects folder configured")?;
+        let root = store::get_root(&conn)
+            .ok_or_else(|| tr("no projects folder configured", "Kein Projektordner eingerichtet"))?;
         (root.abs_path, root.scan_depth)
     };
     set_root(state, path, depth).await
@@ -160,7 +200,7 @@ pub async fn get_report(state: State<'_, AppState>, project_id: i64) -> Cmd<Proj
     let conn = state.db.lock().expect("db lock");
     store::get_report(&conn, project_id)
         .map_err(db_err)?
-        .ok_or_else(|| "project not found".into())
+        .ok_or_else(project_not_found)
 }
 
 #[tauri::command]
@@ -239,7 +279,7 @@ pub async fn list_models(state: State<'_, AppState>) -> Cmd<Vec<ModelInfo>> {
                 size_bytes: Some(size),
                 installed: true,
                 vision: false,
-                description: "Installed locally".into(),
+                description: tr("Installed locally", "Lokal installiert").into(),
                 ram_gb: 8,
             });
         }
@@ -303,7 +343,7 @@ pub async fn pause_run(app: AppHandle, state: State<'_, AppState>, paused: bool)
     // Nothing to pause outside a run, and a stray flag would pause the next one.
     // Say so instead of pretending: the run may have just ended.
     if !state.scan.active.load(Ordering::SeqCst) {
-        return Err("no scan is running".into());
+        return Err(tr("no scan is running", "Es läuft kein Scan").into());
     }
     state.scan.set_paused(paused);
     // Push the new state now: the loop would only report it at its next step.
@@ -386,7 +426,7 @@ pub async fn attach_screenshot(
             let picked = tauri::async_runtime::spawn_blocking(move || {
                 app.dialog()
                     .file()
-                    .add_filter("Images", &["png", "jpg", "jpeg", "webp"])
+                    .add_filter(tr("Images", "Bilder"), &["png", "jpg", "jpeg", "webp"])
                     .blocking_pick_file()
             })
             .await
@@ -398,12 +438,16 @@ pub async fn attach_screenshot(
         }
     };
     let src = paths::canonical(Path::new(&source))
-        .map_err(|_| "couldn't read that image — try PNG/JPG".to_string())?;
+        .map_err(|_| unreadable_image())?;
     if !src.is_file() {
-        return Err("couldn't read that image — try PNG/JPG".into());
+        return Err(unreadable_image());
     }
     if !picked_by_user && !screenshot_source_allowed(&state, &src) {
-        return Err("that image is outside your projects folder — attach it with the file picker".into());
+        return Err(tr(
+            "that image is outside your projects folder — attach it with the file picker",
+            "Das Bild liegt ausserhalb deines Projektordners — häng es über die Dateiauswahl an",
+        )
+        .into());
     }
     let ext = src
         .extension()
@@ -411,7 +455,7 @@ pub async fn attach_screenshot(
         .unwrap_or("png")
         .to_lowercase();
     if !["png", "jpg", "jpeg", "webp"].contains(&ext.as_str()) {
-        return Err("couldn't read that image — try PNG/JPG".into());
+        return Err(unreadable_image());
     }
     // Copy into the local results store — self-contained results (Decision 5).
     let shots = state.data_dir.join("screenshots");
@@ -422,9 +466,14 @@ pub async fn attach_screenshot(
     // one place the app writes outside the database.
     let dest = shots.join(format!("{project_id}-{}.{ext}", now_epoch()));
     if dest.parent() != Some(shots.as_path()) {
-        return Err("couldn't save the image into the results folder".into());
+        return Err(tr(
+            "couldn't save the image into the results folder",
+            "Das Bild liess sich nicht im Ergebnisordner speichern",
+        )
+        .into());
     }
-    std::fs::copy(&src, &dest).map_err(|e| format!("couldn't copy the image: {e}"))?;
+    std::fs::copy(&src, &dest)
+        .map_err(|e| trf!("couldn't copy the image: {e}", "Das Bild liess sich nicht kopieren: {e}"))?;
     let dest_str = paths::canonical_display(&dest).unwrap_or_else(|_| paths::display(&dest));
     let conn = state.db.lock().expect("db lock");
     store::save_screenshot(&conn, project_id, &dest_str, None).map_err(db_err)?;
@@ -485,7 +534,11 @@ pub async fn generate_ideas(state: State<'_, AppState>, keep_favorites: bool) ->
         (Engine::new(&s.engine_url), s.model, store::get_profile(&conn))
     };
     if profile.skills.is_empty() || profile.domains.is_empty() {
-        return Err("profile needs at least your skills and one domain".into());
+        return Err(tr(
+            "profile needs at least your skills and one domain",
+            "Das Profil braucht mindestens dein Können und ein Thema",
+        )
+        .into());
     }
     let generated = ideas::generate(&engine, &model, &profile, 9).await?;
     if !keep_favorites {
@@ -546,7 +599,8 @@ async fn save_text(app: AppHandle, suggested: String, contents: String) -> Cmd<O
         None => Ok(None),
         Some(fp) => {
             let path = file_path_to_string(fp);
-            std::fs::write(&path, contents).map_err(|e| format!("couldn't write file: {e}"))?;
+            std::fs::write(&path, contents)
+                .map_err(|e| trf!("couldn't write file: {e}", "Die Datei liess sich nicht schreiben: {e}"))?;
             Ok(Some(path))
         }
     }
@@ -563,7 +617,7 @@ pub async fn export_report(
         let conn = state.db.lock().expect("db lock");
         store::get_report(&conn, project_id)
             .map_err(db_err)?
-            .ok_or("project not found")?
+            .ok_or_else(project_not_found)?
     };
     let name = report.project.name.clone();
     let (file, contents) = if format == "json" {
@@ -629,7 +683,7 @@ pub async fn export_all_data(app: AppHandle, state: State<'_, AppState>) -> Cmd<
 #[tauri::command]
 pub async fn clear_results(state: State<'_, AppState>) -> Cmd<()> {
     if state.scan.active.load(Ordering::SeqCst) {
-        return Err("a scan is running — cancel it first".into());
+        return Err(scan_running());
     }
     state.scan.cancel.store(CANCEL_NONE, Ordering::SeqCst);
     let conn = state.db.lock().expect("db lock");
@@ -643,7 +697,7 @@ pub async fn clear_results(state: State<'_, AppState>) -> Cmd<()> {
 #[tauri::command]
 pub async fn reset_all_data(state: State<'_, AppState>) -> Cmd<AppSettings> {
     if state.scan.active.load(Ordering::SeqCst) {
-        return Err("a scan is running — cancel it first".into());
+        return Err(scan_running());
     }
     state.scan.cancel.store(CANCEL_NONE, Ordering::SeqCst);
     // The whole on-disk footprint, not just the database: attached screenshots
@@ -651,7 +705,9 @@ pub async fn reset_all_data(state: State<'_, AppState>) -> Cmd<AppSettings> {
     for dir in [state.data_dir.join("screenshots"), logs::dir(&state.data_dir)] {
         if dir.is_dir() {
             std::fs::remove_dir_all(&dir)
-                .map_err(|e| format!("couldn't delete {}: {e}", dir.display()))?;
+                .map_err(|e| {
+                    trf!("couldn't delete {}: {e}", "{} liess sich nicht löschen: {e}", dir.display())
+                })?;
         }
     }
     let conn = state.db.lock().expect("db lock");
@@ -678,7 +734,9 @@ pub async fn get_data_dir(state: State<'_, AppState>) -> Cmd<String> {
 /// is ever sent anywhere (features.md §9, PRIVACY.md).
 #[tauri::command]
 pub async fn log_client_error(state: State<'_, AppState>, error: logs::ClientError) -> Cmd<()> {
-    logs::append(&state.data_dir, &error).map_err(|e| format!("couldn't write the log file: {e}"))
+    logs::append(&state.data_dir, &error).map_err(|e| {
+        trf!("couldn't write the log file: {e}", "Die Protokolldatei liess sich nicht schreiben: {e}")
+    })
 }
 
 /// Opens the log folder in the OS file manager. The path is derived from the
@@ -688,10 +746,14 @@ pub async fn log_client_error(state: State<'_, AppState>, error: logs::ClientErr
 pub async fn reveal_logs(app: AppHandle, state: State<'_, AppState>) -> Cmd<()> {
     // Created up front so the button works on a machine that never crashed.
     let dir = logs::ensure_dir(&state.data_dir)
-        .map_err(|e| format!("couldn't create the log folder: {e}"))?;
+        .map_err(|e| {
+            trf!("couldn't create the log folder: {e}", "Der Protokollordner liess sich nicht anlegen: {e}")
+        })?;
     app.opener()
         .open_path(dir.to_string_lossy().to_string(), None::<&str>)
-        .map_err(|e| format!("couldn't open the log folder: {e}"))
+        .map_err(|e| {
+            trf!("couldn't open the log folder: {e}", "Der Protokollordner liess sich nicht öffnen: {e}")
+        })
 }
 
 #[tauri::command]
@@ -728,13 +790,21 @@ pub async fn install_update(app: AppHandle, state: State<'_, AppState>) -> Cmd<(
         store::get_settings(&conn).offline_mode
     };
     if offline {
-        return Err("offline mode is on — nothing is downloaded".into());
+        return Err(tr(
+            "offline mode is on — nothing is downloaded",
+            "Der Offline-Modus ist an — es wird nichts heruntergeladen",
+        )
+        .into());
     }
     if crate::update::is_store_package() {
-        return Err("the Microsoft Store installs updates for this copy".into());
+        return Err(tr(
+            "the Microsoft Store installs updates for this copy",
+            "Für diese Kopie installiert der Microsoft Store die Updates",
+        )
+        .into());
     }
     if state.updating.swap(true, Ordering::SeqCst) {
-        return Err("an update is already being installed".into());
+        return Err(tr("an update is already being installed", "Ein Update wird bereits installiert").into());
     }
     let result = run_update(&app, &state).await;
     state.updating.store(false, Ordering::SeqCst);
@@ -843,13 +913,21 @@ pub async fn resume_pending_run(app: AppHandle, state: State<'_, AppState>) -> C
     let (pending, project_ids) = {
         let conn = state.db.lock().expect("db lock");
         let Some(pending) = store::get_pending_run(&conn) else {
-            return Err("there is no paused run to continue".into());
+            return Err(tr(
+                "there is no paused run to continue",
+                "Es gibt keinen pausierten Scan zum Fortsetzen",
+            )
+            .into());
         };
         let ids = store::existing_project_ids(&conn, &pending.project_ids).map_err(db_err)?;
         if ids.is_empty() {
             // An empty list would mean "all projects" to start_run.
             store::clear_pending_run(&conn).map_err(db_err)?;
-            return Err("the projects of the paused run are gone — nothing to continue".into());
+            return Err(tr(
+                "the projects of the paused run are gone — nothing to continue",
+                "Die Projekte des pausierten Scans sind weg — es gibt nichts fortzusetzen",
+            )
+            .into());
         }
         (pending, ids)
     };
@@ -879,11 +957,17 @@ pub async fn discard_pending_run(state: State<'_, AppState>) -> Cmd<()> {
 #[tauri::command]
 pub async fn open_release_page(app: AppHandle, url: String) -> Cmd<()> {
     if !update::is_release_url(&url) {
-        return Err("refusing to open a non-release URL".into());
+        return Err(tr(
+            "refusing to open a non-release URL",
+            "Diese Adresse wird nicht geöffnet: Sie ist nicht die Download-Seite",
+        )
+        .into());
     }
-    app.opener()
-        .open_url(url, None::<&str>)
-        .map_err(|e| format!("couldn't open the browser: {e}"))
+    app.opener().open_url(url, None::<&str>).map_err(browser_failed)
+}
+
+fn browser_failed(e: impl std::fmt::Display) -> String {
+    trf!("couldn't open the browser: {e}", "Der Browser liess sich nicht öffnen: {e}")
 }
 
 /// Opens a blank support email in the system mail client. The repository is
@@ -894,7 +978,5 @@ pub async fn open_release_page(app: AppHandle, url: String) -> Cmd<()> {
 #[tauri::command]
 pub async fn open_feedback_page(app: AppHandle) -> Cmd<()> {
     let url = "mailto:support@codescry.app?subject=Codescry%20feedback".to_string();
-    app.opener()
-        .open_url(url, None::<&str>)
-        .map_err(|e| format!("couldn't open the browser: {e}"))
+    app.opener().open_url(url, None::<&str>).map_err(browser_failed)
 }

@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { EmptyState, HealthBar, SegRadio, SeverityBadge, SevCounts } from "../components/ui";
-import { en } from "../i18n/en";
+import { strings } from "../i18n";
 import { bandLabel, healthBand, healthColor, relativeTime, typeIcon } from "../lib/format";
 import { ipc } from "../lib/ipc";
 import type { Project } from "../lib/types";
 import { useApp } from "../state/AppContext";
 
-const t = en.projects;
+const t = strings.projects;
 
 type SortKey = "severity" | "name" | "health" | "recency";
 
@@ -28,11 +28,11 @@ function severityWeight(p: Project): number {
 
 /** Worst open level on a project — as a word, not only as a color. */
 function worstLevel(p: Project): { color: string; label: string } {
-  if (p.open_critical > 0) return { color: "var(--crit)", label: "worst: critical" };
-  if (p.open_suggested > 0) return { color: "var(--sugg)", label: "worst: suggested" };
-  if (p.open_optional > 0) return { color: "var(--opt)", label: "worst: optional" };
-  if (p.status === "analyzed") return { color: "var(--good)", label: "no open findings" };
-  return { color: "var(--line)", label: "not analyzed" };
+  if (p.open_critical > 0) return { color: "var(--crit)", label: t.worstCritical };
+  if (p.open_suggested > 0) return { color: "var(--sugg)", label: t.worstSuggested };
+  if (p.open_optional > 0) return { color: "var(--opt)", label: t.worstOptional };
+  if (p.status === "analyzed") return { color: "var(--good)", label: t.noOpen };
+  return { color: "var(--line)", label: t.worstNotAnalyzed };
 }
 
 export function Projects() {
@@ -84,7 +84,10 @@ export function Projects() {
   const activeFilters: Array<[string, () => void]> = [];
   if (query) activeFilters.push([`“${query}”`, () => setParams({})]);
   if (typeFilter) activeFilters.push([typeFilter, () => setTypeFilter(null)]);
-  if (bandFilter) activeFilters.push([bandFilter, () => setBandFilter(null)]);
+  if (bandFilter) {
+    const bands: Record<string, string> = { "at-risk": t.bandAtRisk, fair: t.bandFair, healthy: t.bandHealthy };
+    activeFilters.push([bands[bandFilter] ?? bandFilter, () => setBandFilter(null)]);
+  }
   if (techFilter) activeFilters.push([techFilter, () => setTechFilter(null)]);
 
   const clearAll = () => {
@@ -117,19 +120,19 @@ export function Projects() {
       <div className="screen-h">
         <div>
           <h1>{t.title}</h1>
-          <div className="sub">{projects.length} detected · sorted by {sort}</div>
+          <div className="sub">{t.sub(projects.length, t.sortNames[sort])}</div>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
           <SegRadio
-            label="View"
+            label={t.view}
             value={view}
             onChange={setView}
             options={[
-              { value: "table", label: "Table view", content: "▤", iconOnly: true },
-              { value: "grid", label: "Grid view", content: "▦", iconOnly: true },
+              { value: "table", label: t.tableView, content: "▤", iconOnly: true },
+              { value: "grid", label: t.gridView, content: "▦", iconOnly: true },
             ]}
           />
-          <button className="btn pri" onClick={() => openPicker()}>▶ Run</button>
+          <button className="btn pri" onClick={() => openPicker()}>▶ {t.run}</button>
         </div>
       </div>
 
@@ -142,15 +145,15 @@ export function Projects() {
           value={query}
           onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {})}
         />
-        <select className="tinput" style={{ width: "auto" }} value={typeFilter ?? ""} onChange={(e) => setTypeFilter(e.target.value || null)} aria-label="Type filter">
-          <option value="">Type: all</option>
+        <select className="tinput" style={{ width: "auto" }} value={typeFilter ?? ""} onChange={(e) => setTypeFilter(e.target.value || null)} aria-label={t.typeFilter}>
+          <option value="">{t.typeAll}</option>
           {types.map((ty) => <option key={ty} value={ty}>{ty}</option>)}
         </select>
-        <select className="tinput" style={{ width: "auto" }} value={bandFilter ?? ""} onChange={(e) => setBandFilter(e.target.value || null)} aria-label="Score band filter">
-          <option value="">Score band: all</option>
-          <option value="at-risk">At risk (0–49)</option>
-          <option value="fair">Fair (50–79)</option>
-          <option value="healthy">Healthy (80–100)</option>
+        <select className="tinput" style={{ width: "auto" }} value={bandFilter ?? ""} onChange={(e) => setBandFilter(e.target.value || null)} aria-label={t.bandFilter}>
+          <option value="">{t.bandAll}</option>
+          <option value="at-risk">{t.bandAtRisk}</option>
+          <option value="fair">{t.bandFair}</option>
+          <option value="healthy">{t.bandHealthy}</option>
         </select>
         <button
           className={`fchip ${critOnly ? "on crit" : ""}`}
@@ -160,12 +163,12 @@ export function Projects() {
           <span aria-hidden>▲</span> {t.hasCritical}
         </button>
         <span style={{ marginLeft: "auto", fontSize: 12, color: "var(--tx3)" }}>
-          Sort:{" "}
-          <select className="tinput" style={{ width: "auto", display: "inline-block", height: 26 }} value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort">
-            <option value="severity">Severity</option>
-            <option value="health">Score</option>
-            <option value="name">Name</option>
-            <option value="recency">Recency</option>
+          {t.sortLabel}:{" "}
+          <select className="tinput" style={{ width: "auto", display: "inline-block", height: 26 }} value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label={t.sortLabel}>
+            <option value="severity">{t.sortOptions.severity}</option>
+            <option value="health">{t.sortOptions.health}</option>
+            <option value="name">{t.sortOptions.name}</option>
+            <option value="recency">{t.sortOptions.recency}</option>
           </select>
         </span>
       </div>
@@ -173,7 +176,7 @@ export function Projects() {
       {activeFilters.length > 0 && (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
           {activeFilters.map(([label, clear]) => (
-            <button key={label} className="chip" onClick={clear}>{label} <span aria-hidden>✕</span><span className="sr-only">— clear filter</span></button>
+            <button key={label} className="chip" onClick={clear}>{label} <span aria-hidden>✕</span><span className="sr-only">{t.clearFilter}</span></button>
           ))}
           <button className="flink" onClick={clearAll}>{t.clearFilters}</button>
         </div>
@@ -181,12 +184,12 @@ export function Projects() {
 
       {selected.length > 0 && (
         <div className="banner warn" style={{ background: "var(--accent-wash)", borderColor: "var(--accent)" }}>
-          <span>{selected.length} selected</span>
+          <span>{t.selected(selected.length)}</span>
           <span style={{ marginLeft: "auto", display: "flex", gap: 8 }}>
             <button className="btn sec" onClick={() => openPicker({ projectIds: selected })}>
               {t.scanSelected(selected.length)}
             </button>
-            <button className="btn ghost" onClick={() => setSelected([])}>Clear</button>
+            <button className="btn ghost" onClick={() => setSelected([])}>{t.clear}</button>
           </span>
         </div>
       )}
@@ -198,20 +201,20 @@ export function Projects() {
           <div style={{ overflowX: "auto" }}>
             <table className="dt">
               <caption className="sr-only">
-                {filtered.length} projects, sorted by {sort}. Findings columns read critical, suggested, optional.
+                {t.caption(filtered.length, t.sortNames[sort])}
               </caption>
               <thead>
                 <tr>
                   {/* aria-label on an empty <th> satisfies neither axe nor
                       every reader — the text has to be inside the cell. */}
-                  <th style={{ width: 30 }}><span className="sr-only">Select</span></th>
-                  <th style={{ width: 12 }}><span className="sr-only">Worst severity</span></th>
-                  <SortHeader column="name" sort={sort} onSort={setSort}>Project</SortHeader>
-                  <th>Type</th>
-                  <th>Tech</th>
-                  <SortHeader column="health" sort={sort} onSort={setSort}>Health</SortHeader>
-                  <SortHeader column="severity" sort={sort} onSort={setSort}>Findings</SortHeader>
-                  <SortHeader column="recency" sort={sort} onSort={setSort}>Last analyzed</SortHeader>
+                  <th style={{ width: 30 }}><span className="sr-only">{t.colSelect}</span></th>
+                  <th style={{ width: 12 }}><span className="sr-only">{t.colWorst}</span></th>
+                  <SortHeader column="name" sort={sort} onSort={setSort}>{t.colProject}</SortHeader>
+                  <th>{t.colType}</th>
+                  <th>{t.colTech}</th>
+                  <SortHeader column="health" sort={sort} onSort={setSort}>{t.colHealth}</SortHeader>
+                  <SortHeader column="severity" sort={sort} onSort={setSort}>{t.colFindings}</SortHeader>
+                  <SortHeader column="recency" sort={sort} onSort={setSort}>{t.colAnalyzed}</SortHeader>
                 </tr>
               </thead>
               <tbody>
@@ -221,7 +224,7 @@ export function Projects() {
                   return (
                     <tr key={p.id} onClick={() => !unreadable && navigate(`/projects/${p.id}`)}>
                       <td onClick={(e) => e.stopPropagation()}>
-                        <input type="checkbox" checked={selected.includes(p.id)} onChange={() => toggleSelect(p.id)} aria-label={`Select ${p.name}`} disabled={unreadable} />
+                        <input type="checkbox" checked={selected.includes(p.id)} onChange={() => toggleSelect(p.id)} aria-label={t.selectOne(p.name)} disabled={unreadable} />
                       </td>
                       {/* The bar restates the Findings cell for fast scanning,
                           so it is decoration; the word carries it otherwise. */}
@@ -241,7 +244,7 @@ export function Projects() {
                             {p.name}
                           </button>
                         )}
-                        {p.status === "analyzing" && <span className="chip" style={{ marginLeft: 8, color: "var(--accent)" }}>analyzing…</span>}
+                        {p.status === "analyzing" && <span className="chip" style={{ marginLeft: 8, color: "var(--accent)" }}>{t.analyzing}</span>}
                         {unreadable && <SeverityBadge severity="critical" label={t.unreadable} />}
                       </td>
                       <td><span className="chip"><span aria-hidden>{typeIcon(p.detected_type_id)}</span> {p.type_display}</span></td>
