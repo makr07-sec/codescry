@@ -419,7 +419,12 @@ export function Settings() {
                         <div style={{ marginTop: 10 }}>
                           <div className="progress-track"><div style={{ width: `${pullPct ?? 6}%` }} /></div>
                           <div className="mono" style={{ fontSize: 11, color: "var(--tx3)", marginTop: 4 }}>
-                            {pull?.status}{pullPct != null ? ` · ${pullPct}%` : ""}
+                            {pull?.status?.includes("verifying")
+                              ? strings.onboarding.verifying
+                              : pull?.status
+                                ? strings.onboarding.pullStatus(pull.status)
+                                : ""}
+                            {pullPct != null ? ` · ${pullPct}%` : ""}
                           </div>
                           {pull?.digest && (
                             <div className="mono" style={{ fontSize: 10.5, color: "var(--tx3)", marginTop: 2 }} title={pull.digest}>

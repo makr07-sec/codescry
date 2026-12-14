@@ -218,7 +218,7 @@ pub async fn analyze_missing(
             .collect::<Vec<_>>()
             .join(", "),
         context
-    ) + &i18n::prose_rule("title, explanation and recommendation");
+    ) + &i18n::findings_rule("title, explanation and recommendation");
     let reply = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &findings_schema(), &[], MODEL_TIMEOUT_SECS)
@@ -254,7 +254,7 @@ pub async fn analyze_features(
     let prompt = format!(
         "You are Codescry, a code auditor. Suggest 2-4 FEATURES that would fit what this project actually is — concrete additions with a rationale and an effort hint (mention effort S/M/L inside the explanation). Skew severity toward 'suggested' and 'optional'; use 'critical' only if the project is unusable without it. finding_type must be a short kebab-case slug starting with 'feature-'. primary_target is the feature's short name.\n\n{}",
         context
-    ) + &i18n::prose_rule("title, explanation and recommendation");
+    ) + &i18n::findings_rule("title, explanation and recommendation");
     let v = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &findings_schema(), &[], MODEL_TIMEOUT_SECS)
@@ -468,7 +468,7 @@ pub async fn analyze_ui(
         "required": ["verdict", "summary", "aspects", "findings"]
     });
     let prompt = "You are Codescry, a UI critic. This screenshot is from the user's own app. Critique its modernity, layout, spacing, contrast and typography. Return a verdict, a one-paragraph summary, per-aspect notes, and 1-4 findings for concrete problems (finding_type: short kebab-case slug starting with 'ui-'; primary_target: the aspect or element).".to_string()
-        + &i18n::prose_rule("summary, every note, title, explanation and recommendation");
+        + &i18n::findings_rule("summary, every note, title, explanation and recommendation");
     let mut v = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &schema, &[b64], MODEL_TIMEOUT_SECS)
@@ -693,7 +693,7 @@ pub async fn analyze_bloat(
     let prompt = format!(
         "You are Codescry, auditing for BLOAT. From this context, identify up to 3 removable things (dead code paths, generated artifacts committed to the repo, duplicated assets, legacy configs). Do NOT invent sizes — omit size claims entirely. Severity is 'optional' unless it actively causes harm. finding_type: short kebab-case slug starting with 'bloat-'. primary_target: the file/folder/feature name.\n\n{}",
         context
-    ) + &i18n::prose_rule("title, explanation and recommendation");
+    ) + &i18n::findings_rule("title, explanation and recommendation");
     let reply = ctx
         .engine
         .generate_structured(&ctx.model, &prompt, &findings_schema(), &[], MODEL_TIMEOUT_SECS)

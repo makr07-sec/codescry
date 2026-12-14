@@ -39,7 +39,7 @@ export interface DocPage {
 }
 
 const escapeHtml = (text: string) =>
-  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 const plainText = (html: string) =>
   html
@@ -136,6 +136,9 @@ ${read(root, "LICENSE").replace(/^(#+)\s/gm, "##$1 ")}`;
 
 export const headingIds = (html: string) => [...html.matchAll(/<h[1-6] id="([^"]*)"/g)].map((m) => m[1]!);
 
+/** The level of each heading, in order: "2,3,3,2". */
+export const headingLevels = (html: string) => [...html.matchAll(/<h([1-6]) id="/g)].map((m) => m[1]!).join(",");
+
 export function docPages(root: string): DocPage[] {
   const doc = (path: string) => renderMarkdown(withoutTitle(read(root, path)), path);
   // The German file mirrors the English one heading by heading and takes its
@@ -144,7 +147,7 @@ export function docPages(root: string): DocPage[] {
     const source = withoutTitle(read(root, path.replace(/\.md$/, ".de.md")));
     const anchors = headingIds(english);
     const html = renderMarkdown(source, path, anchors);
-    if (headingIds(html).length !== anchors.length) {
+    if (headingLevels(html) !== headingLevels(english)) {
       throw new Error(`site docs: ${path} and its German file have different headings`);
     }
     return html;
@@ -202,6 +205,8 @@ export function fillTemplate(template: string, page: DocPage): string {
     route: page.route,
     name: escapeHtml(page.name),
     nameDe: escapeHtml(page.nameDe),
+    // Soft hyphens break a long heading; a tab title has no use for them.
+    titleDe: escapeHtml(page.nameDe.replace(/\u00ad/g, "")),
     eyebrow: escapeHtml(page.eyebrow),
     eyebrowDe: escapeHtml(page.eyebrowDe),
     description: escapeHtml(page.description),

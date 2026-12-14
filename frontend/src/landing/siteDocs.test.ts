@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { docPages, fillTemplate, renderMarkdown, siteHref, slug } from "../../site-docs.build";
+import { docPages, fillTemplate, headingLevels, renderMarkdown, siteHref, slug } from "../../site-docs.build";
 
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const pages = docPages(resolve(frontend, ".."));
@@ -51,6 +51,18 @@ describe("site documents", () => {
     const html = fillTemplate(template, page("/guide"));
     expect(html).toContain("<title data-de='Codescry · Anleitung'>Codescry · User guide</title>");
     expect(html).not.toMatch(/\{\{\w+\}\}/);
+  });
+
+  it("keeps soft hyphens out of the German tab title and quotes out of the attributes", () => {
+    const template = readFileSync(resolve(frontend, "doc.html"), "utf-8");
+    expect(fillTemplate(template, page("/requirements"))).toContain("<title data-de='Codescry · Systemanforderungen'>");
+    const quoted = fillTemplate(template, { ...page("/guide"), nameDe: "Dein 'Test'" });
+    expect(quoted).toContain("data-de='Codescry · Dein &#39;Test&#39;'");
+  });
+
+  it("compares the German headings with the English ones by level, not only by number", () => {
+    expect(headingLevels(renderMarkdown("## A\n\n### B\n\n## C\n", "x.md"))).toBe("2,3,2");
+    expect(headingLevels(renderMarkdown("## A\n\n## B\n\n### C\n", "x.md"))).not.toBe("2,3,2");
   });
 
   it("links no .md or .txt file from any hand-written page", () => {

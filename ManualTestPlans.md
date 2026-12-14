@@ -17,7 +17,7 @@ check per launch.
    there. Diff the UI Surface Index against `frontend/src/screens` and `frontend/src/components`.
 2. **Update the plan in the same change that changes the UI.** A UI change without a plan change is
    incomplete.
-3. **IDs are stable.** New cases take the next free number (currently **TC-133**) and go in their
+3. **IDs are stable.** New cases take the next free number (currently **TC-134**) and go in their
    topical section. Numbers are never reused. A case retired while its code still exists is marked
    `**RETIRED —** reason`; a case whose code is deleted is removed.
 4. **Tauri commands with no UI caller** are marked `[IPC only]`.
@@ -55,7 +55,7 @@ on every OS you ship; the rest on at least one.
 | `frontend/*.html` site pages, `frontend/site-docs.build.ts`, `frontend/src/landing/`, `frontend/public/vercel.json` | TC-119 – TC-122, TC-124, TC-125 |
 | Privacy and network | TC-095 – TC-098 |
 | Accessibility and layout | TC-099 – TC-101, TC-104 |
-| German and English: `frontend/src/i18n/`, `src-tauri/src/i18n.rs`, `data-de` in the site pages, `frontend/src/landing/i18n.ts`, `docs/*.de.md` | TC-127 – TC-132 |
+| German and English: `frontend/src/i18n/`, `src-tauri/src/i18n.rs`, `data-de` in the site pages, `frontend/src/landing/i18n.ts`, `docs/*.de.md` | TC-127 – TC-133 |
 
 ---
 
@@ -262,6 +262,7 @@ on every OS you ship; the rest on at least one.
 | TC-130 | Switch to English after a German scan, resolve and snooze a few findings, switch back | Old results keep the language they were scanned in; resolved and snoozed states stay; a new scan writes in the new language and does not duplicate findings |
 | TC-131 | In German, every screen at the smallest window, dark and light | Nothing cut off, no sideways scrolling; buttons wrap |
 | TC-132 | codescry.app in a German browser at 320 px and 1280 px: every page and the 404; switch with the buttons at the bottom; open `/guide#offline-mode` | German on the same addresses and the choice survives reload and page changes; the guide jumps to "Offline-Modus"; privacy, terms, imprint and licence stay English under "Rechtstexte gibt es nur auf Englisch."; changelog entries English; nothing cut off |
+| TC-133 | [REQUIRES: Ollama] In German, Settings → Model: download a model that is not installed yet | The line under the progress bar says "wird heruntergeladen …", then "Prüfsumme wird kontrolliert …" and "fertig", never the engine's English status |
 
 ---
 
