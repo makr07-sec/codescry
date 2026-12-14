@@ -44,6 +44,8 @@ names only, never your code), and one switch in Settings turns it off.
 Codescry needs Ollama (free, ollama.com) with a model such as gemma3:4b. The app checks for it and
 tells you what to do if it is missing.
 
+In English and German.
+
 Licence: free for personal use, study, research, hobby projects and noncommercial organisations
 (PolyForm Noncommercial 1.0.0). Full terms: https://www.codescry.app/license
 
@@ -63,6 +65,7 @@ Resolve or snooze findings; they reopen only if the problem returns
 Personal project ideas from your own skills and interests
 No account, no telemetry, no cloud: your code stays on your PC
 One switch for fully offline use
+In English and German
 
 ## Short description
 
@@ -194,6 +197,7 @@ Befunde erledigen oder zurückstellen; sie kommen nur mit dem Problem zurück
 Eigene Projektideen aus deinem Können und deinen Interessen
 Kein Konto, keine Telemetrie, keine Cloud: dein Code bleibt auf dem PC
 Ein Schalter für ganz offline
+Auf Deutsch und Englisch
 
 ### Kurzbeschreibung
 
