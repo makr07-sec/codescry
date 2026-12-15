@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import msstore  # noqa: E402
+import msstore
 
 ROOT = Path(__file__).resolve().parent.parent
 LISTING = (ROOT / "docs/STORE_LISTING.md").read_text(encoding="utf-8")
@@ -144,7 +144,8 @@ def _published(listings: dict[str, msstore.Listing]) -> dict:
     """A last published submission that already matches the English listing, version 1.0.0."""
     en = listings["en-us"]
     base = dict(en.fields, releaseNotes="", images=[
-        {"fileName": f"{n}.png", "fileStatus": "Uploaded", "imageType": "Screenshot", "description": c}
+        {"fileName": f"en-us/{n + 1:02}.png", "fileStatus": "Uploaded", "imageType": "Screenshot",
+         "description": c}
         for n, c in enumerate(en.captions)])
     return {"id": "1", "listings": {"en-us": {"baseListing": base, "platformOverrides": {}}},
             "applicationPackages": [{"fileName": "old.msix", "fileStatus": "Uploaded", "version": "1.0.0.0"}]}
@@ -318,6 +319,23 @@ class SubmissionTest(unittest.TestCase):
         self.assertEqual(en["licenseTerms"], "Free for noncommercial use.")
         self.assertEqual(en["keywords"], ["voice", "local AI"])
 
+    def test_captions_follow_file_names_not_the_api_order(self) -> None:
+        published = _published(self.listings)
+        published["listings"]["en-us"]["baseListing"]["images"].reverse()
+        self.assertNotIn("en-us: screenshot captions", msstore.plan(published, self.want()))
+        self.listings["en-us"].captions = ["One", "Two"]
+        sub = copy.deepcopy(published)
+        msstore.apply(sub, self.want())
+        by_name = {i["fileName"]: i["description"] for i in sub["listings"]["en-us"]["baseListing"]["images"]}
+        self.assertEqual(by_name, {"en-us/01.png": "One", "en-us/02.png": "Two"})
+
+    def test_pictures_uploaded_by_hand_keep_the_api_order(self) -> None:
+        published = _published(self.listings)
+        images = published["listings"]["en-us"]["baseListing"]["images"]
+        for image, name in zip(images, ("shot-b.png", "shot-a.png"), strict=True):
+            image["fileName"] = name
+        self.assertNotIn("en-us: screenshot captions", msstore.plan(published, self.want()))
+
     def test_msix_version(self) -> None:
         self.assertEqual(msstore.msix_version(_msix(self.tmp, "1.8.0.0")), "1.8.0")
 
@@ -376,6 +394,26 @@ class FakeStore:
         return [c for c in self.calls if c[0] != "GET"]
 
 
+class FailingPut(FakeStore):
+    """The Store refuses the updated submission."""
+
+    def api(self, method: str, path: str = "", _data: object = None) -> object:
+        if method == "PUT":
+            self.calls.append((method, path))
+            raise msstore.StoreError("PUT refused")
+        return super().api(method, path, _data)
+
+
+class FailingCommit(FakeStore):
+    """The commit call times out; the status tells whether Microsoft took it."""
+
+    def api(self, method: str, path: str = "", _data: object = None) -> object:
+        if method == "POST" and path.endswith("/commit"):
+            self.calls.append((method, path))
+            raise msstore.StoreError("POST commit: timed out")
+        return super().api(method, path, _data)
+
+
 class RunTest(unittest.TestCase):
     AFTER = msstore.SUBMIT_FROM
     BEFORE = msstore.SUBMIT_FROM - __import__("datetime").timedelta(days=1)
@@ -413,6 +451,70 @@ class RunTest(unittest.TestCase):
             self.assertEqual(store.sent(), [])
             self.assertTrue(any("Submit or delete it there" in line for line in lines))
             self.assertIn("- X: y", lines)
+
+    def test_an_unknown_state_is_waited_for(self) -> None:
+        for status in ("", "SomethingNew"):
+            store = FakeStore(self.published, {"id": "9"}, status)
+            code, lines = self.run_store(store, self.AFTER)
+            self.assertEqual(code, 0)
+            self.assertEqual(store.sent(), [])
+            self.assertTrue(any(line.startswith("Waiting") for line in lines))
+
+    def test_a_failed_submission_needs_a_look(self) -> None:
+        for status in ("CertificationFailed", "Canceled"):
+            store = FakeStore(self.published, {"id": "9"}, status)
+            code, lines = self.run_store(store, self.AFTER)
+            self.assertEqual(code, 1)
+            self.assertEqual(store.sent(), [])
+            self.assertTrue(any("See Partner Center" in line for line in lines))
+
+    def test_an_own_submission_is_taken_back_when_it_cannot_be_sent(self) -> None:
+        store = FailingPut(self.published)
+        with self.assertRaises(msstore.StoreError):
+            self.run_store(store, self.AFTER)
+        self.assertEqual(store.sent(), [("POST", "/submissions"), ("PUT", "/submissions/2"),
+                                         ("DELETE", "/submissions/2")])
+
+    def test_texts_wait_for_the_release_package(self) -> None:
+        self.want.release = "2.0.0"  # the Store has 1.0.0 and no package of 2.0.0 was found
+        store = FakeStore(self.published)
+        code, lines = self.run_store(store, self.AFTER)
+        self.assertEqual(code, 1)
+        self.assertEqual(store.sent(), [])
+        self.assertTrue(any("package of 2.0.0 was not found" in line for line in lines))
+        self.want.release = "1.0.0"  # the Store already has it: texts go on as usual
+        store = FakeStore(self.published)
+        code, lines = self.run_store(store, self.AFTER)
+        self.assertEqual(code, 0)
+        self.assertIn(("POST", "/submissions"), store.sent())
+        self.assertFalse(any("was not found" in line for line in lines))
+
+    def test_a_missing_package_waits_quietly_before_the_owners_date(self) -> None:
+        self.want.release = "2.0.0"
+        store = FakeStore(self.published)
+        code, _lines = self.run_store(store, self.BEFORE)
+        self.assertEqual(code, 0)
+        self.assertEqual(store.sent(), [])
+
+    def test_a_missing_package_waits_for_a_submission_in_certification(self) -> None:
+        self.want.release = "2.0.0"  # the release went in and Microsoft is certifying it
+        store = FakeStore(self.published, {"id": "9"}, "Certification")
+        code, lines = self.run_store(store, self.AFTER)
+        self.assertEqual(code, 0)
+        self.assertEqual(store.sent(), [])
+        self.assertTrue(lines[-1].startswith("Waiting"))
+
+    def test_a_commit_that_may_have_reached_microsoft_is_kept(self) -> None:
+        for status, deleted in (("CommitStarted", False), ("PendingCommit", True)):
+            store = FailingCommit(self.published, statuses=(status,))
+            with self.assertRaises(msstore.StoreError):
+                self.run_store(store, self.AFTER)
+            self.assertEqual(("DELETE", "/submissions/2") in store.sent(), deleted, status)
+
+    def test_release_version_must_be_plain(self) -> None:
+        with self.assertRaises(msstore.StoreError):
+            msstore._want(__import__("argparse").Namespace(
+                root=str(Path(__file__).resolve().parent.parent), release_version="2.0.0-rc.1"))
 
     def test_a_submission_in_certification_is_waited_for(self) -> None:
         store = FakeStore(self.published, {"id": "9"}, "Certification")

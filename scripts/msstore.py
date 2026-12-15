@@ -339,6 +339,7 @@ class Want:
     notes_en: dict[str, str]  # version → English release notes
     msix: Path | None = None
     replace_screenshots: bool = False
+    release: str | None = None  # x.y.z of the release the texts belong to
 
 
 def store_version(submission: dict[str, Any]) -> str | None:
@@ -370,9 +371,18 @@ def _norm(value: Any) -> Any:
     return value
 
 
-def _live_shots(base: dict[str, Any]) -> list[dict[str, Any]]:
-    return [i for i in base.get("images") or [] if i.get("imageType") == "Screenshot"
-            and i.get("fileStatus") != "PendingDelete"]
+def _shot_name(image: dict[str, Any]) -> str:
+    return Path(str(image.get("fileName", ""))).name
+
+
+def _live_shots(base: dict[str, Any], repo: list[Path]) -> list[dict[str, Any]]:
+    """The listing's screenshots in the order of the repo's files and captions. The API promises
+    no order, so the file names decide when they are the repo's (uploaded by this script);
+    pictures uploaded by hand under other names keep the order the API lists them in."""
+    shots = [i for i in base.get("images") or [] if i.get("imageType") == "Screenshot"
+             and i.get("fileStatus") != "PendingDelete"]
+    by_name = sorted(shots, key=_shot_name)
+    return by_name if [_shot_name(i) for i in by_name] == sorted(p.name for p in repo) else shots
 
 
 def _new_shots(want: Want, lang: str, shots: list[dict[str, Any]]) -> bool:
@@ -401,7 +411,7 @@ def plan(submission: dict[str, Any], want: Want) -> list[str]:
             have = base.get(name) or ([] if name in LIST_FIELDS else "")
             if _norm(have) != _norm(value):
                 changes.append(f"{lang}: {name}")
-        shots = _live_shots(base)
+        shots = _live_shots(base, screenshots(want.store_dir, lang))
         if _new_shots(want, lang, shots):
             changes.append(f"{lang}: screenshots ({len(screenshots(want.store_dir, lang))} new)")
         elif lst.captions and _norm([i.get("description", "") for i in shots]) != _norm(lst.captions):
@@ -438,7 +448,7 @@ def apply(submission: dict[str, Any], want: Want) -> list[tuple[str, Path]]:
         for name, value in desired_fields(want, lang, version).items():
             base[name] = value
         images = base.setdefault("images", [])
-        shots = _live_shots(base)
+        shots = _live_shots(base, screenshots(want.store_dir, lang))
         if _new_shots(want, lang, shots):
             for img in shots:
                 img["fileStatus"] = "PendingDelete"
@@ -489,6 +499,9 @@ class Store:
             detail = err.read().decode("utf-8", "replace")[:2000]
             where = url.split("?")[0] if auth else "sign-in (login.microsoftonline.com)"
             raise StoreError(f"{method} {where}: HTTP {err.code} {detail}") from None
+        except (urllib.error.URLError, TimeoutError) as err:
+            where = url.split("?")[0] if auth else "sign-in (login.microsoftonline.com)"
+            raise StoreError(f"{method} {where}: {err}") from None
         return json.loads(raw) if raw else None
 
     def api(self, method: str, path: str = "", data: Any = None) -> Any:
@@ -505,6 +518,8 @@ class Store:
                 pass
         except urllib.error.HTTPError as err:
             raise StoreError(f"upload: HTTP {err.code} {err.read().decode('utf-8', 'replace')[:500]}") from None
+        except (urllib.error.URLError, TimeoutError) as err:
+            raise StoreError(f"upload: {err}") from None
 
 
 def _report(lines: list[str]) -> None:
@@ -525,8 +540,11 @@ def _want(args: argparse.Namespace) -> Want:
     if getattr(args, "msix_dir", None):
         found = sorted(Path(args.msix_dir).glob("*.msix"))
         msix = found[-1] if found else None
+    release = getattr(args, "release_version", None) or None
+    if release and not re.fullmatch(r"\d+\.\d+\.\d+", release):
+        raise StoreError(f"--release-version {release!r} is not x.y.z (a pre-release is not for the Store)")
     return Want(listings, root / "docs/store", {v: release_notes(notes_text, v) for v in versions}, msix,
-                getattr(args, "replace_screenshots", False))
+                getattr(args, "replace_screenshots", False), release)
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -553,6 +571,36 @@ def _credentials() -> tuple[str, str, str]:
     return values  # type: ignore[return-value]
 
 
+def _open_submission(store: Any, pending: dict[str, Any], lines: list[str]) -> int:
+    """Report the submission already open in Partner Center, which a run never touches: it may be
+    a draft made by hand. Returns the exit code: 0 while Microsoft works on it, 1 when it needs a
+    look."""
+    res = store.api("GET", f"/submissions/{pending['id']}/status") or {}
+    status = res.get("status") or "unknown"
+    errors = [f"- {e.get('code')}: {e.get('details')}"
+              for e in (res.get("statusDetails") or {}).get("errors") or []]
+    if status in UNSENT:
+        lines.append(f"Not submitted: Partner Center holds an unsent submission {pending['id']} ({status}). "
+                     "Submit or delete it there; the next run then sends the changes above.")
+        lines += errors
+        return 1
+    if status == "Canceled" or status.endswith("Failed"):
+        lines.append(f"Not submitted: submission {pending['id']} is {status}. See Partner Center; "
+                     "once it is fixed or deleted there, the next run sends the changes above.")
+        lines += errors
+        return 1
+    lines.append(f"Waiting: submission {pending['id']} is {status}; the next run tries again.")
+    return 0
+
+
+def _take_back(store: Any, sub_id: str) -> None:
+    """Delete a submission this run made and never sent, so the next run is not stopped by it."""
+    try:
+        store.api("DELETE", f"/submissions/{sub_id}")
+    except Exception as err:  # noqa: BLE001 - the first error is the one to report
+        print(f"Could not delete the unsent submission {sub_id}: {err}", file=sys.stderr)
+
+
 def run(store: Any, app_id: str, want: Want, submit: bool, today: dt.date,
         sleep: Any = time.sleep) -> tuple[int, list[str]]:
     """Compare the Store with the repo and, when asked and allowed, submit the difference.
@@ -562,13 +610,22 @@ def run(store: Any, app_id: str, want: Want, submit: bool, today: dt.date,
     if not published:
         return 1, ["The app has no published submission; the first one is made in Partner Center."]
     last = store.api("GET", f"/submissions/{published}")
-    changes = plan(last, want)
-    lines = [f"Microsoft Store {app_id}: published version {store_version(last) or '?'}"]
-    if want.msix:
-        lines.append(f"Package from the release: {want.msix.name}")
-    lines += [f"- {c}" for c in changes] or ["Store and repo match; nothing to submit."]
+    current = store_version(last)
+    lines = [f"Microsoft Store {app_id}: published version {current or '?'}"]
     pending = app.get("pendingApplicationSubmission")
-    if not submit or not changes:
+    # Without the release's package the texts would describe an app the Store does not ship.
+    no_package = bool(want.release and not want.msix
+                      and (current is None or _tuple(want.release) > _tuple(current)))
+    changes: list[str] = []
+    if no_package:
+        lines.append(f"Not compared: the package of {want.release} was not found (the desktop-release "
+                     "artifact); its texts wait for it.")
+    else:
+        changes = plan(last, want)
+        if want.msix:
+            lines.append(f"Package from the release: {want.msix.name}")
+        lines += [f"- {c}" for c in changes] or ["Store and repo match; nothing to submit."]
+    if not submit or not (changes or no_package):
         if pending:
             lines.append(f"A submission is in progress ({pending.get('id')}).")
         return 0, lines
@@ -576,25 +633,34 @@ def run(store: Any, app_id: str, want: Want, submit: bool, today: dt.date,
         lines.append(f"Not submitted: nothing goes to the Store before {SUBMIT_FROM} (owner's rule).")
         return 0, lines
     if pending:
-        res = store.api("GET", f"/submissions/{pending['id']}/status")
-        status = res.get("status")
-        if status in UNSENT:
-            lines.append(f"Not submitted: Partner Center holds an unsent submission {pending['id']} ({status}). "
-                         "Submit or delete it there; the next run then sends the changes above.")
-            lines += [f"- {e.get('code')}: {e.get('details')}"
-                      for e in (res.get("statusDetails") or {}).get("errors") or []]
-            return 1, lines
-        lines.append(f"Waiting: submission {pending['id']} is {status}; the next run tries again.")
-        return 0, lines
+        return _open_submission(store, pending, lines), lines
+    if no_package:
+        lines.append("Rerun the Windows leg of that release, or ship the next one.")
+        return 1, lines
     sub = store.api("POST", "/submissions")
-    files = apply(sub, want)
-    sas = sub.pop("fileUploadUrl", None)
-    store.api("PUT", f"/submissions/{sub['id']}", sub)
-    if files:
-        if not sas:
-            raise StoreError("the new submission has no upload address")
-        store.upload(sas, zip_files(files))
-    store.api("POST", f"/submissions/{sub['id']}/commit")
+    try:
+        files = apply(sub, want)
+        sas = sub.pop("fileUploadUrl", None)
+        store.api("PUT", f"/submissions/{sub['id']}", sub)
+        if files:
+            if not sas:
+                raise StoreError("the new submission has no upload address")
+            store.upload(sas, zip_files(files))
+    except Exception:
+        _take_back(store, sub["id"])
+        raise
+    try:
+        store.api("POST", f"/submissions/{sub['id']}/commit")
+    except Exception:
+        # A timeout can hide a commit Microsoft took: take the submission back only while it is
+        # certainly unsent.
+        try:
+            unsent = (store.api("GET", f"/submissions/{sub['id']}/status") or {}).get("status") == "PendingCommit"
+        except Exception:  # noqa: BLE001 - the commit error is the one to report
+            unsent = False
+        if unsent:
+            _take_back(store, sub["id"])
+        raise
     status, details = "CommitStarted", dict[str, Any]()
     for _ in range(POLLS):
         sleep(POLL_SECONDS)
@@ -621,8 +687,8 @@ def cmd_plan(args: argparse.Namespace, submit: bool = False) -> int:
     if problems and args.from_release:
         # The listing of a release tag made before this script read it (another layout): wait for
         # the next release instead of failing every run until then.
-        _report([f"Texts of {args.from_release} used (main holds unreleased changes), but they do not "
-                 "fit the Store or this script; nothing compared until the next release:"]
+        _report([(f"Texts of {args.from_release} used (main holds unreleased changes), but they do not "
+                  "fit the Store or this script; nothing compared until the next release:")]
                 + [f"- {p}" for p in problems])
         return 0
     if problems:
@@ -644,6 +710,8 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--app-id", required=True)
         p.add_argument("--msix-dir")
         p.add_argument("--replace-screenshots", action="store_true")
+        p.add_argument("--release-version", default="",
+                       help="x.y.z of the published release the texts belong to")
         p.add_argument("--from-release", default="",
                        help="the listing is that release tag's (the workflow's release gate)")
     args = parser.parse_args(argv)

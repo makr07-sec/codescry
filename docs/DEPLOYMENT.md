@@ -215,15 +215,19 @@ How it is built and shipped:
   a feature the installed app lacks (a tag whose listing the script cannot read yet makes the run
   wait for the next release). A field the listing leaves empty is never blanked in the Store.
   A submission still in certification makes the run wait for
-  the next one. An unsent submission (`PendingCommit`, `CommitFailed`) is never deleted, as it
-  may be a draft made by hand: the run fails and says so; submit or delete it in Partner Center.
-  The package comes from the newest finished `desktop-release.yml` run of the tag, even when a
-  non-Windows leg failed. Secrets: `MSSTORE_TENANT_ID`, `MSSTORE_CLIENT_ID`,
+  the next one. An open submission the script did not just make is never deleted, as it may be
+  a draft made by hand: if it is unsent (`PendingCommit`, `CommitFailed`) or failed
+  (`CertificationFailed` and the like), the run fails and says so; deal with it in Partner
+  Center. A submission the run made itself and could not send is deleted again. The package
+  comes from the newest finished `desktop-release.yml` run of the tag that kept it, even when a
+  non-Windows leg failed; without it, texts of a version newer than the Store's wait (from
+  2026-12-19 the run fails unless that release is already in certification: rerun the Windows
+  leg). A submission state the script does not know makes it wait. Secrets: `MSSTORE_TENANT_ID`, `MSSTORE_CLIENT_ID`,
   `MSSTORE_CLIENT_SECRET` (Partner Center → Account settings → User management → Microsoft
   Entra applications, role Manager). A screenshot added or removed is picked up by itself; a
   changed picture with the same count needs a run by hand with "Upload all screenshots again".
   `python3 scripts/msstore.py check` validates the listing locally; the tests are
-  `scripts/test_msstore.py`.
+  `scripts/test_msstore.py`. The same script runs in Jarvos.
 - The first submission of an app is made in Partner Center (the API only updates published
   apps). Restricted capability `runFullTrust`: "Desktop app; scans folders the user picks and
   talks to a local model server on localhost".

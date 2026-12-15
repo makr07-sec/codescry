@@ -74,7 +74,8 @@ jobs:
     needs: check
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Upload of a large package plus up to 20 minutes waiting for Microsoft to take the commit.
+    timeout-minutes: 45
     # One Store run at a time; on the job, so pull-request checks never take the one pending slot.
     concurrency:
       group: msstore
@@ -95,25 +96,27 @@ jobs:
           EVENT_TAG: ${{ github.event.release.tag_name }}
         run: |
           tag="${EVENT_TAG:-$(gh release view --json tagName --jq .tagName)}"
-          # feat, fix, perf, revert and breaking changes make a release (commit-analyzer defaults).
+          echo "RELEASE_VERSION=${tag#v}" >> "$GITHUB_ENV"
+          # feat, fix, perf, revert and breaking changes make a release (commit-analyzer defaults,
+          # GitHub's 'Revert "..."' commits included).
           if git log --format='%s%n%b' "$tag..HEAD" \
-            | grep -qE '^(feat|fix|perf|revert)(\(.+\))?!?:|^[a-z]+(\(.+\))?!:|^BREAKING CHANGE'; then
+            | grep -qE '^(feat|fix|perf|revert)(\(.+\))?!?:|^[a-z]+(\(.+\))?!:|^BREAKING CHANGE|^Revert "'; then
             echo "::notice::main has changes after $tag that are not released yet; using the listing of $tag."
             rm -rf docs/store
             git checkout "$tag" -- docs/STORE_LISTING.md docs/store
             echo "FROM_RELEASE=$tag" >> "$GITHUB_ENV"
           fi
-          # The newest finished run: the Windows leg may have uploaded the package even when
-          # another leg failed or was cancelled.
-          run=$(gh run list --workflow desktop-release.yml --branch "$tag" --status completed \
-            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
-          if [ -z "$run" ]; then
-            echo "::warning::No finished desktop-release run for $tag; texts only."
-            exit 0
-          fi
-          if ! gh run download "$run" -n "$ARTIFACT" -D dist-msix; then
-            echo "::warning::No $ARTIFACT artifact in run $run (expired?); texts only."
-          fi
+          # The newest finished run that kept the package: the Windows leg may have uploaded it
+          # even when another leg failed, and a later rerun of the tag may have none. Without it
+          # the script compares nothing whose texts belong to a newer version than the Store's.
+          for run in $(gh run list --workflow desktop-release.yml --branch "$tag" --status completed \
+            --limit 5 --json databaseId --jq '.[].databaseId'); do
+            if gh run download "$run" -n "$ARTIFACT" -D dist-msix 2>/dev/null; then
+              echo "Package from desktop-release run $run."
+              exit 0
+            fi
+          done
+          echo "::warning::No $ARTIFACT artifact for $tag (expired, or the MSIX step failed)."
       - name: Compare, and submit from 2026-12-19
         run: |
           if [ -z "$MSSTORE_CLIENT_SECRET" ]; then
@@ -123,4 +126,5 @@ jobs:
           extra=()
           if [ "${{ inputs.replace_screenshots }}" = "true" ]; then extra+=(--replace-screenshots); fi
           if [ -n "${FROM_RELEASE:-}" ]; then extra+=(--from-release "$FROM_RELEASE"); fi
+          if [ -n "${RELEASE_VERSION:-}" ]; then extra+=(--release-version "$RELEASE_VERSION"); fi
           python3 scripts/msstore.py submit --app-id "$APP_ID" --msix-dir dist-msix "${extra[@]}"
