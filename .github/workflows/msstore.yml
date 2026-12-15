@@ -1,0 +1,126 @@
+name: Microsoft Store
+
+# Keeps the Microsoft Store listing of Codescry (Store ID 9NGDQPSC7SDK) in line with the repo:
+# texts from docs/STORE_LISTING.md (English and German), screenshots from docs/store/, "What's
+# new" from docs/RELEASE_NOTES.md, and the MSIX of the latest published release (the
+# codescry-msix artifact of its desktop-release run). scripts/msstore.py compares the Store with
+# the repo and submits only the difference, through the Microsoft Store submission API; Microsoft
+# then certifies the submission and publishes it.
+#
+# The human gate is the same as for the downloads: a release reaches the Store once its draft is
+# published by hand. The texts follow the same gate: while main holds changes that make a release
+# after the latest published one (its listing may already describe them), the listing and
+# screenshots of that release's tag are used, not main's. Until 2026-12-19 nothing is submitted at
+# all (owner's rule, 2026-12-06); runs before that only compare. The weekly run catches up on
+# anything that could not go in earlier (a release published before that date, a submission still
+# in certification). A submission already open in Partner Center is never deleted or changed.
+#
+# One-time setup:
+#   secrets  MSSTORE_TENANT_ID, MSSTORE_CLIENT_ID, MSSTORE_CLIENT_SECRET: a Microsoft Entra
+#            application in Partner Center (Account settings → User management → Microsoft
+#            Entra applications) with the Manager role. Without them the Store job only notes
+#            that they are missing.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "docs/STORE_LISTING.md"
+      - "docs/store/**"
+      - "docs/RELEASE_NOTES.md"
+      - "scripts/msstore.py"
+      - "scripts/test_msstore.py"
+      - ".github/workflows/msstore.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/STORE_LISTING.md"
+      - "docs/store/**"
+  release:
+    types: [published]
+  schedule:
+    - cron: "23 6 * * 1"
+    # The first day submissions are allowed.
+    - cron: "23 6 19 12 *"
+  workflow_dispatch:
+    inputs:
+      replace_screenshots:
+        description: "Upload all screenshots again (after docs/store/ changed)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  APP_ID: 9NGDQPSC7SDK
+  ARTIFACT: codescry-msix
+
+jobs:
+  check:
+    name: Store listing (check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Tests
+        run: python3 -m unittest discover -s scripts -p "test_msstore.py"
+      - name: Listing within the Store's limits
+        run: python3 scripts/msstore.py check
+
+  store:
+    name: Store (compare or submit)
+    needs: check
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # One Store run at a time; on the job, so pull-request checks never take the one pending slot.
+    concurrency:
+      group: msstore
+      cancel-in-progress: false
+    env:
+      MSSTORE_TENANT_ID: ${{ secrets.MSSTORE_TENANT_ID }}
+      MSSTORE_CLIENT_ID: ${{ secrets.MSSTORE_CLIENT_ID }}
+      MSSTORE_CLIENT_SECRET: ${{ secrets.MSSTORE_CLIENT_SECRET }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Texts and package of the latest published release
+        if: env.MSSTORE_CLIENT_SECRET != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          tag="${EVENT_TAG:-$(gh release view --json tagName --jq .tagName)}"
+          # feat, fix, perf, revert and breaking changes make a release (commit-analyzer defaults).
+          if git log --format='%s%n%b' "$tag..HEAD" \
+            | grep -qE '^(feat|fix|perf|revert)(\(.+\))?!?:|^[a-z]+(\(.+\))?!:|^BREAKING CHANGE'; then
+            echo "::notice::main has changes after $tag that are not released yet; using the listing of $tag."
+            rm -rf docs/store
+            git checkout "$tag" -- docs/STORE_LISTING.md docs/store
+            echo "FROM_RELEASE=$tag" >> "$GITHUB_ENV"
+          fi
+          # The newest finished run: the Windows leg may have uploaded the package even when
+          # another leg failed or was cancelled.
+          run=$(gh run list --workflow desktop-release.yml --branch "$tag" --status completed \
+            --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run" ]; then
+            echo "::warning::No finished desktop-release run for $tag; texts only."
+            exit 0
+          fi
+          if ! gh run download "$run" -n "$ARTIFACT" -D dist-msix; then
+            echo "::warning::No $ARTIFACT artifact in run $run (expired?); texts only."
+          fi
+      - name: Compare, and submit from 2026-12-19
+        run: |
+          if [ -z "$MSSTORE_CLIENT_SECRET" ]; then
+            echo "::notice::No Microsoft Store credentials yet (MSSTORE_* secrets); nothing compared."
+            exit 0
+          fi
+          extra=()
+          if [ "${{ inputs.replace_screenshots }}" = "true" ]; then extra+=(--replace-screenshots); fi
+          if [ -n "${FROM_RELEASE:-}" ]; then extra+=(--from-release "$FROM_RELEASE"); fi
+          python3 scripts/msstore.py submit --app-id "$APP_ID" --msix-dir dist-msix "${extra[@]}"

@@ -1,13 +1,17 @@
 # Microsoft Store listing — Codescry
 
-Copy these into Partner Center → Codescry → submission → Store listings (English, en-us).
-Keep them in step with README.md and PRIVACY.md. Package: the `codescry-msix` artifact of the
-release run (docs/DEPLOYMENT.md → "Microsoft Store (MSIX)").
+The Store listing follows this file by itself: `.github/workflows/msstore.yml` runs
+`scripts/msstore.py`, which compares the Store with this file, `docs/store/` (screenshots) and
+`docs/RELEASE_NOTES.md`, and submits the difference through the Microsoft Store submission API,
+with the `codescry-msix` package of the latest published release (docs/DEPLOYMENT.md →
+"Microsoft Store (MSIX)"). It runs on a change to this file, on a published release and weekly;
+nothing is submitted before 2026-12-19. A change here reaches the Store once the app it describes
+is released: while main holds unreleased features, the Store keeps the text of the latest
+published release. Keep the headings: the script reads them. Keep the texts in step with
+README.md and PRIVACY.md.
 
 **Live since 2026-12-06:** https://apps.microsoft.com/detail/9NGDQPSC7SDK (Store ID 9NGDQPSC7SDK,
-package family `HelveticLabs.Codescry_cy01t7rbh76ra`). This file is the listing as submitted on
-2026-12-05; a change goes in as a new submission in Partner Center (a text-only change needs no
-new package).
+package family `HelveticLabs.Codescry_cy01t7rbh76ra`).
 
 ## Product name
 
@@ -51,8 +55,7 @@ Licence: free for personal use, study, research, hobby projects and noncommercia
 
 ## What's new in this version
 
-Blank in the first submission (Partner Center allows no text there). From the next submission on:
-what changed in this version, in plain words, from docs/RELEASE_NOTES.md.
+Filled in by the script: the docs/RELEASE_NOTES.md entry of the version in the Store package.
 
 ## Product features (one per line)
 
@@ -136,11 +139,10 @@ Captions, in that order:
 3. Project findings, ranked by severity, with the reasoning
 4. All your projects with their health scores
 
-## German listing (de-de) — prepared, not submitted
+## German listing (de-de)
 
-Add the language German (Germany) in Partner Center and paste these. It goes in with the first
-release that has German in the app, after the owner's word. Same package, category, price, age
-rating and URLs as above. Screenshots: `docs/store/de/*.png`, same order.
+Added by the script with the first submission from 2026-12-19 on. Same package, category, price,
+age rating and URLs as above. Screenshots: `docs/store/de/*.png`, same order.
 
 ### Beschreibung
 
@@ -182,6 +184,11 @@ Organisationen (PolyForm Noncommercial 1.0.0). Alle Bedingungen (englisch):
 https://www.codescry.app/license
 
 ### Neu in dieser Version
+
+The script uses the paragraph after a "Für x.y.z:" line for the version in the Store package;
+for a version without one, the English text from docs/RELEASE_NOTES.md.
+
+Für 1.8.0:
 
 Codescry gibt es jetzt auch auf Deutsch: Oberfläche, Befunde, Exporte und Ideen. Die Sprache
 richtet sich nach deinem System und lässt sich in den Einstellungen ändern.

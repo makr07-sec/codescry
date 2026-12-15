@@ -223,7 +223,7 @@ jobs:
       # identity, leaves updates to the Store (update.rs). Skipped until the Partner
       # Center identity is stored as repository variables MSSTORE_IDENTITY_NAME,
       # MSSTORE_PUBLISHER and MSSTORE_PUBLISHER_DISPLAY_NAME. The package is kept
-      # as a workflow artifact for the upload in Partner Center, not published
+      # as a workflow artifact for msstore.yml (the Store submission), not published
       # with the release: outside the Store an unsigned MSIX does not install.
       - name: Package for the Microsoft Store (MSIX)
         if: matrix.platform == 'windows-latest' && vars.MSSTORE_IDENTITY_NAME != ''
