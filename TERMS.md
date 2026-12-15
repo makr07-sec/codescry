@@ -1,6 +1,6 @@
 # Terms of Use
 
-**Codescry** — last updated 2026-11-28
+**Codescry** — last updated 2026-12-15
 
 These terms cover your use of the Codescry desktop application ("Codescry", "the
 Software"). The Software, source and builds, is licensed under the PolyForm Noncommercial
@@ -72,7 +72,7 @@ both stopped by "Go fully offline".
 
 ### 4.1 Registry version checks
 
-Made only when the Outdated-tech axis is enabled: Codescry queries public
+Made while the Outdated-tech axis is on, which it is by default: Codescry queries public
 package-registry APIs to compare the dependency versions declared in your project
 against the latest published versions. The endpoints are:
 
@@ -88,22 +88,24 @@ Notes on these requests:
   file paths, no identifiers about you or your machine beyond what any HTTP client
   necessarily reveals (your IP address and user agent).
 - **Package names can themselves be sensitive.** A private or unpublished dependency
-  name discloses that the name exists in your project. If that matters to you, leave
-  registry checks off.
+  name discloses that the name exists in your project. If that matters to you, turn
+  registry checks off: turn the Outdated-tech axis off, or go fully offline.
 - These registries are operated by third parties under their own terms of service and
   privacy policies. We do not control them, we make no promise about their
   availability or the accuracy of what they return, and your requests are subject to
   their rate limits and logging.
-- The checks are **opt-in and revocable**: turning on "Go fully offline" in Settings
-  stops them immediately.
+- The checks are **on by default and revocable**: turning on "Go fully offline" in
+  Settings, or turning the Outdated-tech axis off, stops them immediately.
 
 ### 4.2 Update check
 
-Once per launch, the desktop app asks GitHub whether a newer release exists:
+Once per launch, the desktop app asks GitHub whether a newer release exists. A copy
+installed from the Microsoft Store makes no update check of its own: the Store installs its
+updates.
 
 | Purpose | Endpoint |
 | --- | --- |
-| Update check | `https://api.github.com/repos/makr07-sec/codescry/releases/latest` |
+| Update check | `https://github.com/makr07-sec/codescry-downloads/releases/latest/download/latest.json` |
 
 Notes on this request:
 
@@ -118,9 +120,9 @@ Notes on this request:
   the signed installer from its public download repository on GitHub, verify it, install
   it and restart; you can also get the installer yourself from the download page.
   Installing the update is your action either way.
-- It is **revocable**: turning on "Go fully offline" in Settings stops it, as does
-  running the app without network access. You can also trigger the check manually from
-  Settings.
+- It is **on by default and revocable**: turning on "Go fully offline" in Settings stops
+  it, as does running the app without network access. You can also trigger the check
+  manually from Settings.
 
 With both categories off, Codescry makes no network requests at all and is fully
 functional offline.

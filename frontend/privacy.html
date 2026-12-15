@@ -6,7 +6,7 @@
     <title data-de='Codescry · Datenschutz'>Codescry · Privacy</title>
     <meta
       name="description"
-      content="The Codescry app collects nothing: no accounts, no telemetry, no code upload. The only outbound requests are opt-in registry version checks and a launch update check, both disabled by Go fully offline."
+      content="The Codescry app collects nothing: no accounts, no telemetry, no code upload. The only outbound requests are registry version checks and a launch update check, both on by default and both stopped by Go fully offline."
     />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="apple-touch-icon" href="/appicon-192.png" />
@@ -53,7 +53,7 @@
           <span class="eyebrow">Legal</span>
           <h1 class="disp legal-h">PRIVACY<br />POLICY.</h1>
           <p class="legal-meta mono">
-            LAST UPDATED 2026-12-10 · APPLIES TO ALL DESKTOP BUILDS (WINDOWS · MACOS · LINUX) AND TO
+            LAST UPDATED 2026-12-15 · APPLIES TO ALL DESKTOP BUILDS (WINDOWS · MACOS · LINUX) AND TO
             CODESCRY.APP
           </p>
 
@@ -96,7 +96,7 @@
             <span class="idx">(02)</span>
             <h2 class="disp legal-h2">WHAT LEAVES YOUR MACHINE</h2>
             <p class="legal-p">
-              Codescry makes exactly two kinds of outbound request, both optional, both clearly
+              Codescry makes exactly two kinds of outbound request, both on by default, both clearly
               labelled in the app, and both switched off completely by the
               <b class="teal-t">“Go fully offline”</b> setting (Settings → Data &amp; privacy).
             </p>
@@ -147,12 +147,32 @@
               checked for updates, to GitHub (the download host).
             </p>
             <p class="legal-p">
-              The manifest is signed, and Codescry verifies that signature before believing a word of
-              it. Codescry never downloads or installs an update on its own; the notification links to
-              the download page on codescry.app and you go get it yourself. There is no second request
-              and no fallback to any other host.
+              A copy installed from the Microsoft Store makes no update check of its own: the Store
+              installs its updates, so this request never happens there.
             </p>
-            <p class="legal-note mono">▸ Disabled by “Go fully offline”.</p>
+            <p class="legal-p">
+              The check downloads nothing else. Codescry never downloads or installs an update on its
+              own: the notification offers <b>Install update</b>, and nothing further happens until you
+              click it.
+            </p>
+            <p class="legal-p">
+              <b>When you click “Install update”</b>, Codescry downloads the installer for your system
+              itself, from the same public <span class="mono">codescry-downloads</span> repository on
+              GitHub (GitHub serves the file from
+              <span class="mono">release-assets.githubusercontent.com</span>) and from nowhere else.
+              Like the check, this is an ordinary, unauthenticated download of a public file: it sends
+              nothing about you or your projects, and reveals your IP address and the fact that a
+              Codescry install fetched an update to GitHub. The installer is signed, and Codescry
+              verifies that signature before it runs it — a file that was swapped or altered on the
+              way is refused and nothing is installed. Codescry then installs the update and restarts.
+              A scan that was running is paused first and offered again after the restart; that note
+              is kept in the local database and nowhere else.
+            </p>
+            <p class="legal-p">
+              If you would rather fetch the installer yourself, “Download manually” opens the download
+              page on codescry.app in your browser instead.
+            </p>
+            <p class="legal-note mono">▸ Disabled by “Go fully offline” — no check, and no download.</p>
 
             <h3 class="legal-h3">Not a network request: the local model</h3>
             <p class="legal-p">

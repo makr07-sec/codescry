@@ -64,8 +64,9 @@ release notes and the advisory unless they ask not to be.
 ## Threat model
 
 Codescry has a deliberately small attack surface: no accounts, no credentials, no telemetry,
-no server. Two things cross a trust boundary — the **filesystem** it reads and the **opt-in
-outbound network calls**. Everything below is scoped to those.
+no server. Two things cross a trust boundary — the **filesystem** it reads and the
+**outbound network calls** (on by default, stopped by offline mode). Everything below is
+scoped to those.
 
 [PRIVACY.md](PRIVACY.md) covers the same two surfaces from a data-handling angle and is the
 authoritative description of what leaves the machine; this document is about how they break.
@@ -94,16 +95,19 @@ authoritative description of what leaves the machine; this document is about how
   Anyone with your user account — or a backup of it — can read it. Codescry does not claim
   encryption at rest.
 
-### 2. Outbound network calls (opt-in, four hosts)
+### 2. Outbound network calls (on by default, four hosts)
 
 In normal operation Codescry talks to exactly four hosts, all over HTTPS, all skippable:
 
-| Host                            | Why                                       | What is sent           |
-| ------------------------------- | ----------------------------------------- | ---------------------- |
-| `registry.npmjs.org`            | Latest version for the Outdated axis      | Package name           |
-| `pypi.org`                      | Same, Python                              | Package name           |
-| `api.nuget.org`                 | Same, .NET                                | Package name           |
-| `api.github.com` / `github.com` | Update check, once per launch             | Nothing but the request |
+| Host                 | Why                                                         | What is sent            |
+| -------------------- | ----------------------------------------------------------- | ----------------------- |
+| `registry.npmjs.org` | Latest version for the Outdated axis                        | Package name            |
+| `pypi.org`           | Same, Python                                                | Package name            |
+| `api.nuget.org`      | Same, .NET                                                  | Package name            |
+| `github.com`         | Update check, once per launch (`codescry-downloads`)        | Nothing but the request |
+
+After "Install update", the installer comes from the same `codescry-downloads` repository
+(served from `release-assets.githubusercontent.com`).
 
 Three properties worth being explicit about:
 
