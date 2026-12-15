@@ -38,7 +38,7 @@ care about) into personal project ideas, tagged with effort and impact.
 
 Local-first and private: no account, no sign-up, no telemetry, no cloud inference. Your code is
 read on your PC, sent to a model on your PC, and the results stay on your PC. The only network
-use is optional: the Outdated axis looks up package versions on npm, PyPI and NuGet (package
+use: the Outdated axis looks up package versions on npm, PyPI and NuGet (package
 names only, never your code), and one switch in Settings turns it off.
 
 Codescry needs Ollama (free, ollama.com) with a model such as gemma3:4b. The app checks for it and
@@ -168,7 +168,7 @@ Themen) persönliche Projektideen mit Angaben zu Aufwand und Nutzen.
 
 Lokal und privat: kein Konto, keine Anmeldung, keine Telemetrie, keine KI in der Cloud. Dein Code
 wird auf deinem PC gelesen, an ein Modell auf deinem PC gegeben, und die Ergebnisse bleiben auf
-deinem PC. Das Netz wird nur freiwillig gebraucht: „Veraltete Technik“ schlägt Paketversionen bei
+deinem PC. Das Netz braucht nur „Veraltete Technik“: Sie schlägt Paketversionen bei
 npm, PyPI und NuGet nach (nur Paketnamen, nie dein Code), und ein Schalter in den Einstellungen
 stellt das ab.
 

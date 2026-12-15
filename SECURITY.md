@@ -95,19 +95,17 @@ authoritative description of what leaves the machine; this document is about how
   Anyone with your user account — or a backup of it — can read it. Codescry does not claim
   encryption at rest.
 
-### 2. Outbound network calls (on by default, four hosts)
+### 2. Outbound network calls (on by default, five hosts)
 
-In normal operation Codescry talks to exactly four hosts, all over HTTPS, all skippable:
+In normal operation Codescry talks to exactly five hosts, all over HTTPS, all skippable:
 
-| Host                 | Why                                                         | What is sent            |
-| -------------------- | ----------------------------------------------------------- | ----------------------- |
-| `registry.npmjs.org` | Latest version for the Outdated axis                        | Package name            |
-| `pypi.org`           | Same, Python                                                | Package name            |
-| `api.nuget.org`      | Same, .NET                                                  | Package name            |
-| `github.com`         | Update check, once per launch (`codescry-downloads`)        | Nothing but the request |
-
-After "Install update", the installer comes from the same `codescry-downloads` repository
-(served from `release-assets.githubusercontent.com`).
+| Host                                   | Why                                                      | What is sent            |
+| -------------------------------------- | -------------------------------------------------------- | ----------------------- |
+| `registry.npmjs.org`                   | Latest version for the Outdated axis                     | Package name            |
+| `pypi.org`                             | Same, Python                                             | Package name            |
+| `api.nuget.org`                        | Same, .NET                                               | Package name            |
+| `github.com`                           | Update check, once per launch (`codescry-downloads`)     | Nothing but the request |
+| `release-assets.githubusercontent.com` | The installer, only after you click "Install update"     | Nothing but the request |
 
 Three properties worth being explicit about:
 

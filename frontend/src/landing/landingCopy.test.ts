@@ -12,6 +12,12 @@ const legal = {
   "PRIVACY.md": readFileSync(resolve(frontend, "../PRIVACY.md"), "utf-8"),
   "TERMS.md": readFileSync(resolve(frontend, "../TERMS.md"), "utf-8"),
 };
+const docs = Object.fromEntries(
+  ["USER_GUIDE.md", "USER_GUIDE.de.md", "REQUIREMENTS.md", "REQUIREMENTS.de.md", "STORE_LISTING.md"].map((f) => [
+    f,
+    readFileSync(resolve(frontend, "../docs", f), "utf-8"),
+  ]),
+);
 
 describe("landing and app copy matches the app", () => {
   // offline_mode defaults to false: registry lookups run until "Go fully offline" is on.
@@ -40,6 +46,12 @@ describe("landing and app copy matches the app", () => {
     }
     for (const name of ["privacy.html", "PRIVACY.md", "TERMS.md"] as const) {
       expect(legal[name], name).toContain("codescry-downloads/releases/latest/download/latest.json");
+    }
+  });
+
+  it("guide, requirements and store listing never call the network use optional", () => {
+    for (const [name, text] of Object.entries(docs)) {
+      expect(text, name).not.toMatch(/opt-in|(both|all) optional|use is optional|(beide|alle|nur)\s+freiwillig/i);
     }
   });
 

@@ -192,11 +192,14 @@
               <b>Update check.</b> Once per launch Codescry reads one public file from its downloads
               repository on GitHub to see whether a newer version of Codescry exists. It sends nothing
               about you or your projects, and it never downloads or installs anything on its own: an
-              update is downloaded and installed only when you click <b>“Install update”</b>.
+              update is downloaded and installed only when you click <b>“Install update”</b>. A copy
+              installed from the Microsoft Store makes no update check of its own: the Store installs
+              its updates.
             </p>
             <p class="legal-note mono">
-              ▸ Both are on by default and revocable: <b>“Go fully offline”</b> stops them immediately, and
-              with them off Codescry makes no network requests at all and stays fully functional.
+              ▸ Both are on by default and revocable: <b>“Go fully offline”</b> stops them immediately
+              (turning the Outdated-tech axis off also stops the registry checks), and with them off
+              Codescry makes no network requests at all and stays fully functional.
               Traffic to the local model engine on 127.0.0.1:11434 is loopback — it never leaves the
               machine.
             </p>
