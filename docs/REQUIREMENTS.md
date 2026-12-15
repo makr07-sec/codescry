@@ -218,7 +218,7 @@ to Codescry re-opens the gate without a restart.
 ## Network
 
 The model itself never needs the network — it is on your disk, answering on `127.0.0.1`. Three
-things can reach outside, all optional:
+things can reach outside, each with an off switch:
 
 | Traffic                  | When                                                                        | Off switch                                  |
 | ------------------------ | --------------------------------------------------------------------------- | ------------------------------------------- |

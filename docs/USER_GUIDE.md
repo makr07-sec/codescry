@@ -268,7 +268,7 @@ is explicitly forbidden from inventing sizes — every byte figure you see was m
 
 ## Offline mode
 
-Codescry is local by default. Exactly two things ever leave the machine, both optional:
+Codescry is local by default. Exactly two things ever leave the machine, both on until you turn them off:
 
 1. **Registry version lookups** for the Outdated-tech axis (npm · PyPI · NuGet) — package names
    only, no code, nothing about you.

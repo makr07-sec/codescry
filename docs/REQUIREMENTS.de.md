@@ -222,7 +222,7 @@ zu Codescry zurückwechseln hebt die Sperre also ohne Neustart auf.
 ## Netzwerk
 
 Das Modell selbst braucht nie das Netz — es liegt auf deiner Festplatte und antwortet auf
-`127.0.0.1`. Drei Dinge können nach aussen gehen, alle freiwillig:
+`127.0.0.1`. Drei Dinge können nach aussen gehen, jedes lässt sich abschalten:
 
 | Verkehr                  | Wann                                                                        | Abschalten                                  |
 | ------------------------ | --------------------------------------------------------------------------- | ------------------------------------------- |

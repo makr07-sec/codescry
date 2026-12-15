@@ -287,7 +287,7 @@ Bytes, die du siehst, wurde gemessen.
 ## Offline-Modus
 
 Codescry arbeitet von Haus aus lokal. Genau zwei Dinge verlassen den Rechner, beide
-freiwillig:
+eingeschaltet, bis du sie abstellst:
 
 1. **Versionsabfragen bei den Registrys** für „Veraltete Technik“ (npm · PyPI · NuGet) — nur
    Paketnamen, kein Code, nichts über dich.

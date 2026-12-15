@@ -8,7 +8,8 @@ Codescry — a **local-first desktop app** (Tauri) that audits a whole folder of
 with an on-device model: five analysis axes (missing / feature / outdated / ui / bloat),
 severity-ranked findings, health scores, portfolio heatmap + priority list, plus an
 "About Me" → personal-idea-generator module. **No accounts, no telemetry, fully local**;
-the only opt-in network use is registry version checks (npm/PyPI/NuGet). Spec + design:
+the only network use is registry version checks (npm/PyPI/NuGet) and the launch update check,
+both on by default and both stopped by "Go fully offline" (never call them opt-in). Spec + design:
 `handoff/`. Desktop-only: the Capacitor/fastlane mobile scaffold was removed 2026-09-19.
 The FastAPI backend is used for exactly one thing: the **website's** admin console at
 `codescry.app/admin` (HelveticLabs SSO, site traffic, accounts, payments). The app never

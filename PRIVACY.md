@@ -1,7 +1,7 @@
 # Privacy Policy
 
 **Codescry** — local-first portfolio auditor
-Last updated: 2026-12-10 · Applies to all desktop builds (Windows, macOS, Linux)
+Last updated: 2026-12-15 · Applies to all desktop builds (Windows, macOS, Linux)
 and to the codescry.app website
 
 ## The short version
@@ -35,7 +35,7 @@ since we hold no record that you exist.
 
 ## What leaves your machine
 
-Codescry makes exactly two kinds of outbound request, both optional, both
+Codescry makes exactly two kinds of outbound request, both on by default, both
 clearly labelled in the app, and both switched off completely by the
 **"Go fully offline"** setting (Settings → Data & privacy).
 
