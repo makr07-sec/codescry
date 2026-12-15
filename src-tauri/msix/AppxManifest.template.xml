@@ -23,6 +23,7 @@
   </Dependencies>
   <Resources>
     <Resource Language="en-us" />
+    <Resource Language="de-de" />
   </Resources>
   <Applications>
     <Application Id="App" Executable="codescry.exe" EntryPoint="Windows.FullTrustApplication">

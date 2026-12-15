@@ -42,7 +42,7 @@ frontend/    Vite/React/TS SPA (app + website entries), e2e/
 src-tauri/   Tauri desktop shell (Cargo.toml, tauri.conf.json, src/main.rs, icons/)
 backend/     FastAPI for the website admin console (src/app/, Dockerfile, pyproject.toml)
 docs/        ARCHITECTURE, RUNBOOK, USER_GUIDE (data location + backup/restore), DEPLOYMENT
-.github/     workflows/ (ci, desktop-release, dl-publish, pages, release, security), dependabot.yml
+.github/     workflows/ (ci, desktop-release, dl-publish, msstore, pages, release, security), dependabot.yml
 ```
 
 ## Commands

@@ -202,9 +202,31 @@ How it is built and shipped:
 - The step runs once the repository variables `MSSTORE_IDENTITY_NAME`, `MSSTORE_PUBLISHER`
   and `MSSTORE_PUBLISHER_DISPLAY_NAME` hold the values from Partner Center → Product
   management → Product identity (they must match exactly).
-- Upload: Partner Center → Codescry → new submission → Packages → drop the `.msix`.
-  Restricted capability `runFullTrust`: "Desktop app; scans folders the user picks and talks
-  to a local model server on localhost".
+- Submission: automatic. `.github/workflows/msstore.yml` runs `scripts/msstore.py` on a
+  published release, on a change to `docs/STORE_LISTING.md` or `docs/store/`, weekly and once
+  on 2026-12-19. It compares the last published Store submission with the repo (listing texts
+  in English and German, screenshots, "What's new" from `docs/RELEASE_NOTES.md`, the package
+  of the latest published release) and, when something differs, creates a submission through
+  the Microsoft Store submission API, uploads the new files, commits it and waits for the
+  commit. Microsoft certifies it and publishes it ("publish as soon as it passes
+  certification"). Nothing is submitted before 2026-12-19 (owner's rule). Texts wait for the
+  release gate too: while main holds feat/fix/perf/revert/breaking commits after the latest
+  published tag, the listing and screenshots of that tag are used, so the Store never describes
+  a feature the installed app lacks (a tag whose listing the script cannot read yet makes the run
+  wait for the next release). A field the listing leaves empty is never blanked in the Store.
+  A submission still in certification makes the run wait for
+  the next one. An unsent submission (`PendingCommit`, `CommitFailed`) is never deleted, as it
+  may be a draft made by hand: the run fails and says so; submit or delete it in Partner Center.
+  The package comes from the newest finished `desktop-release.yml` run of the tag, even when a
+  non-Windows leg failed. Secrets: `MSSTORE_TENANT_ID`, `MSSTORE_CLIENT_ID`,
+  `MSSTORE_CLIENT_SECRET` (Partner Center → Account settings → User management → Microsoft
+  Entra applications, role Manager). A screenshot added or removed is picked up by itself; a
+  changed picture with the same count needs a run by hand with "Upload all screenshots again".
+  `python3 scripts/msstore.py check` validates the listing locally; the tests are
+  `scripts/test_msstore.py`.
+- The first submission of an app is made in Partner Center (the API only updates published
+  apps). Restricted capability `runFullTrust`: "Desktop app; scans folders the user picks and
+  talks to a local model server on localhost".
 - A Store copy never updates itself: `update::is_store_package()` sees the package identity,
   the check returns `store_managed` and Settings reads "Updates come through the Microsoft
   Store". The `.exe`/`.msi` downloads keep the own updater.
