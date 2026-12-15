@@ -38,6 +38,12 @@ Fill in an "About Me" profile — skills, tools, hours per week, domains you car
 personal project ideas back, sorted into your chosen categories and tagged with effort and impact.
 Star the ones worth keeping.
 
+**English and German**
+
+Codescry speaks English and German. It follows your system language; change it in
+**Settings → Appearance → Language**. Results from earlier scans keep the language they were
+scanned in.
+
 ## Local-first, private by default
 
 No account. No sign-up. No telemetry. No cloud inference. Your code is read on your machine, sent

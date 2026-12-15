@@ -2,10 +2,12 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { de } from "../i18n/de";
 import { en } from "../i18n/en";
 
 const frontend = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const landing = readFileSync(resolve(frontend, "landing.html"), "utf-8");
+const readme = readFileSync(resolve(frontend, "../README.md"), "utf-8");
 const legal = {
   "privacy.html": readFileSync(resolve(frontend, "privacy.html"), "utf-8"),
   "terms.html": readFileSync(resolve(frontend, "terms.html"), "utf-8"),
@@ -53,6 +55,17 @@ describe("landing and app copy matches the app", () => {
     for (const [name, text] of Object.entries(docs)) {
       expect(text, name).not.toMatch(/opt-in|(both|all) optional|use is optional|(beide|alle|nur)\s+freiwillig/i);
     }
+  });
+
+  // The language switch is the Language row in the Appearance group of Settings.
+  it("README and the guides say where to switch the language", () => {
+    const where = (s: { title: string; groups: string[]; language: string }) =>
+      `**${s.title} → ${s.groups[3]} → ${s.language}**`;
+    for (const [name, text] of [["README.md", readme], ["USER_GUIDE.md", docs["USER_GUIDE.md"]]]) {
+      expect(text, name).toContain("English and German");
+      expect(text, name).toContain(where(en.settings));
+    }
+    expect(docs["USER_GUIDE.de.md"]).toContain(where(de.settings));
   });
 
   it("lists java among the detected project types", () => {

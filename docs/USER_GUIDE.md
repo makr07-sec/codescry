@@ -26,6 +26,10 @@ install [Ollama](https://ollama.com) and leave it running. Codescry talks to it 
 `127.0.0.1:11434` and nowhere else — it downloads the model *through* the engine, so you
 don't have to fetch one by hand.
 
+Codescry is available in English and German. It follows your system's language; change it
+under **Settings → Appearance → Language** (Automatic, English or Deutsch). Results from
+earlier scans keep the language they were scanned in.
+
 Rough requirements for the default model: 8 GB of system RAM (~6 GB free for the model) and
 ~4 GB of disk. A GPU is optional — everything works on CPU, just slower. Bigger models want
 more (see the table in [First run](#first-run)).

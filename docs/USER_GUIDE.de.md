@@ -27,6 +27,10 @@ Modell-Engine**: Installiere [Ollama](https://ollama.com) und lass es laufen. Co
 nur über `127.0.0.1:11434` mit ihm — das Modell lädt es *über* die Engine herunter, du musst
 also keines von Hand holen.
 
+Codescry gibt es auf Englisch und Deutsch. Es folgt der Sprache deines Systems; ändern kannst
+du sie unter **Einstellungen → Darstellung → Sprache** (Automatisch, English oder Deutsch).
+Ergebnisse früherer Scans behalten die Sprache, in der sie gescannt wurden.
+
 Grob braucht das Standardmodell 8 GB Arbeitsspeicher (~6 GB frei für das Modell) und ~4 GB
 Speicherplatz. Eine GPU ist freiwillig — alles läuft auch auf der CPU, nur langsamer. Grössere
 Modelle brauchen mehr (siehe die Tabelle unter [Erster Start](#first-run)).
