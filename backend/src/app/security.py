@@ -7,9 +7,31 @@ from typing import cast
 
 from itsdangerous import BadData, URLSafeTimedSerializer
 
-from app.config import settings
+from app.config import DEV_SESSION_SECRET, settings
 
 OAUTH_STATE_MAX_AGE_SECONDS = 600  # 10 minutes
+MIN_SESSION_SECRET_LENGTH = 32
+
+
+def check_session_secret() -> None:
+    """Refuse to start with a signing secret that can be guessed: whoever knows
+    it can mint an admin session. The error never contains the value itself."""
+    if settings.dev_allow_weak_session_secret:
+        return
+    secret = settings.session_secret.strip()
+    if not secret:
+        problem = "is empty"
+    elif secret == DEV_SESSION_SECRET:
+        problem = "is not set, or still the public development default"
+    elif len(secret) < MIN_SESSION_SECRET_LENGTH:
+        problem = f"is shorter than {MIN_SESSION_SECRET_LENGTH} characters"
+    else:
+        return
+    raise RuntimeError(
+        f"SESSION_SECRET {problem}. Generate a strong value with: "
+        'python -c "import secrets; print(secrets.token_urlsafe(48))" '
+        "(for local development only, DEV_ALLOW_WEAK_SESSION_SECRET=true skips this check)."
+    )
 
 
 def _serializer() -> URLSafeTimedSerializer:

@@ -351,7 +351,10 @@ Sign-in is HelveticLabs SSO and nothing else — no password, no signup form.
    `HELVETICOAUTH_CLIENT_SECRET`.
 2. **Set a real session secret.** `SESSION_SECRET` signs both the OAuth `state`
    and the session cookie; anyone who knows it can mint an admin session.
-   `python -c "import secrets; print(secrets.token_urlsafe(48))"`.
+   `python -c "import secrets; print(secrets.token_urlsafe(48))"`. The server does
+   not start while the value is empty, the development default or shorter than 32
+   characters. `DEV_ALLOW_WEAK_SESSION_SECRET=true` skips that check for local
+   development; never set it on a deployment.
 3. **Cross-origin cookie.** The site is `codescry.app` and the API is
    `api.codescry.app`, so set `SESSION_COOKIE_DOMAIN=.codescry.app`, keep
    `SESSION_COOKIE_SECURE=true`, and list `https://www.codescry.app` in

@@ -2,6 +2,9 @@
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+# Public (it is in this repo), so the server refuses to start with it.
+DEV_SESSION_SECRET = "dev-only-insecure-secret-change-me"
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
@@ -17,9 +20,11 @@ class Settings(BaseSettings):
     # The desktop app never touches this; it has its own local DB.
     admin_db_path: str = "codescry-admin.db"
 
-    # Signs OAuth state and session cookies. MUST be set to a random value in
-    # production — the default is only good enough for a dev machine.
-    session_secret: str = "dev-only-insecure-secret-change-me"
+    # Signs OAuth state and session cookies. MUST be set to a random value of at
+    # least 32 characters: startup fails on a weak one (security.py).
+    session_secret: str = DEV_SESSION_SECRET
+    # Local development only: start even though session_secret is weak.
+    dev_allow_weak_session_secret: bool = False
     session_max_age_seconds: int = 14 * 24 * 3600  # 14 days
     session_cookie_name: str = "cs_session"
     # Set to ".codescry.app" so the cookie set by api.codescry.app is readable
