@@ -4,7 +4,7 @@ What changed in each version of Codescry, newest first. The app shows the new en
 after an update ("What's new"), and each download on the public download page carries its
 entry.
 
-## 1.8.1 (2026-12-26)
+## 1.8.1 (2026-12-30)
 
 ### Changes
 
