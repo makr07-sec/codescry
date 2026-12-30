@@ -62,15 +62,24 @@ CREATE INDEX IF NOT EXISTS idx_payments_created ON payments(created_at);
 
 
 def get_db() -> sqlite3.Connection:
-    """Return this thread's connection, creating the schema on first use."""
+    """Return this thread's connection, creating the schema on first use.
+
+    Worker threads outlive an event loop (anyio 4.17+), so a cached connection
+    may still point at an earlier `admin_db_path`; it is replaced then.
+    """
     conn: sqlite3.Connection | None = getattr(_local, "conn", None)
+    path = settings.admin_db_path
+    if conn is not None and getattr(_local, "path", None) != path:
+        conn.close()
+        conn = None
     if conn is None:
-        conn = sqlite3.connect(settings.admin_db_path, check_same_thread=False)
+        conn = sqlite3.connect(path, check_same_thread=False)
         conn.row_factory = sqlite3.Row
         conn.execute("PRAGMA foreign_keys = ON")
         conn.executescript(SCHEMA)
         conn.commit()
         _local.conn = conn
+        _local.path = path
     return conn
 
 
