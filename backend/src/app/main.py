@@ -8,14 +8,25 @@ The desktop app does not use any of this. It stays local-first: no accounts, no
 sync, no telemetry (see features.md § 2).
 """
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.routes.admin import router as admin_router
 from app.routes.auth_helvetic import router as auth_router
+from app.security import check_session_secret
 
-app = FastAPI(title="codescry")
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    check_session_secret()
+    yield
+
+
+app = FastAPI(title="codescry", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,

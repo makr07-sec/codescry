@@ -24,6 +24,13 @@ def temp_db(tmp_path: Any) -> Iterator[None]:
 
 
 @pytest.fixture(autouse=True)
+def strong_session_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The app refuses to start with the default secret, so tests bring their own."""
+    monkeypatch.setattr(settings, "session_secret", "tests-only-" + "x" * 32)
+    monkeypatch.setattr(settings, "dev_allow_weak_session_secret", False)
+
+
+@pytest.fixture(autouse=True)
 def fresh_rate_limits() -> Iterator[None]:
     """The limiter is module-level state; every test starts with an empty window."""
     ratelimit.reset()
