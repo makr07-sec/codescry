@@ -1,3 +1,10 @@
+## [1.8.1](https://github.com/makr07-sec/codescry/compare/v1.8.0...v1.8.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **backend:** refuse to start with a weak SESSION_SECRET ([#85](https://github.com/makr07-sec/codescry/issues/85)) ([d697421](https://github.com/makr07-sec/codescry/commit/d697421f959d36535c94ed136e01c355327fc449))
+
 # [1.8.0](https://github.com/makr07-sec/codescry/compare/v1.7.1...v1.8.0) (2026-12-14)
 
 
